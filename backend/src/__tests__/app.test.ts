@@ -624,6 +624,33 @@ describe('road weather (VTL-61)', () => {
   });
 });
 
+describe('highway message signs', () => {
+  const dmsXml = loadText('c2c/dmsData.xml');
+
+  it('lists signs showing a message, with a short cache', async () => {
+    server.use(http.get(VT511, () => HttpResponse.text(dmsXml)));
+    const app = await loadApp();
+    const res = await app.inject({ method: 'GET', url: '/api/highway-signs' });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toBe('public, max-age=60');
+    const body = res.json<{ signs: { name: string; pages: string[][] }[] }>();
+    expect(body.signs).toHaveLength(3);
+    expect(body.signs[0]).toMatchObject({
+      name: 'I-91 NB MM 0 - Guilford',
+      pages: [
+        ['-TRUCKS-', 'VT RT 9', 'WEST'],
+        ['CHAIN', 'UP', 'REQUIRED'],
+      ],
+    });
+  });
+
+  it('returns 502 when the portal is down', async () => {
+    server.use(http.get(VT511, () => new HttpResponse(null, { status: 503 })));
+    const app = await loadApp();
+    expect((await app.inject({ method: 'GET', url: '/api/highway-signs' })).statusCode).toBe(502);
+  });
+});
+
 describe('air quality (VTL-75)', () => {
   const AIRNOW = 'https://www.airnowapi.org/aq';
   const monitorsJson = JSON.parse(loadText('airnow/monitors.json')) as unknown[];

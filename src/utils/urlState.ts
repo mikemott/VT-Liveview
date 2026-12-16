@@ -7,6 +7,7 @@
  * - layers: the map layers that are on (anything not listed is off)
  * - sel:    what the detail panel shows: station:<id>, camera:<id>, alert:<id>,
  *           road:<id> (seasonal road), roadwx:<id> (road weather station),
+ *           sign:<id> (highway message sign),
  *           aq:<id> (air quality monitor), river:<id> (river gauge),
  *           ev:<id> (EV charger), fire:<area> (fire danger rating area),
  *           ferry:<id> (ferry crossing)
@@ -30,6 +31,7 @@ export const LAYER_KEYS = {
   cameras: 'trafficCameras',
   seasonal: 'seasonalRoads',
   roadwx: 'roadWeather',
+  signs: 'highwaySigns',
   air: 'airQuality',
   rivers: 'riverGauges',
   ev: 'evChargers',
@@ -52,6 +54,7 @@ export type Selection =
   | { type: 'alert'; id: string }
   | { type: 'road'; id: string }
   | { type: 'roadwx'; id: string }
+  | { type: 'sign'; id: string }
   | { type: 'aq'; id: string }
   | { type: 'river'; id: string }
   | { type: 'ev'; id: string }
@@ -135,8 +138,9 @@ export function parseUrlState(hash: string): UrlState {
       SAFE_ID.test(value)
     ) {
       state.selection = { type: kind, id: value };
-    } else if (kind === 'camera' && SAFE_CAMERA_ID.test(value)) {
-      state.selection = { type: 'camera', id: value };
+    } else if ((kind === 'camera' || kind === 'sign') && SAFE_CAMERA_ID.test(value)) {
+      // Camera and sign ids carry spaces and punctuation ("I-91 NB MM 0 - Guilford")
+      state.selection = { type: kind, id: value };
     } else if (isPoiKind(kind) && SAFE_CAMERA_ID.test(value)) {
       state.selection = { type: 'poi', kind, id: value };
     } else if (kind === 'pt') {
@@ -168,7 +172,11 @@ export function buildUrlHash(state: {
       if (SAFE_CAMERA_ID.test(selection.id)) {
         parts.push(`sel=${selection.kind}:${encodeURIComponent(selection.id)}`);
       }
-    } else if ((selection.type === 'camera' ? SAFE_CAMERA_ID : SAFE_ID).test(selection.id)) {
+    } else if (
+      (selection.type === 'camera' || selection.type === 'sign' ? SAFE_CAMERA_ID : SAFE_ID).test(
+        selection.id,
+      )
+    ) {
       parts.push(`sel=${selection.type}:${encodeURIComponent(selection.id)}`);
     }
   }

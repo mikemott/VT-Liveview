@@ -46,6 +46,9 @@ interface TravelLayerProps {
   /** Road weather stations chip (VTL-61); omitted props hide the chip. */
   showRoadWeather?: boolean;
   onToggleRoadWeather?: () => void;
+  /** Highway message signs chip; omitted props hide the chip. */
+  showHighwaySigns?: boolean;
+  onToggleHighwaySigns?: () => void;
   showAirQuality?: boolean;
   onToggleAirQuality?: () => void;
   /** River gauges chip (VTL-81) */
@@ -204,6 +207,8 @@ function TravelLayer({
   onToggleSeasonalRoads,
   showRoadWeather = false,
   onToggleRoadWeather,
+  showHighwaySigns = false,
+  onToggleHighwaySigns,
   showAirQuality = false,
   onToggleAirQuality,
   showRivers = false,
@@ -470,6 +475,14 @@ function TravelLayer({
       chipType: 'roadwx',
       active: showRoadWeather,
       onClick: onToggleRoadWeather,
+    });
+  }
+  if (onToggleHighwaySigns) {
+    travelChips.push({
+      layer: 'highwaySigns',
+      chipType: 'signs',
+      active: showHighwaySigns,
+      onClick: onToggleHighwaySigns,
     });
   }
   if (onToggleAirQuality) {

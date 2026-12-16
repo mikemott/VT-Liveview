@@ -66,6 +66,23 @@ describe('parseUrlState', () => {
     expect(parseUrlState(hash).layers).toEqual(new Set(['roadWeather']));
   });
 
+  it('round-trips the highway signs layer and a sign selection with spaces', () => {
+    const hash = buildUrlHash({
+      view: { zoom: 10, lat: 44.21, lng: -72.58 },
+      layers: new Set(['highwaySigns'] as const),
+      selection: { type: 'sign', id: 'I-89 SB MM 47.4 BERLIN - 19638' },
+    });
+    expect(hash).toBe(
+      '#map=10/44.21/-72.58&layers=signs&sel=sign:I-89%20SB%20MM%2047.4%20BERLIN%20-%2019638',
+    );
+    expect(parseUrlState(hash).selection).toEqual({
+      type: 'sign',
+      id: 'I-89 SB MM 47.4 BERLIN - 19638',
+    });
+    expect(parseUrlState(hash).layers).toEqual(new Set(['highwaySigns']));
+    expect(parseUrlState('#sel=sign:<img>').selection).toBeUndefined();
+  });
+
   it('round-trips the air quality layer and a monitor selection (VTL-76)', () => {
     const hash = buildUrlHash({
       view: { zoom: 8, lat: 43.6, lng: -72.98 },

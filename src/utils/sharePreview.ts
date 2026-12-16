@@ -59,6 +59,8 @@ export function selectionLabel(selection: Selection): string {
       return 'Seasonal road';
     case 'roadwx':
       return 'Road temperature';
+    case 'sign':
+      return 'Highway sign';
     case 'aq':
       return 'Air quality';
     case 'river':
@@ -117,6 +119,7 @@ const DESCRIPTIONS: Record<Selection['type'], string> = {
   alert: 'National Weather Service alert on a live map of Vermont weather and roads.',
   road: 'Seasonal road status, plus closures, radar and alerts across Vermont.',
   roadwx: 'Live pavement temperature and surface, plus radar and road closures.',
+  sign: 'What a VTrans highway message sign says now, plus radar, road closures and alerts.',
   aq: 'Current air quality (AQI) from EPA AirNow, plus radar, roads and alerts across Vermont.',
   river: 'Live river level and flood stage from NWS gauges, plus radar, roads and alerts.',
   ev: 'Public EV charging station, plus radar, road closures and alerts across Vermont.',
