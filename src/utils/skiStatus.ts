@@ -16,6 +16,7 @@ type SkiReport = Pick<
   | 'tempCurrent'
   | 'baseDepth'
   | 'snowfallCumulative'
+  | 'lastSnowfall'
 >;
 
 export function isSkiReporting(r: SkiReport): boolean {
@@ -24,6 +25,7 @@ export function isSkiReporting(r: SkiReport): boolean {
     r.snowfall24hr !== null ||
     r.baseDepth !== null ||
     r.snowfallCumulative !== null ||
+    r.lastSnowfall !== null ||
     r.tempCurrent !== null ||
     counts(r.trailsOpen, r.trailsTotal) ||
     counts(r.liftsOpen, r.liftsTotal)

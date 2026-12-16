@@ -77,6 +77,9 @@ export function parseEssData(xml: string, now: number = Date.now()): RoadWeather
     if (!rawId || body === undefined) continue;
     // Offline stations repeat months-old readings
     if (tag(body, 'status') !== 'Device Online') continue;
+    // County/area summaries (roadway "nowhere", no sensors, friction 0) are
+    // not stations: drawn as points they show "–" and "very poor grip"
+    if (tag(body, 'type') === 'VirtualRwis') continue;
     const lat = micro(tag(body, 'lat'));
     const lng = micro(tag(body, 'lon'));
     if (lat === null || lng === null || lat < 42 || lat > 46 || lng < -74 || lng > -71) continue;

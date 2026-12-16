@@ -6,6 +6,8 @@ export interface SkiResort {
   logoUrl: string | null;
   snowfall24hr: number | null;
   snowfallCumulative: number | null;
+  /** Inches in the most recent snowfall ("Last Snowfall"), not a season total */
+  lastSnowfall: number | null;
   liftsOpen: number;
   liftsTotal: number;
   trailsOpen: number;

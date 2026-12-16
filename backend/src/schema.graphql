@@ -229,6 +229,8 @@ type SkiResort {
   logoUrl: String
   snowfall24hr: Float
   snowfallCumulative: Float
+  "Inches in the most recent snowfall, not a season total"
+  lastSnowfall: Float
   liftsOpen: Int!
   liftsTotal: Int!
   trailsOpen: Int!

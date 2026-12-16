@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { MapPin } from 'lucide-react';
 import type { RoadWeatherStation } from '../../services/roadWeatherApi';
 import { getObservationAge } from '../../utils/observationAge';
-import { describeFriction, getRoadRisk, ROAD_RISK_LABELS } from '../../utils/roadWeather';
+import { describeFriction, describeRoadRisk, getRoadRisk } from '../../utils/roadWeather';
 import { SOURCES } from '../../utils/sourceLinks';
 import Temp from '../Temp';
 import LayerBadge from './LayerBadge';
@@ -55,7 +55,7 @@ export default function RoadWeatherDetail({ station, isDark }: RoadWeatherDetail
           <span className="road-weather-pavement-value">{fmtTemp(station.pavementTempC)}</span>
           <span className="road-weather-pavement-label">pavement</span>
         </div>
-        <div className="road-weather-risk">{ROAD_RISK_LABELS[risk]}</div>
+        <div className="road-weather-risk">{describeRoadRisk(station)}</div>
       </div>
 
       <dl className="detail-rows">

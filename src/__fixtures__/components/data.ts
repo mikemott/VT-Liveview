@@ -70,6 +70,7 @@ export function makeSkiResort(overrides: Partial<SkiResort> = {}): SkiResort {
     logoUrl: null,
     snowfall24hr: 4,
     snowfallCumulative: 40,
+    lastSnowfall: null,
     liftsOpen: 8,
     liftsTotal: 12,
     trailsOpen: 80,

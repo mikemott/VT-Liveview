@@ -129,6 +129,7 @@ describe('fetchSkiConditions', () => {
       logoUrl: RESORT_LOGOS['Stowe'],
       snowfall24hr: 4,
       snowfallCumulative: 52,
+      lastSnowfall: null,
       liftsOpen: 12,
       liftsTotal: 13,
       trailsOpen: 100,
@@ -151,8 +152,15 @@ describe('fetchSkiConditions', () => {
     expect(byName['Smugglers Notch']).toMatchObject({
       id: 'smugglers-notch',
       snowfall24hr: null, // "No Update"
-      snowfallCumulative: 6, // from "Last Snowfall"
+      snowfallCumulative: null, // "Last Snowfall" is one storm, not the season
+      lastSnowfall: 6,
       tempLow: null,
+    });
+    // Dec 2026 format: one number, no season total
+    expect(byName['Sugarbush']).toMatchObject({
+      snowfall24hr: 5,
+      snowfallCumulative: null,
+      lastSnowfall: 5,
     });
     expect(byName['Mad River Glen']).toMatchObject({ status: 'closed', color: 'red' });
     expect(byName['Cochrans Ski Area']?.logoUrl).toBeNull();

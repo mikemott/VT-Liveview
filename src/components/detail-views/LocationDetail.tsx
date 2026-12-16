@@ -29,8 +29,13 @@ interface LocationDetailProps {
 }
 
 /** "Today", "Tomorrow" or a weekday, for a YYYY-MM-DD in Vermont's calendar */
+// Vermont time, whatever the viewer's time zone: it's sunrise at this place
 const formatTime = (date: Date): string =>
-  date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  date.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'America/New_York',
+  });
 
 function describeNearby(item: NearbyItem): {
   layer: LayerStyleKey;

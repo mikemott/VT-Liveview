@@ -167,6 +167,7 @@ const resort: SkiResort = {
   logoUrl: null,
   snowfall24hr: 4,
   snowfallCumulative: 20,
+  lastSnowfall: null,
   liftsOpen: 5,
   liftsTotal: 13,
   trailsOpen: 30,
@@ -413,7 +414,7 @@ describe('happy paths', () => {
   it('skiResorts', async () => {
     m.fetchSkiConditions.mockResolvedValue([resort]);
     const { body } = await gql(
-      `{ skiResorts { id name latitude longitude logoUrl snowfall24hr snowfallCumulative
+      `{ skiResorts { id name latitude longitude logoUrl snowfall24hr snowfallCumulative lastSnowfall
           liftsOpen liftsTotal trailsOpen trailsTotal tempCurrent tempHigh tempLow baseDepth
           lastUpdated status color } }`,
     );
