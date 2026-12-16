@@ -21,8 +21,31 @@ export function headlineTempF(
   return null;
 }
 
-export function getRoadRisk(s: Pick<RoadWeatherStation, 'surface' | 'pavementTempC'>): RoadRisk {
-  if (s.surface && SLIPPERY_SURFACE.test(s.surface)) return 'hazard';
+/**
+ * Measured grip below this is a hazard even when the surface is "Unknown"
+ * (most stations report that). Matches "very poor grip" in describeFriction.
+ * In snow many sensors sit at 0.37–0.38, so a higher cutoff would flag
+ * nearly every station during any storm.
+ */
+const HAZARD_FRICTION = 0.3;
+
+type RiskInput = Pick<RoadWeatherStation, 'surface' | 'pavementTempC'> &
+  Partial<Pick<RoadWeatherStation, 'friction' | 'precip'>>;
+
+type HazardReason = 'surface' | 'grip' | 'rainOnFrozen';
+
+function hazardReason(s: RiskInput): HazardReason | null {
+  if (s.surface && SLIPPERY_SURFACE.test(s.surface)) return 'surface';
+  // 0 is how sensorless records report friction, not a real reading
+  if (s.friction != null && s.friction > 0 && s.friction < HAZARD_FRICTION) return 'grip';
+  if (s.precip && /rain/i.test(s.precip) && s.pavementTempC !== null && s.pavementTempC <= 0) {
+    return 'rainOnFrozen';
+  }
+  return null;
+}
+
+export function getRoadRisk(s: RiskInput): RoadRisk {
+  if (hazardReason(s)) return 'hazard';
   if (s.pavementTempC === null) return s.surface ? 'ok' : 'unknown';
   const f = cToF(s.pavementTempC);
   if (f <= 32) return 'freezing';
@@ -37,6 +60,18 @@ export const ROAD_RISK_LABELS: Record<RoadRisk, string> = {
   ok: 'Above freezing',
   unknown: 'No pavement reading',
 };
+
+const HAZARD_LABELS: Record<HazardReason, string> = {
+  surface: ROAD_RISK_LABELS.hazard,
+  grip: 'Very poor grip measured',
+  rainOnFrozen: 'Rain on frozen pavement',
+};
+
+/** Words for a station's risk, naming why it is a hazard. */
+export function describeRoadRisk(s: RiskInput): string {
+  const reason = hazardReason(s);
+  return reason ? HAZARD_LABELS[reason] : ROAD_RISK_LABELS[getRoadRisk(s)];
+}
 
 /** Grip coefficient in words (Vaisala-style scale). */
 export function describeFriction(friction: number): string {

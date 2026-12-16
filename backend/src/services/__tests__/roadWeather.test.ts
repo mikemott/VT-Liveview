@@ -30,7 +30,7 @@ describe('parseEssTime', () => {
 describe('parseEssData', () => {
   const stations = parseEssData(essXml, CAPTURED);
 
-  it('keeps online stations only', () => {
+  it('keeps online sensor stations only (no offline or VirtualRwis county records)', () => {
     expect(stations.map((s) => s.name)).toEqual([
       'I-89 BERLIN',
       'US-7 BRANDON',

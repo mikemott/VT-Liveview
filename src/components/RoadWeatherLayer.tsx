@@ -4,7 +4,7 @@ import { useVisibleInterval } from '../hooks/useVisibleInterval';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
 import { getObservationAge } from '../utils/observationAge';
-import { getRoadRisk, headlineTempF, ROAD_RISK_LABELS } from '../utils/roadWeather';
+import { describeRoadRisk, getRoadRisk, headlineTempF } from '../utils/roadWeather';
 import type { MapLibreMap } from '../types';
 import './RoadWeatherLayer.css';
 
@@ -39,7 +39,7 @@ function buildRoadWeatherMarker(station: RoadWeatherStation): BuiltMarker {
     shape: 'pill',
     // textContent: no markup from the feed reaches the DOM as HTML
     text: temp ? `${temp.value}°` : '–',
-    label: `Road weather: ${station.name}, ${reading}, ${ROAD_RISK_LABELS[risk].toLowerCase()}${
+    label: `Road weather: ${station.name}, ${reading}, ${describeRoadRisk(station).toLowerCase()}${
       stale ? ' (old reading)' : ''
     }`,
     title: station.name,

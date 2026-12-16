@@ -143,6 +143,7 @@ export async function fetchSkiConditions(): Promise<SkiResort[]> {
 
       let snowfall24hr: number | null = null;
       let snowfallCumulative: number | null = null;
+      let lastSnowfall: number | null = null;
       let liftsOpen = 0;
       let liftsTotal = 1;
       let trailsOpen = 0;
@@ -158,19 +159,24 @@ export async function fetchSkiConditions(): Promise<SkiResort[]> {
         // Last 24hr Snowfall
         if (text.includes('Last 24hr Snowfall')) {
           if (!span.includes('No Update')) {
-            const match = span.match(/(\d+\.?\d*)\s*-\s*(\d+\.?\d*)/);
-            if (match && match[1] && match[2]) {
-              snowfall24hr = parseFloat(match[1]);
-              snowfallCumulative = parseFloat(match[2]);
+            // "4 - 52\"" (24 h - season) or just "5\"" (24 h only)
+            const range = span.match(/(\d+\.?\d*)\s*-\s*(\d+\.?\d*)/);
+            const single = span.match(/(\d+\.?\d*)/);
+            if (range && range[1] && range[2]) {
+              snowfall24hr = parseFloat(range[1]);
+              snowfallCumulative = parseFloat(range[2]);
+            } else if (single && single[1]) {
+              snowfall24hr = parseFloat(single[1]);
             }
           }
         }
 
         // Last Snowfall
         else if (text.includes('Last Snowfall') && !text.includes('24hr')) {
+          // The most recent storm's total, not a season total
           const match = span.match(/(\d+\.?\d*)/);
-          if (match && match[1] && snowfallCumulative === null) {
-            snowfallCumulative = parseFloat(match[1]);
+          if (match && match[1]) {
+            lastSnowfall = parseFloat(match[1]);
           }
         }
 
@@ -231,6 +237,7 @@ export async function fetchSkiConditions(): Promise<SkiResort[]> {
         logoUrl: RESORT_LOGOS[name] || null,
         snowfall24hr,
         snowfallCumulative,
+        lastSnowfall,
         liftsOpen,
         liftsTotal,
         trailsOpen,

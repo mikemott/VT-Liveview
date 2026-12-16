@@ -19,6 +19,8 @@ export interface SkiResort {
   logoUrl: string | null;
   snowfall24hr: number | null;
   snowfallCumulative: number | null;
+  /** Inches in the most recent snowfall, not a season total */
+  lastSnowfall: number | null;
   liftsOpen: number;
   liftsTotal: number;
   trailsOpen: number;
@@ -51,6 +53,7 @@ export const SKI_RESORTS_QUERY = gql`
       logoUrl
       snowfall24hr
       snowfallCumulative
+      lastSnowfall
       liftsOpen
       liftsTotal
       trailsOpen

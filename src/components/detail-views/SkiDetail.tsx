@@ -50,6 +50,7 @@ export default function SkiDetail({ resort, isDark }: SkiDetailProps) {
             rows={[
               ['Fresh snow (24 h)', inches(resort.snowfall24hr)],
               ['Base depth', inches(resort.baseDepth)],
+              ['Last snowfall', inches(resort.lastSnowfall)],
               ['Season snowfall', inches(resort.snowfallCumulative)],
               [
                 'Trails open',

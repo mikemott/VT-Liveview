@@ -10,7 +10,7 @@ import type { RoadWeatherStation } from '../../services/roadWeatherApi';
 import { useVisibleInterval } from '../../hooks/useVisibleInterval';
 import { useCameraLocation, useSiteRoadWeather } from '../../hooks/useCameraSite';
 import { getObservationAge } from '../../utils/observationAge';
-import { getRoadRisk, ROAD_RISK_LABELS } from '../../utils/roadWeather';
+import { describeRoadRisk } from '../../utils/roadWeather';
 import { SOURCES } from '../../utils/sourceLinks';
 import type { CameraView } from '../../utils/cameraSites';
 import Temp from '../Temp';
@@ -69,7 +69,7 @@ const fmtTemp = (c: number | null): ReactNode => (c === null ? null : <Temp valu
 function SiteRoadWeather({ station }: { station: RoadWeatherStation }) {
   const age = getObservationAge(station.observedAt);
   const rows: [string, ReactNode][] = [
-    ['Conditions', ROAD_RISK_LABELS[getRoadRisk(station)]],
+    ['Conditions', describeRoadRisk(station)],
     ['Surface', station.surface],
     ['Pavement', fmtTemp(station.pavementTempC)],
     ['Air', fmtTemp(station.airTempC)],
