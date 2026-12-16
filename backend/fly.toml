@@ -11,6 +11,9 @@ primary_region = "bos"
 [env]
   NODE_ENV = "production"
   PORT = "8080"
+  # History collectors off: nothing on the site reads the stored history, and
+  # writing every 2-10 minutes kept the Neon database awake 24/7 (Dec 2026).
+  ENABLE_COLLECTOR = "false"
 
 [http_service]
   internal_port = 8080
