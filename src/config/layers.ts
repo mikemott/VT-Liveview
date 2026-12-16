@@ -20,6 +20,7 @@ import {
   Droplet,
   Flame,
   IceCream,
+  MessageSquareWarning,
   Mountain,
   Ship,
   Snowflake,
@@ -39,6 +40,7 @@ export type LayerStyleKey =
   | 'trafficFlow'
   | 'trafficCameras'
   | 'roadWeather'
+  | 'highwaySigns'
   | 'airQuality'
   | 'riverGauges'
   | 'evChargers'
@@ -84,6 +86,15 @@ export const LAYER_STYLES: Record<LayerStyleKey, LayerStyle> = {
     color: '#334155',
     colorDark: '#94a3b8',
     description: 'Pavement temperature and surface from VTrans road weather stations',
+  },
+  highwaySigns: {
+    label: 'Road signs',
+    icon: MessageSquareWarning,
+    // Sign-board amber; the markers are drawn as small message boards
+    color: '#995500',
+    colorDark: '#f0b44c',
+    description:
+      'What VTrans highway message signs say: chain-up rules, low-grip warnings, closures',
   },
   airQuality: {
     label: 'Air quality',

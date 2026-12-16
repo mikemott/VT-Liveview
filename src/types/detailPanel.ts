@@ -8,6 +8,7 @@ import type { ObservationStation } from './weather';
 import type { TrafficCamera } from '../services/cameraApi';
 import type { CameraView } from '../utils/cameraSites';
 import type { RoadWeatherStation } from '../services/roadWeatherApi';
+import type { HighwaySign } from '../services/highwaySignApi';
 import type { AirQualityMonitor } from '../services/airQualityApi';
 import type { RiverGauge } from '../services/riverApi';
 import type { EvCharger } from '../services/evChargerApi';
@@ -83,6 +84,7 @@ export type DetailPanelContent =
       views?: CameraView[];
     }
   | { type: 'roadWeather'; data: RoadWeatherStation }
+  | { type: 'highwaySign'; data: HighwaySign }
   | { type: 'airQuality'; data: AirQualityMonitor }
   | { type: 'river'; data: RiverGauge }
   | { type: 'evCharger'; data: EvCharger }

@@ -81,3 +81,47 @@ export function cachedLoader<T>(ttlMs: number, load: () => Promise<T>) {
     },
   };
 }
+
+/**
+ * Offset of America/New_York from UTC (minutes, e.g. -240 in EDT) at an instant.
+ * Uses Intl so DST transitions are handled without a timezone library.
+ */
+function easternOffsetMinutes(at: Date): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(at);
+  const get = (type: string): number => Number(parts.find((p) => p.type === type)?.value);
+  const asUtc = Date.UTC(
+    get('year'),
+    get('month') - 1,
+    get('day'),
+    get('hour'),
+    get('minute'),
+    get('second'),
+  );
+  return Math.round((asUtc - at.getTime()) / 60_000);
+}
+
+/** A Vermont wall-clock time (month 1–12) → ISO string (UTC), or null. */
+export function easternWallTimeToIso(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+): string | null {
+  const wallAsUtc = Date.UTC(year, month - 1, day, hour, minute, second);
+  if (Number.isNaN(wallAsUtc)) return null;
+  // Two passes so times right after a DST change pick the right offset
+  let utc = wallAsUtc - easternOffsetMinutes(new Date(wallAsUtc)) * 60_000;
+  utc = wallAsUtc - easternOffsetMinutes(new Date(utc)) * 60_000;
+  return new Date(utc).toISOString();
+}

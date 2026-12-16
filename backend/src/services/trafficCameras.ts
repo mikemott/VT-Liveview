@@ -10,7 +10,7 @@
  * base64 would not fit comfortably in the 256 MB Fly machine.
  */
 
-import { cachedLoader, decodeXml, fetchC2C, micro, tag } from './c2c.js';
+import { cachedLoader, decodeXml, easternWallTimeToIso, fetchC2C, micro, tag } from './c2c.js';
 
 const LIST_TTL_MS = 10 * 60 * 1000;
 const SNAPSHOT_TTL_MS = 2 * 60 * 1000;
@@ -58,33 +58,6 @@ export function parseCameraList(xml: string): TrafficCamera[] {
 }
 
 /**
- * Offset of America/New_York from UTC (minutes, e.g. -240 in EDT) at an instant.
- * Uses Intl so DST transitions are handled without a timezone library.
- */
-function easternOffsetMinutes(at: Date): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(at);
-  const get = (type: string): number => Number(parts.find((p) => p.type === type)?.value);
-  const asUtc = Date.UTC(
-    get('year'),
-    get('month') - 1,
-    get('day'),
-    get('hour'),
-    get('minute'),
-    get('second'),
-  );
-  return Math.round((asUtc - at.getTime()) / 60_000);
-}
-
-/**
  * "2026:10:24:14:19:36" → ISO string. The feed's wall-clock time is Eastern
  * (verified: images stamped 14:19 were fetched at 18:20 UTC during EDT).
  */
@@ -92,19 +65,7 @@ export function parseSnapshotTime(value: string | null): string | null {
   const m = value ? /^(\d{4}):(\d{2}):(\d{2}):(\d{2}):(\d{2}):(\d{2})$/.exec(value) : null;
   if (!m) return null;
   const [, y, mo, d, h, mi, s] = m;
-  const wallAsUtc = Date.UTC(
-    Number(y),
-    Number(mo) - 1,
-    Number(d),
-    Number(h),
-    Number(mi),
-    Number(s),
-  );
-  if (Number.isNaN(wallAsUtc)) return null;
-  // Two passes so times right after a DST change pick the right offset
-  let utc = wallAsUtc - easternOffsetMinutes(new Date(wallAsUtc)) * 60_000;
-  utc = wallAsUtc - easternOffsetMinutes(new Date(utc)) * 60_000;
-  return new Date(utc).toISOString();
+  return easternWallTimeToIso(+y!, +mo!, +d!, +h!, +mi!, +s!);
 }
 
 export function parseSnapshots(xml: string): Map<string, CameraSnapshot> {

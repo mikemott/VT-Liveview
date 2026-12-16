@@ -10,6 +10,8 @@ import CameraLayer from './components/CameraLayer';
 import type { TrafficCamera } from './services/cameraApi';
 import { siteViewsFor } from './utils/cameraSites';
 import RoadWeatherLayer from './components/RoadWeatherLayer';
+import HighwaySignLayer from './components/HighwaySignLayer';
+import type { HighwaySign } from './services/highwaySignApi';
 import type { RoadWeatherStation } from './services/roadWeatherApi';
 import AirQualityLayer from './components/AirQualityLayer';
 import type { AirQualityMonitor } from './services/airQualityApi';
@@ -234,6 +236,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       beachSites: false, // Off by default - user can enable manually
       trafficCameras: false, // Off by default (VTL-56)
       roadWeather: false, // Off by default: stations, traffic and collisions only
+      highwaySigns: false, // Off by default, like the other road layers
       airQuality: false, // Off by default (VTL-76)
       riverGauges: null, // Auto: on while any gauge is flooding or forecast to (VTL-81)
       evChargers: false, // Off by default (VTL-81)
@@ -951,6 +954,8 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         return { type: 'camera', id: detailPanelContent.data.id };
       case 'roadWeather':
         return { type: 'roadwx', id: detailPanelContent.data.id };
+      case 'highwaySign':
+        return { type: 'sign', id: detailPanelContent.data.id };
       case 'airQuality':
         return { type: 'aq', id: detailPanelContent.data.id };
       case 'river':
@@ -997,6 +1002,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         'beachSites',
         'trafficCameras',
         'roadWeather',
+        'highwaySigns',
         'airQuality',
         'riverGauges',
         'evChargers',
@@ -1257,6 +1263,18 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   }, []);
   const handleRoadWeatherClick = useCallback((station: RoadWeatherStation): void => {
     setDetailPanelContent({ type: 'roadWeather', data: station });
+  }, []);
+
+  // Highway message signs: shared-link restore
+  const handleHighwaySignsLoaded = useCallback((loaded: HighwaySign[]): void => {
+    const pending = pendingSelection.current;
+    if (pending?.type !== 'sign') return;
+    pendingSelection.current = undefined;
+    const sign = loaded.find((s) => s.id === pending.id);
+    if (sign) setDetailPanelContent({ type: 'highwaySign', data: sign });
+  }, []);
+  const handleHighwaySignClick = useCallback((sign: HighwaySign): void => {
+    setDetailPanelContent({ type: 'highwaySign', data: sign });
   }, []);
 
   // Air quality monitors (VTL-76): latest list for search, and shared-link restore
@@ -1666,6 +1684,8 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
               onToggleCameras={() => toggleLayer('trafficCameras')}
               showRoadWeather={isLayerVisible('roadWeather')}
               onToggleRoadWeather={() => toggleLayer('roadWeather')}
+              showHighwaySigns={isLayerVisible('highwaySigns')}
+              onToggleHighwaySigns={() => toggleLayer('highwaySigns')}
               showAirQuality={isLayerVisible('airQuality')}
               onToggleAirQuality={() => toggleLayer('airQuality')}
               showRivers={isLayerVisible('riverGauges')}
@@ -1771,6 +1791,16 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
               visible={isLayerVisible('roadWeather')}
               onStationClick={handleRoadWeatherClick}
               onStationsLoaded={handleRoadWeatherLoaded}
+            />
+          )}
+
+          {/* Highway message signs */}
+          {mapLoaded && (
+            <HighwaySignLayer
+              map={map.current}
+              visible={isLayerVisible('highwaySigns')}
+              onSelect={handleHighwaySignClick}
+              onLoaded={handleHighwaySignsLoaded}
             />
           )}
 

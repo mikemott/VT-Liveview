@@ -89,6 +89,10 @@ export function makeLookup(api: string): NameLookup {
         const { stations } = await getJson<{ stations: Named[] }>(`${api}/api/road-weather`);
         return findName(stations, selection.id);
       }
+      case 'sign': {
+        const { signs } = await getJson<{ signs: Named[] }>(`${api}/api/highway-signs`);
+        return findName(signs, selection.id);
+      }
       case 'station': {
         const data = await graphql<{ observationStations: Named[] }>(
           api,

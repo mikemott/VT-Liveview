@@ -18,6 +18,7 @@ import { fetchSkiConditions } from './services/skiConditions.js';
 import { createTrafficCameraService } from './services/trafficCameras.js';
 import { createCameraLocationService } from './services/cameraLocations.js';
 import { createRoadWeatherService } from './services/roadWeather.js';
+import { createHighwaySignService } from './services/highwaySigns.js';
 import { createAirQualityService } from './services/airQuality.js';
 import { createSkiWebcamService } from './services/skiWebcams.js';
 import { createRiverService, GAUGE_ID } from './services/rivers.js';
@@ -319,6 +320,23 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
       fastify.log.warn({ err: error }, 'Road weather fetch failed');
       reply.code(502);
       return { error: 'Road weather stations are unavailable' };
+    }
+  });
+
+  // Highway message signs: chain-up rules, low-grip warnings, closures
+  const highwaySigns = createHighwaySignService(
+    `VT-Liveview/1.0 (${env.CONTACT_EMAIL ?? 'weather-app'})`,
+  );
+
+  fastify.get('/api/highway-signs', async (_request: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const signs = await highwaySigns.getSigns();
+      reply.header('Cache-Control', 'public, max-age=60');
+      return { signs };
+    } catch (error) {
+      fastify.log.warn({ err: error }, 'Highway sign fetch failed');
+      reply.code(502);
+      return { error: 'Highway message signs are unavailable' };
     }
   });
 

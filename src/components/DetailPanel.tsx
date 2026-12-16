@@ -88,6 +88,8 @@ export default function DetailPanel({
         return 'Seasonal Road';
       case 'roadWeather':
         return 'Road Weather';
+      case 'highwaySign':
+        return 'Highway Sign';
       case 'airQuality':
         return 'Air Quality';
       case 'river':
