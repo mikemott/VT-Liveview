@@ -7,7 +7,7 @@
  * - layers: the map layers that are on (anything not listed is off)
  * - sel:    what the detail panel shows: station:<id>, camera:<id>, alert:<id>,
  *           road:<id> (seasonal road), roadwx:<id> (road weather station),
- *           sign:<id> (highway message sign),
+ *           sign:<id> (highway message sign), corridor:<id> (Check a road),
  *           aq:<id> (air quality monitor), river:<id> (river gauge),
  *           ev:<id> (EV charger), fire:<area> (fire danger rating area),
  *           ferry:<id> (ferry crossing)
@@ -55,6 +55,7 @@ export type Selection =
   | { type: 'road'; id: string }
   | { type: 'roadwx'; id: string }
   | { type: 'sign'; id: string }
+  | { type: 'corridor'; id: string }
   | { type: 'aq'; id: string }
   | { type: 'river'; id: string }
   | { type: 'ev'; id: string }
@@ -130,6 +131,7 @@ export function parseUrlState(hash: string): UrlState {
         kind === 'alert' ||
         kind === 'road' ||
         kind === 'roadwx' ||
+        kind === 'corridor' ||
         kind === 'aq' ||
         kind === 'river' ||
         kind === 'ev' ||

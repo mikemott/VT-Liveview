@@ -10,7 +10,7 @@ import { useCameraImage } from '../../hooks/useCameraImage';
 import { getObservationAge } from '../../utils/observationAge';
 import { formatMiles } from '../../utils/locationContext';
 import { SAME_SITE_MI } from '../../hooks/useCameraSite';
-import { nearbyCameras, type NearbyCamera } from '../../utils/nearbyCameras';
+import { nearbyCameras } from '../../utils/nearbyCameras';
 import type { CameraView } from '../../utils/cameraSites';
 import './NearbyCameras.css';
 
@@ -25,18 +25,25 @@ interface NearbyCamerasProps {
   onOpen?: ((camera: TrafficCamera, views: CameraView[]) => void) | undefined;
 }
 
-function CameraThumb({
-  item,
-  onOpen,
-}: {
-  item: NearbyCamera;
-  onOpen?: NearbyCamerasProps['onOpen'];
-}) {
+export interface CameraStripItem {
+  camera: TrafficCamera;
+  /** The site's views, for the camera panel's view switcher */
+  views: CameraView[];
+  /** Where it is, shown before the image age: "3 mi", "Same site", "Waterbury" */
+  place?: string | undefined;
+}
+
+type OpenCamera = ((camera: TrafficCamera, views: CameraView[]) => void) | undefined;
+
+function CameraThumb({ item, onOpen }: { item: CameraStripItem; onOpen?: OpenCamera }) {
   const state = useCameraImage(item.camera.id, THUMB_REFRESH_MS);
   const age =
     state.status === 'ready' && state.image.takenAt
       ? getObservationAge(state.image.takenAt.toISOString())
       : null;
+  const meta = [item.place, age?.ago && `${age.isStale ? 'old image, ' : ''}${age.ago}`]
+    .filter(Boolean)
+    .join(' · ');
 
   const body = (
     <>
@@ -53,11 +60,7 @@ function CameraThumb({
         )}
       </span>
       <span className="nearby-camera-name">{item.camera.name}</span>
-      <span className={`nearby-camera-meta${age?.isStale ? ' stale' : ''}`}>
-        {/* Most road weather stations share a pole with a camera */}
-        {item.distanceMi < SAME_SITE_MI ? 'Same site' : formatMiles(item.distanceMi)}
-        {age?.ago ? ` · ${age.isStale ? 'old image, ' : ''}${age.ago}` : ''}
-      </span>
+      {meta && <span className={`nearby-camera-meta${age?.isStale ? ' stale' : ''}`}>{meta}</span>}
     </>
   );
 
@@ -78,6 +81,29 @@ function CameraThumb({
   );
 }
 
+/** A labelled row of camera pictures */
+export function CameraStrip({
+  items,
+  label,
+  onOpen,
+}: {
+  items: CameraStripItem[];
+  label: string;
+  onOpen?: OpenCamera;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <section className="detail-section nearby-cameras" aria-label={label}>
+      <div className="section-label">{label}</div>
+      <ul className="nearby-camera-list">
+        {items.map((item) => (
+          <CameraThumb key={item.camera.id} item={item} onOpen={onOpen} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function NearbyCameras({
   lat,
   lng,
@@ -91,17 +117,13 @@ export default function NearbyCameras({
     staleTime: 10 * 60_000,
     retry: 1,
   });
-  const items = cameras ? nearbyCameras(lat, lng, cameras) : [];
-  if (items.length === 0) return null;
-
-  return (
-    <section className="detail-section nearby-cameras" aria-label={label}>
-      <div className="section-label">{label}</div>
-      <ul className="nearby-camera-list">
-        {items.map((item) => (
-          <CameraThumb key={item.camera.id} item={item} onOpen={onOpen} />
-        ))}
-      </ul>
-    </section>
+  const items = (cameras ? nearbyCameras(lat, lng, cameras) : []).map(
+    ({ camera, views, distanceMi }): CameraStripItem => ({
+      camera,
+      views,
+      // Most road weather stations share a pole with a camera
+      place: distanceMi < SAME_SITE_MI ? 'Same site' : formatMiles(distanceMi),
+    }),
   );
+  return <CameraStrip items={items} label={label} onOpen={onOpen} />;
 }
