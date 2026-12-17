@@ -27,6 +27,8 @@ import {
   makeVT511Incident,
 } from '../../../__fixtures__/components/data';
 
+// The camera strip has its own tests (NearbyCameras.test.tsx)
+vi.mock('../NearbyCameras', () => ({ default: () => null }));
 vi.mock('../../../hooks/useForecast', () => ({
   useForecast: () => ({ data: undefined, isLoading: false, error: null }),
 }));

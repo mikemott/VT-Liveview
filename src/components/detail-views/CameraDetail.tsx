@@ -2,12 +2,12 @@
  * CameraDetail - latest snapshot from a VTrans traffic camera (VTL-56), with
  * where it is in words and the road weather at the same site (VTL-94)
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { MapPin, RefreshCw, VideoOff } from 'lucide-react';
-import { fetchCameraImage, type CameraImage, type TrafficCamera } from '../../services/cameraApi';
+import type { TrafficCamera } from '../../services/cameraApi';
 import { locationRows } from '../../utils/cameraLocation';
 import type { RoadWeatherStation } from '../../services/roadWeatherApi';
-import { useVisibleInterval } from '../../hooks/useVisibleInterval';
+import { useCameraImage } from '../../hooks/useCameraImage';
 import { useCameraLocation, useSiteRoadWeather } from '../../hooks/useCameraSite';
 import { getObservationAge } from '../../utils/observationAge';
 import { describeRoadRisk } from '../../utils/roadWeather';
@@ -97,55 +97,10 @@ function SiteRoadWeather({ station }: { station: RoadWeatherStation }) {
   );
 }
 
-type ImageState =
-  | { status: 'loading' }
-  | { status: 'ready'; image: CameraImage }
-  | { status: 'none' }
-  | { status: 'error' };
-
 export default function CameraDetail({ camera, views, onSelectView, isDark }: CameraDetailProps) {
-  const [state, setState] = useState<ImageState>({ status: 'loading' });
+  const state = useCameraImage(camera.id, REFRESH_MS);
   const { data: location } = useCameraLocation(camera.id);
   const siteStation = useSiteRoadWeather(camera);
-  const [tick, setTick] = useState(0);
-
-  // Reload every minute while the page is visible; catches up on return
-  useVisibleInterval(() => setTick((t) => t + 1), REFRESH_MS);
-
-  // The object URL currently shown; revoked when replaced or on unmount
-  const shownUrl = useRef<string | null>(null);
-  const show = (next: ImageState): void => {
-    const nextUrl = next.status === 'ready' ? next.image.url : null;
-    if (shownUrl.current && shownUrl.current !== nextUrl) URL.revokeObjectURL(shownUrl.current);
-    shownUrl.current = nextUrl;
-    setState(next);
-  };
-  useEffect(
-    () => () => {
-      if (shownUrl.current) URL.revokeObjectURL(shownUrl.current);
-      shownUrl.current = null;
-    },
-    [],
-  );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchCameraImage(camera.id, controller.signal)
-      .then((image) => {
-        if (controller.signal.aborted) {
-          if (image) URL.revokeObjectURL(image.url);
-          return;
-        }
-        show(image ? { status: 'ready', image } : { status: 'none' });
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        if (import.meta.env.DEV) console.error('Camera image failed:', error);
-        // Keep showing the last good picture on a failed refresh
-        if (!shownUrl.current) show({ status: 'error' });
-      });
-    return () => controller.abort();
-  }, [camera.id, tick]);
 
   const age =
     state.status === 'ready' && state.image.takenAt

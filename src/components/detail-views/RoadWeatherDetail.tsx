@@ -10,16 +10,20 @@ import { SOURCES } from '../../utils/sourceLinks';
 import Temp from '../Temp';
 import LayerBadge from './LayerBadge';
 import { DetailSource } from './DetailParts';
+import NearbyCameras from './NearbyCameras';
+import type { DetailPanelContent } from '../../types/detailPanel';
 import './DetailViews.css';
 
 interface RoadWeatherDetailProps {
   station: RoadWeatherStation;
+  /** Open another item in the panel (a nearby camera) */
+  onNavigate?: ((content: DetailPanelContent) => void) | undefined;
   isDark: boolean;
 }
 
 const fmtTemp = (c: number | null): ReactNode => (c === null ? '—' : <Temp value={c} unit="C" />);
 
-export default function RoadWeatherDetail({ station, isDark }: RoadWeatherDetailProps) {
+export default function RoadWeatherDetail({ station, onNavigate, isDark }: RoadWeatherDetailProps) {
   const risk = getRoadRisk(station);
   const age = getObservationAge(station.observedAt);
   const where = [station.roadway, station.direction && `${station.direction}bound`]
@@ -77,6 +81,16 @@ export default function RoadWeatherDetail({ station, isDark }: RoadWeatherDetail
       <p className="detail-note">
         Pavement temperature is measured at this spot only; bridges and shaded curves can be colder.
       </p>
+
+      <NearbyCameras
+        lat={station.lat}
+        lng={station.lng}
+        onOpen={
+          onNavigate &&
+          ((camera, views) =>
+            onNavigate({ type: 'camera', data: camera, ...(views.length ? { views } : {}) }))
+        }
+      />
 
       <DetailSource sources={[SOURCES.vtrans, SOURCES.newEngland511]}>
         road weather information system (RWIS)

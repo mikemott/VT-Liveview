@@ -5,6 +5,8 @@ import RoadWeatherDetail from '../detail-views/RoadWeatherDetail';
 import { fetchRoadWeather, type RoadWeatherStation } from '../../services/roadWeatherApi';
 import { FakeMap, liveMarkers, resetMaplibreMock } from '../../test/maplibreMock';
 
+// The camera strip has its own tests (NearbyCameras.test.tsx)
+vi.mock('../detail-views/NearbyCameras', () => ({ default: () => null }));
 vi.mock('maplibre-gl', async () => (await import('../../test/maplibreMock')).maplibreModule);
 vi.mock('../../services/roadWeatherApi', () => ({ fetchRoadWeather: vi.fn() }));
 const fetchMock = vi.mocked(fetchRoadWeather);

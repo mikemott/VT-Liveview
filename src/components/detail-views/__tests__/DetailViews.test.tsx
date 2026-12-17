@@ -19,6 +19,8 @@ import {
   expectPayloadAsText,
 } from '../../../__fixtures__/components/xss';
 
+// The camera strip has its own tests (NearbyCameras.test.tsx)
+vi.mock('../NearbyCameras', () => ({ default: () => null }));
 vi.mock('../../../hooks/useForecast', () => ({ useForecast: vi.fn() }));
 // The snow/ice line has its own tests (WinterOutlook.test.tsx)
 vi.mock('../../../hooks/useWinterOutlook', () => ({

@@ -10,6 +10,8 @@ import {
 
 // The snow/ice line has its own tests (WinterOutlook.test.tsx)
 vi.mock('../../hooks/useWinterOutlook', () => ({ useWinterOutlook: () => ({ data: undefined }) }));
+// The camera strip has its own tests (NearbyCameras.test.tsx)
+vi.mock('../detail-views/NearbyCameras', () => ({ default: () => null }));
 vi.mock('../../hooks/useAirQuality', () => ({ useAirQuality: () => ({ data: undefined }) }));
 vi.mock('../../hooks/useForecast', () => ({
   useForecast: () => ({ data: undefined, isLoading: true, error: null }),
