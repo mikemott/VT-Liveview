@@ -115,6 +115,8 @@ export default function DetailPanel({
         return 'Road Weather';
       case 'highwaySign':
         return 'Highway Message';
+      case 'plow':
+        return 'Plow Truck';
       case 'corridorList':
       case 'corridor':
         return 'Check a Road';
@@ -150,8 +152,9 @@ export default function DetailPanel({
   const header = (
     <div className="detail-panel-header">
       <h2>{getTitle()}</h2>
-      {/* Incidents aren't in the shareable URL yet, so no share button for them */}
-      {getShare && content?.type !== 'incident' && (
+      {/* Incidents aren't in the shareable URL yet, and a plow won't be where a link
+          says by the time it's opened, so no share button for them */}
+      {getShare && content?.type !== 'incident' && content?.type !== 'plow' && (
         <ShareMenu
           getShare={getShare}
           isDark={isDark}

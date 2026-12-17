@@ -19,6 +19,7 @@ import { createTrafficCameraService } from './services/trafficCameras.js';
 import { createCameraLocationService } from './services/cameraLocations.js';
 import { createRoadWeatherService } from './services/roadWeather.js';
 import { createHighwaySignService } from './services/highwaySigns.js';
+import { createPlowTruckService } from './services/plowTrucks.js';
 import { createAirQualityService } from './services/airQuality.js';
 import { createSkiWebcamService } from './services/skiWebcams.js';
 import { createRiverService, GAUGE_ID } from './services/rivers.js';
@@ -337,6 +338,23 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
       fastify.log.warn({ err: error }, 'Highway sign fetch failed');
       reply.code(502);
       return { error: 'Highway message signs are unavailable' };
+    }
+  });
+
+  // VTrans plow trucks with AVL units, from the Plow Finder map's data file
+  const plowTrucks = createPlowTruckService(
+    `VT-Liveview/1.0 (${env.CONTACT_EMAIL ?? 'weather-app'})`,
+  );
+
+  fastify.get('/api/plow-trucks', async (_request: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const trucks = await plowTrucks.getTrucks();
+      reply.header('Cache-Control', 'public, max-age=30');
+      return { trucks };
+    } catch (error) {
+      fastify.log.warn({ err: error }, 'Plow truck fetch failed');
+      reply.code(502);
+      return { error: 'Plow trucks are unavailable' };
     }
   });
 

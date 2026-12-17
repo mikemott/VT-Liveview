@@ -108,6 +108,8 @@ export const CHIP_SEASONS: Partial<Record<LayerStyleKey, number[]>> = {
   beachSites: [5, 6, 7, 8, 9],
   // Notch and gap roads close for winter and reopen after mud season
   seasonalRoads: [10, 11, 12, 1, 2, 3, 4, 5],
+  // VTrans plows from the first snow to the last
+  plowTrucks: [11, 12, 1, 2, 3, 4],
 };
 
 /** Whether a layer's chip is in season in `month` (1-12) */

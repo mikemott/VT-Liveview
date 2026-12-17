@@ -93,6 +93,7 @@ export const SOURCES = {
   nws: { name: 'National Weather Service', href: NWS_HOME },
   newEngland511: { name: 'New England 511', href: 'https://newengland511.org/' },
   vtrans: { name: 'VTrans', href: 'https://vtrans.vermont.gov/' },
+  plowFinder: { name: 'VTrans Plow Finder', href: 'https://plowtrucks.vtrans.vermont.gov/' },
   airNow: { name: 'EPA AirNow', href: 'https://www.airnow.gov/' },
   skiVermont: { name: 'Ski Vermont', href: 'https://skivermont.com/conditions' },
   // The city's Parks swim-water status page (enjoyburlington.com is Burlington Parks' site)

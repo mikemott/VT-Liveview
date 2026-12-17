@@ -96,7 +96,7 @@ describe('HighwaySignDetail', () => {
     } finally {
       vi.useRealTimers();
     }
-    expect(screen.getByText('Highway message sign')).toBeInTheDocument();
+    expect(screen.getByText('Highway message')).toBeInTheDocument();
     expect(screen.getByText('I-91 · Northbound')).toBeInTheDocument();
     const boards = screen.getAllByRole('listitem');
     expect(boards.map((b) => b.textContent)).toEqual(['-TRUCKS-VT RT 9WEST', 'CHAINUPREQUIRED']);

@@ -21,6 +21,7 @@ import {
   Flame,
   IceCream,
   MessageSquareWarning,
+  Truck,
   Mountain,
   Ship,
   Snowflake,
@@ -41,6 +42,7 @@ export type LayerStyleKey =
   | 'trafficCameras'
   | 'roadWeather'
   | 'highwaySigns'
+  | 'plowTrucks'
   | 'airQuality'
   | 'riverGauges'
   | 'evChargers'
@@ -95,6 +97,15 @@ export const LAYER_STYLES: Record<LayerStyleKey, LayerStyle> = {
     colorDark: '#f0b44c',
     description:
       'What VTrans highway message signs say: chain-up rules, low-grip warnings, closures',
+  },
+  plowTrucks: {
+    label: 'Plows',
+    icon: Truck,
+    // Olive: the one road color left clear of the others (layerPalette.test.ts)
+    color: '#666600',
+    colorDark: '#c8c84a',
+    description:
+      'VTrans plow trucks with a GPS transmitter, and where each has been in the last hour',
   },
   airQuality: {
     label: 'Air quality',

@@ -217,6 +217,33 @@ test.describe('map features', () => {
   });
 });
 
+test.describe('plows', () => {
+  test('the Plows chip shows trucks with their trails, and a truck opens its card', async ({
+    page,
+    isMobile,
+  }) => {
+    await openApp(page);
+    const controls = await openControls(page, isMobile);
+    // Mid-October on the E2E clock: plows wait in the out-of-season group
+    const offSeason = controls.locator('.filter-offseason-toggle');
+    if (await offSeason.count()) await offSeason.click();
+    const chip = controls.locator('button.filter-chip[data-chip-type="plows"]');
+    await expect(chip).toHaveAttribute('aria-pressed', 'false');
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+
+    // The fixture's moving truck (the one quiet since 10:30 is faded)
+    const truck = page.getByRole('button', { name: /^Plow 17917, heading west/ });
+    await expect(truck).toBeAttached();
+    await expect(page.locator('.plow-marker.map-marker--dimmed')).toHaveCount(1);
+    await truck.dispatchEvent('click');
+
+    await expect(page.locator('.detail-panel.open')).toBeVisible();
+    await expect(page.getByText('Truck 17917')).toBeVisible();
+    await expect(page.getByText('West', { exact: true })).toBeVisible();
+  });
+});
+
 test.describe('right now', () => {
   test('lists a serious thing from a layer that is off, and opens it', async ({
     page,

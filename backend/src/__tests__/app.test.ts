@@ -9,7 +9,8 @@ import { vtransLookup } from '../test/upstreamHandlers.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../test/msw.js';
 import { skiWebcamHandlers } from '../test/upstreamHandlers.js';
-import { loadText } from '../__fixtures__/load.js';
+import { loadJson, loadText } from '../__fixtures__/load.js';
+import { PLOW_URL } from '../services/plowTrucks.js';
 
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
@@ -648,6 +649,27 @@ describe('highway message signs', () => {
     server.use(http.get(VT511, () => new HttpResponse(null, { status: 503 })));
     const app = await loadApp();
     expect((await app.inject({ method: 'GET', url: '/api/highway-signs' })).statusCode).toBe(502);
+  });
+});
+
+describe('plow trucks', () => {
+  it('lists trucks with their last-hour trail, with a short cache', async () => {
+    server.use(
+      http.get(PLOW_URL, () => HttpResponse.json(loadJson<never>('vtrans/plow-vehicles.json'))),
+    );
+    const app = await loadApp();
+    const res = await app.inject({ method: 'GET', url: '/api/plow-trucks' });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toBe('public, max-age=30');
+    const body = res.json<{ trucks: { name: string; trail: unknown[] }[] }>();
+    expect(body.trucks.map((t) => t.name)).toEqual(['17917', '16255', 'bXX']);
+    expect(body.trucks[0]!.trail).toHaveLength(6);
+  });
+
+  it('returns 502 when the Plow Finder is down', async () => {
+    server.use(http.get(PLOW_URL, () => new HttpResponse(null, { status: 503 })));
+    const app = await loadApp();
+    expect((await app.inject({ method: 'GET', url: '/api/plow-trucks' })).statusCode).toBe(502);
   });
 });
 
