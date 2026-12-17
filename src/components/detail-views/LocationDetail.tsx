@@ -18,6 +18,7 @@ import { LAYER_STYLES, layerColorVars, type LayerStyleKey } from '../../config/l
 import type { DetailPanelContent, LocationContext, NearbyItem } from '../../types/detailPanel';
 import { nwsPointForecastUrl, SOURCES } from '../../utils/sourceLinks';
 import { DetailHeader, DetailSource } from './DetailParts';
+import NearbyCameras from './NearbyCameras';
 import AqiBadge, { AqiForecastList } from './AqiBadge';
 import './DetailViews.css';
 
@@ -90,6 +91,8 @@ export default function LocationDetail({
   const airDays = upcomingAirDays(air?.forecast ?? []);
   const periods = data?.forecast?.slice(0, 4) ?? [];
   const sun = calculateSunTimes(lat, lng);
+  // Cameras get their own strip of pictures below
+  const nearby = context?.nearby.filter((item) => item.kind !== 'camera') ?? [];
   const coords = `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(4)}°${lng >= 0 ? 'E' : 'W'}`;
 
   return (
@@ -163,11 +166,11 @@ export default function LocationDetail({
         </div>
       )}
 
-      {context && context.nearby.length > 0 && (
+      {nearby.length > 0 && (
         <div className="detail-section">
           <div className="section-label">Nearby</div>
           <ul className="location-nearby">
-            {context.nearby.map((item) => {
+            {nearby.map((item) => {
               const { layer, title, detail, content } = describeNearby(item);
               const Icon = LAYER_STYLES[layer].icon;
               return (
@@ -191,6 +194,16 @@ export default function LocationDetail({
           </ul>
         </div>
       )}
+
+      <NearbyCameras
+        lat={lat}
+        lng={lng}
+        onOpen={
+          onOpen &&
+          ((camera, views) =>
+            onOpen({ type: 'camera', data: camera, ...(views.length ? { views } : {}) }))
+        }
+      />
 
       <div className="location-sun">
         <Sunrise size={14} aria-hidden="true" /> {formatTime(sun.sunrise)}

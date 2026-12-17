@@ -39,7 +39,7 @@ export default function DetailContent({ content, onNavigate, isDark }: DetailCon
     case 'alert':
       return <AlertDetail alert={content.data} isDark={isDark} />;
     case 'incident':
-      return <IncidentDetail incident={content.data} isDark={isDark} />;
+      return <IncidentDetail incident={content.data} onNavigate={onNavigate} isDark={isDark} />;
     case 'station':
       return <StationDetail station={content.data} isDark={isDark} />;
     case 'camera':
@@ -54,7 +54,7 @@ export default function DetailContent({ content, onNavigate, isDark }: DetailCon
         />
       );
     case 'roadWeather':
-      return <RoadWeatherDetail station={content.data} isDark={isDark} />;
+      return <RoadWeatherDetail station={content.data} onNavigate={onNavigate} isDark={isDark} />;
     case 'highwaySign':
       return <HighwaySignDetail sign={content.data} isDark={isDark} />;
     case 'airQuality':

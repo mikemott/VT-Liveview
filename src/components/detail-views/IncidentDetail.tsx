@@ -7,10 +7,14 @@ import type { IncidentType } from '../../types';
 import { nwpsGaugeUrl, SOURCES, type SourceRef } from '../../utils/sourceLinks';
 import LayerBadge from './LayerBadge';
 import { DetailSource } from './DetailParts';
+import NearbyCameras from './NearbyCameras';
+import type { DetailPanelContent } from '../../types/detailPanel';
 import './DetailViews.css';
 
 interface IncidentDetailProps {
   incident: TravelIncident;
+  /** Open another item in the panel (a nearby camera) */
+  onNavigate?: ((content: DetailPanelContent) => void) | undefined;
   isDark: boolean;
 }
 
@@ -43,7 +47,8 @@ function incidentSource(incident: TravelIncident): SourceRef {
   return SOURCES.newEngland511;
 }
 
-export default function IncidentDetail({ incident, isDark }: IncidentDetailProps) {
+export default function IncidentDetail({ incident, onNavigate, isDark }: IncidentDetailProps) {
+  const at = incident.location?.lat && incident.location?.lng ? incident.location : null;
   const lanes = 'affectedLanes' in incident ? incident.affectedLanes : null;
   const restrictions = 'roadRestrictions' in incident ? incident.roadRestrictions : undefined;
   const since = formatWhen(incident.startTime);
@@ -96,6 +101,18 @@ export default function IncidentDetail({ incident, isDark }: IncidentDetailProps
           </div>
         )}
       </dl>
+
+      {at && (
+        <NearbyCameras
+          lat={at.lat}
+          lng={at.lng}
+          onOpen={
+            onNavigate &&
+            ((camera, views) =>
+              onNavigate({ type: 'camera', data: camera, ...(views.length ? { views } : {}) }))
+          }
+        />
+      )}
 
       <DetailSource sources={[incidentSource(incident)]} />
     </div>

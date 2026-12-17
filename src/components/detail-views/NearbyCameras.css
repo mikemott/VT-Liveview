@@ -1,0 +1,72 @@
+/* Two small camera pictures side by side; one column on very narrow panels */
+.nearby-camera-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--space-3);
+}
+
+.nearby-camera-button {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.nearby-camera-button {
+  cursor: pointer;
+}
+
+.nearby-camera-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-secondary);
+  background: var(--color-bg-tertiary);
+}
+
+button.nearby-camera-button:hover .nearby-camera-frame,
+button.nearby-camera-button:focus-visible .nearby-camera-frame {
+  border-color: var(--color-border-primary);
+  box-shadow: 0 0 0 2px var(--color-accent-muted);
+}
+
+.nearby-camera-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.nearby-camera-placeholder {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+.nearby-camera-name {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.nearby-camera-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+.nearby-camera-meta.stale {
+  color: var(--color-warning);
+  font-weight: var(--font-weight-semibold);
+}
