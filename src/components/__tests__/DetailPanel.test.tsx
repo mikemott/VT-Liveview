@@ -167,4 +167,38 @@ describe('DetailPanel', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  describe('as a phone sheet', () => {
+    const sheet = { detent: 'half' as const, onDetentChange: vi.fn() };
+
+    it('renders nothing while closed', () => {
+      const { container } = render(
+        <DetailPanel content={null} onClose={vi.fn()} isDark={false} sheet={sheet} />,
+      );
+      expect(container).toBeEmptyDOMElement();
+    });
+
+    it('is a sheet over the map: no backdrop, no scroll lock, title and close in its header', () => {
+      const onClose = vi.fn();
+      const { container } = render(
+        <DetailPanel
+          content={{ type: 'station', data: makeStation() }}
+          onClose={onClose}
+          isDark={false}
+          sheet={sheet}
+        />,
+      );
+      const region = screen.getByRole('region', { name: 'Details' });
+      expect(region).toHaveClass('bottom-sheet', 'detail-sheet', 'half');
+      expect(region.querySelector('.bottom-sheet-header h2')).toHaveTextContent('Weather Station');
+      expect(container.querySelector('.detail-panel-backdrop')).toBeNull();
+      expect(document.body.style.overflow).toBe('');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Expand details' }));
+      expect(sheet.onDetentChange).toHaveBeenCalledWith('full');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close detail panel' }));
+      expect(onClose).toHaveBeenCalled();
+    });
+  });
 });

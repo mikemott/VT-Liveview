@@ -140,3 +140,50 @@
 .detail-panel-loading {
   min-height: 6rem;
 }
+
+/* =================================================================
+   Phones: the card is a bottom sheet over the map (BottomSheet.tsx),
+   opening at half height; no backdrop, so the map stays in use
+   ================================================================= */
+
+/* Keeps the panel's class for styles and tests without a box of its own */
+.detail-panel.detail-panel--sheet {
+  display: contents;
+}
+
+/* Above the controls sheet, which waits at peek underneath */
+.bottom-sheet.detail-sheet {
+  z-index: var(--z-modal-backdrop);
+  animation: detail-sheet-in var(--transition-bounce);
+}
+
+@keyframes detail-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-sheet.detail-sheet {
+    animation: none;
+  }
+}
+
+.detail-sheet .detail-panel-header {
+  position: static;
+  gap: var(--space-3);
+  padding: 0 0 var(--space-1);
+  border-bottom: none;
+  background: none;
+  backdrop-filter: none;
+}
+
+.detail-sheet .detail-panel-header h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-xl);
+}
+
+.detail-sheet .detail-panel-content {
+  padding: var(--space-6) var(--space-7) var(--space-9);
+}

@@ -26,6 +26,9 @@ interface BottomSheetProps {
   isDark: boolean;
   /** Reports the peek height, so map controls can sit just above the sheet */
   onPeekHeight?: (px: number) => void;
+  /** Accessible name; the handle reads "Expand …" / "Collapse …" */
+  label?: string;
+  className?: string;
 }
 
 interface Drag {
@@ -45,6 +48,8 @@ export default function BottomSheet({
   children,
   isDark,
   onPeekHeight,
+  label = 'Map controls',
+  className = '',
 }: BottomSheetProps) {
   const headerRef = useRef<HTMLDivElement>(null);
   const [peek, setPeek] = useState(140);
@@ -160,9 +165,9 @@ export default function BottomSheet({
 
   return (
     <section
-      className={`bottom-sheet ${detent} ${dragHeight !== null ? 'dragging' : ''} ${isDark ? 'dark' : ''}`}
+      className={`bottom-sheet ${detent} ${dragHeight !== null ? 'dragging' : ''} ${isDark ? 'dark' : ''} ${className}`}
       style={{ height }}
-      aria-label="Map controls"
+      aria-label={label}
     >
       <div ref={headerRef} className="bottom-sheet-top">
         <div
@@ -178,7 +183,7 @@ export default function BottomSheet({
             onClick={onHandleClick}
             onKeyDown={onHandleKeyDown}
             aria-expanded={raised}
-            aria-label={detent === 'full' ? 'Collapse map controls' : 'Expand map controls'}
+            aria-label={`${detent === 'full' ? 'Collapse' : 'Expand'} ${label.toLowerCase()}`}
           >
             <span aria-hidden="true" />
           </button>
