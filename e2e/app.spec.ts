@@ -123,7 +123,7 @@ test.describe('radar controls', () => {
 });
 
 test.describe('map features', () => {
-  test('a fresh load turns on weather stations, traffic and collisions, not fire danger', async ({
+  test('a fresh load turns on weather stations, traffic and road reports (collisions), not fire danger', async ({
     page,
     isMobile,
   }) => {
@@ -132,6 +132,9 @@ test.describe('map features', () => {
 
     const chips = page.locator('.controls-panel button.filter-chip');
     await expect(chips.first()).toBeVisible();
+    // Fire danger may be waiting in the collapsed out-of-season group
+    const offSeason = page.locator('.controls-panel .filter-offseason-toggle');
+    if (await offSeason.count()) await offSeason.click();
     // Fire danger stayed on through High-rated fall weeks before it lost auto-show
     await expect(
       page.locator('.controls-panel button.filter-chip[data-chip-type="fire"]'),
@@ -140,7 +143,7 @@ test.describe('map features', () => {
       .locator('.controls-panel button.filter-chip[aria-pressed="true"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('data-chip-type')).sort());
     // Rivers auto-show while a gauge floods, and the NWPS fixture has one flooding
-    expect(on).toEqual(['accident', 'rivers', 'traffic', 'weather']);
+    expect(on).toEqual(['accident', 'reports', 'rivers', 'traffic', 'weather']);
   });
 
   test('weather station toggle adds and removes markers', async ({ page, isMobile }) => {

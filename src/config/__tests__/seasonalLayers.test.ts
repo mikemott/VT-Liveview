@@ -2,7 +2,7 @@
  * Sanity checks for the seasonal layer configuration.
  */
 import { describe, it, expect } from 'vitest';
-import { SEASONAL_LAYERS } from '../seasonalLayers';
+import { CHIP_SEASONS, SEASONAL_LAYERS, isChipInSeason } from '../seasonalLayers';
 
 describe('SEASONAL_LAYERS', () => {
   it('has unique ids', () => {
@@ -29,5 +29,32 @@ describe('SEASONAL_LAYERS', () => {
         expect(m).toBeLessThanOrEqual(12);
       });
     }
+  });
+});
+
+describe('chip seasons', () => {
+  it('uses the seasonal layer months for ski and creemee', () => {
+    expect(CHIP_SEASONS.skiResorts).toEqual([11, 12, 1, 2, 3]);
+    expect(CHIP_SEASONS.creemeeStands).toEqual([4, 5, 6, 7, 8, 9]);
+  });
+
+  it('uses valid months 1–12', () => {
+    for (const months of Object.values(CHIP_SEASONS)) {
+      expect(months.length).toBeGreaterThan(0);
+      for (const m of months) expect(m >= 1 && m <= 12 && Number.isInteger(m)).toBe(true);
+    }
+  });
+
+  it('keeps layers without a season in season all year', () => {
+    for (let month = 1; month <= 12; month++) {
+      expect(isChipInSeason('weatherStations', month)).toBe(true);
+    }
+  });
+
+  it('puts ski in season in winter, beaches in summer', () => {
+    expect(isChipInSeason('skiResorts', 12)).toBe(true);
+    expect(isChipInSeason('skiResorts', 7)).toBe(false);
+    expect(isChipInSeason('beachSites', 7)).toBe(true);
+    expect(isChipInSeason('beachSites', 12)).toBe(false);
   });
 });
