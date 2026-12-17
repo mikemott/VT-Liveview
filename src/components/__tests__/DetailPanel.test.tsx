@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DetailPanel from '../DetailPanel';
+import { panelItemKey } from '../../utils/panelItemKey';
 import type { DetailPanelContent } from '../../types';
 import {
   makeAlertFeature,
@@ -87,6 +88,41 @@ describe('DetailPanel', () => {
       />,
     );
     expect(screen.queryByRole('button', { name: 'Share a link to this' })).toBeNull();
+  });
+
+  it('starts a new item at the top, but keeps the place while the same item updates', () => {
+    const station = makeStation();
+    const { container, rerender } = render(
+      <DetailPanel content={{ type: 'station', data: station }} onClose={vi.fn()} isDark={false} />,
+    );
+    const scroller = container.querySelector('.detail-panel-content')!;
+    scroller.scrollTop = 300;
+    // Same station, refreshed data
+    rerender(
+      <DetailPanel
+        content={{ type: 'station', data: { ...station, name: `${station.name} ` } }}
+        onClose={vi.fn()}
+        isDark={false}
+      />,
+    );
+    expect(scroller.scrollTop).toBe(300);
+    rerender(
+      <DetailPanel
+        content={{ type: 'incident', data: makeVT511Incident() }}
+        onClose={vi.fn()}
+        isDark={false}
+      />,
+    );
+    expect(scroller.scrollTop).toBe(0);
+  });
+
+  it('keys items by what they are, not their data', () => {
+    expect(panelItemKey(null)).toBe('');
+    expect(panelItemKey({ type: 'corridor', id: 'vt17-app-gap' })).toBe('corridor:vt17-app-gap');
+    expect(panelItemKey({ type: 'corridorList', reports: [] })).toBe('corridorList');
+    expect(panelItemKey({ type: 'location', coordinates: { lat: 44.2, lng: -72.5 } })).toBe(
+      'location:44.2,-72.5',
+    );
   });
 
   it('closes via the close button, the backdrop and Escape', () => {

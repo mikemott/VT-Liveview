@@ -12,6 +12,7 @@
  */
 import { applyPreview, previewForQuery, type NameLookup } from '../src/utils/sharePreview';
 import { SEASONAL_ROADS } from '../src/data/seasonalRoads';
+import { CORRIDORS } from '../src/data/corridors';
 import { DARK_SKY_SITES } from '../src/data/darkSkySites';
 import { FERRIES } from '../src/data/ferries';
 
@@ -63,6 +64,10 @@ export function makeLookup(api: string): NameLookup {
         return SEASONAL_ROADS.find((r) => r.id === selection.id)?.name ?? null;
       case 'ferry':
         return FERRIES.find((f) => f.id === selection.id)?.name ?? null;
+      case 'corridor': {
+        const c = CORRIDORS.find((r) => r.id === selection.id);
+        return c ? `${c.route} ${c.name}` : null;
+      }
       case 'camera': {
         const { cameras } = await getJson<{ cameras: Named[] }>(`${api}/api/cameras`);
         return findName(cameras, selection.id);

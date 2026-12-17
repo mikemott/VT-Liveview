@@ -3,10 +3,11 @@
  * Replaces MapLibre popups with a consistent glassmorphic design
  */
 
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import type { DetailPanelContent } from '../types';
 import ShareMenu from './ShareMenu';
+import { panelItemKey } from '../utils/panelItemKey';
 import './DetailPanel.css';
 
 // The views load as their own chunk so they stay out of the first download (VTL-95)
@@ -34,6 +35,14 @@ export default function DetailPanel({
   isDark,
 }: DetailPanelProps) {
   const isOpen = content !== null;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const itemKey = panelItemKey(content);
+
+  // A new item starts at the top, not where the last one was scrolled to
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = 0;
+  }, [itemKey]);
 
   // Fetch the views once the page has settled
   useEffect(() => {
@@ -90,6 +99,9 @@ export default function DetailPanel({
         return 'Road Weather';
       case 'highwaySign':
         return 'Highway Sign';
+      case 'corridorList':
+      case 'corridor':
+        return 'Check a Road';
       case 'airQuality':
         return 'Air Quality';
       case 'river':
@@ -148,7 +160,7 @@ export default function DetailPanel({
           </button>
         </div>
 
-        <div className="detail-panel-content">
+        <div className="detail-panel-content" ref={scrollRef}>
           {content && (
             <Suspense fallback={<div className="detail-panel-loading" aria-busy="true" />}>
               <DetailContent content={content} onNavigate={onNavigate} isDark={isDark} />

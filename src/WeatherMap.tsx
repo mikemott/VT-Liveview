@@ -10,6 +10,7 @@ import CameraLayer from './components/CameraLayer';
 import type { TrafficCamera } from './services/cameraApi';
 import { siteViewsFor } from './utils/cameraSites';
 import RoadWeatherLayer from './components/RoadWeatherLayer';
+import CheckRoadButton from './components/CheckRoadButton';
 import HighwaySignLayer from './components/HighwaySignLayer';
 import type { HighwaySign } from './services/highwaySignApi';
 import type { RoadWeatherStation } from './services/roadWeatherApi';
@@ -28,6 +29,8 @@ import { floodSeverity, worstCategory } from './utils/rivers';
 import SeasonalRoadsLayer from './components/SeasonalRoadsLayer';
 import WhatsHerePin from './components/WhatsHerePin';
 import { buildLocationContext } from './utils/locationContext';
+import { buildCorridorReport, corridorBounds } from './utils/corridors';
+import { CORRIDORS } from './data/corridors';
 import { SEASONAL_ROADS, type SeasonalRoad } from './data/seasonalRoads';
 import {
   closurePoints,
@@ -956,6 +959,8 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         return { type: 'roadwx', id: detailPanelContent.data.id };
       case 'highwaySign':
         return { type: 'sign', id: detailPanelContent.data.id };
+      case 'corridor':
+        return { type: 'corridor', id: detailPanelContent.id };
       case 'airQuality':
         return { type: 'aq', id: detailPanelContent.data.id };
       case 'river':
@@ -1210,6 +1215,12 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     } else if (pending.type === 'ferry') {
       pendingSelection.current = undefined;
       openFerry(pending.id);
+    } else if (pending.type === 'corridor') {
+      // The list is static; the report fills in as the feeds load
+      pendingSelection.current = undefined;
+      if (CORRIDORS.some((c) => c.id === pending.id)) {
+        setDetailPanelContent({ type: 'corridor', id: pending.id });
+      }
     } else if (pending.type === 'poi') {
       // Opens now if loaded (dark sky sites are static); otherwise stays pending
       openPoi(pending.kind, pending.id);
@@ -1265,8 +1276,10 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     setDetailPanelContent({ type: 'roadWeather', data: station });
   }, []);
 
-  // Highway message signs: shared-link restore
+  // Highway message signs: latest list for "Check a road", and shared-link restore
+  const [highwaySigns, setHighwaySigns] = useState<HighwaySign[]>([]);
   const handleHighwaySignsLoaded = useCallback((loaded: HighwaySign[]): void => {
+    setHighwaySigns(loaded);
     const pending = pendingSelection.current;
     if (pending?.type !== 'sign') return;
     pendingSelection.current = undefined;
@@ -1544,6 +1557,21 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       const views = siteViewsFor(panelContent.data, cameras);
       return views.length > 0 ? { ...panelContent, views } : panelContent;
     }
+    // "Check a road": built from the same live lists as the map
+    if (panelContent?.type === 'corridorList' || panelContent?.type === 'corridor') {
+      const sources = {
+        alerts: visibleAlerts,
+        roadWeather,
+        cameras,
+        signs: highwaySigns,
+        incidents,
+      };
+      if (panelContent.type === 'corridorList') {
+        return { ...panelContent, reports: CORRIDORS.map((c) => buildCorridorReport(c, sources)) };
+      }
+      const corridor = CORRIDORS.find((c) => c.id === panelContent.id);
+      return corridor ? { ...panelContent, report: buildCorridorReport(corridor, sources) } : null;
+    }
     if (panelContent?.type !== 'location') return panelContent;
     const { lat, lng } = panelContent.coordinates;
     return {
@@ -1555,7 +1583,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         incidents,
       }),
     };
-  }, [panelContent, visibleAlerts, roadWeather, cameras, incidents]);
+  }, [panelContent, visibleAlerts, roadWeather, cameras, incidents, highwaySigns]);
 
   // Opening an alert or nearby item from the "What's here?" panel
   const handlePanelNavigate = useCallback(
@@ -1563,8 +1591,21 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       setDroppedPin(null);
       if (content?.type === 'alert') handleAlertClick(content.data);
       else setDetailPanelContent(content);
+      // Picking a road from the list shows its stretch of map
+      if (content?.type === 'corridor' && map.current) {
+        const corridor = CORRIDORS.find((c) => c.id === content.id);
+        if (corridor) {
+          map.current.fitBounds(corridorBounds(corridor), {
+            padding: isMobile
+              ? { top: 80, bottom: Math.round(window.innerHeight * 0.55), left: 30, right: 30 }
+              : { top: 60, bottom: 60, left: 420, right: 460 },
+            maxZoom: 11,
+            duration: 800,
+          });
+        }
+      }
     },
-    [handleAlertClick],
+    [handleAlertClick, isMobile],
   );
 
   const pinPoint =
@@ -1656,6 +1697,16 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         </div>
 
         {!isMobile && searchBox}
+
+        {/* "Check a road": the corridor list in the detail panel */}
+        <CheckRoadButton
+          isDark={isDark}
+          onClick={() => {
+            setDroppedPin(null);
+            setDetailPanelContent({ type: 'corridorList' });
+            if (isMobile) setControlsPanelOpen(false);
+          }}
+        />
 
         <div className="controls-panel-scroll">
           {/* Radar Controls */}
