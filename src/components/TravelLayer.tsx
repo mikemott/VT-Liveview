@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo, ReactNode, memo } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronRight, ZoomIn } from 'lucide-react';
+import { ChevronDown, ChevronRight, TrafficCone, ZoomIn } from 'lucide-react';
 import maplibregl from 'maplibre-gl';
 import { fetchAllIncidentsWithStatus, type TravelIncident } from '../services/travelApi';
 import { getIncidentColor, shouldShowIncident } from '../utils/incidentColors';
@@ -13,6 +13,7 @@ import type { MapLibreMap, IncidentType } from '../types';
 import StargazingLayer from './StargazingLayer';
 import type { DarkSkySite } from '../types/stargazing';
 import { LAYER_STYLES, layerColorVars, type LayerStyleKey } from '../config/layers';
+import { isChipInSeason } from '../config/seasonalLayers';
 import CampingContent from './CampingContent';
 import './TravelLayer.css';
 
@@ -94,6 +95,19 @@ interface IncidentsByType {
   [key: string]: TravelIncident[];
 }
 
+/** Chips are grouped by what people are doing, not by where the data comes from */
+type ChipGroup = 'weather' | 'roads' | 'places';
+
+const CHIP_GROUPS: { id: ChipGroup; label: string }[] = [
+  { id: 'weather', label: 'Weather' },
+  { id: 'roads', label: 'Roads' },
+  { id: 'places', label: 'Places' },
+];
+
+interface GroupedChip extends FilterChipProps {
+  group: ChipGroup;
+}
+
 // =============================================================================
 // Helper Functions
 // =============================================================================
@@ -136,29 +150,48 @@ function buildIncidentMarker(incident: TravelIncident): BuiltMarker {
   return { lngLat: [incident.location.lng, incident.location.lat], element };
 }
 
+/**
+ * The one chip for every 511 and river-gauge report. It isn't a map layer of
+ * its own (its five types are), so it has no layer color: it stays in the
+ * app's green rather than taking a slot in the palette.
+ */
+const ROAD_REPORTS = {
+  label: 'Road reports',
+  icon: TrafficCone,
+  description: 'Collisions, construction, closures, floods and hazards',
+};
+
+type ChipLayer = LayerStyleKey | 'roadReports';
+
 interface FilterChipProps {
-  layer: LayerStyleKey;
+  layer: ChipLayer;
   /** Stable hook for tests (data-chip-type) */
   chipType: string;
   active: boolean;
   onClick: () => void;
   count?: number;
+  /** A smaller chip that filters within a group chip (the report types) */
+  sub?: boolean;
 }
 
 /** A layer toggle; label, icon and color come from the layer registry (VTL-64). */
-function FilterChip({ layer, chipType, active, onClick, count = 0 }: FilterChipProps) {
-  const { label, icon: Icon, description } = LAYER_STYLES[layer];
+function FilterChip({ layer, chipType, active, onClick, count = 0, sub = false }: FilterChipProps) {
+  const {
+    label,
+    icon: Icon,
+    description,
+  } = layer === 'roadReports' ? ROAD_REPORTS : LAYER_STYLES[layer];
   return (
     <button
-      className={`filter-chip ${active ? 'active' : ''}`}
+      className={`filter-chip ${sub ? 'sub' : ''} ${active ? 'active' : ''}`}
       onClick={onClick}
       aria-pressed={active}
       data-chip-type={chipType}
-      style={layerColorVars(layer)}
+      {...(layer === 'roadReports' ? {} : { style: layerColorVars(layer) })}
       {...(description ? { title: description } : {})}
     >
       <span className="chip-icon">
-        <Icon size={14} strokeWidth={2.5} aria-hidden="true" />
+        <Icon size={sub ? 12 : 14} strokeWidth={2.5} aria-hidden="true" />
       </span>
       <span className="chip-label">{label}</span>
       {count > 0 && <span className="chip-count">{count}</span>}
@@ -245,6 +278,9 @@ function TravelLayer({
   const [incidents, setIncidents] = useState<TravelIncident[]>([]);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(true);
+  const [showOffSeason, setShowOffSeason] = useState(false);
+  // One chip for all road reports; the type filters below keep their own state
+  const [showReports, setShowReports] = useState(true);
   const [selectedIncident, setSelectedIncident] = useState<TravelIncident | null>(null);
   const [activeFilters, setActiveFilters] = useState<ActiveFilters>({
     ACCIDENT: true,
@@ -398,7 +434,8 @@ function TravelLayer({
   // Drop the highlighted route only once its incident is filtered off (e.g. the
   // Construction chip is turned off). Closing the side panel or opening
   // something else keeps it (VTL-79)
-  const highlightStale = selectedIncident !== null && !activeFilters[selectedIncident.type];
+  const highlightStale =
+    selectedIncident !== null && (!showReports || !activeFilters[selectedIncident.type]);
   useEffect(() => {
     if (!highlightStale) return;
     clearHighlight();
@@ -408,12 +445,13 @@ function TravelLayer({
   // Filter incidents by active filters and zoom level
   // Memoize to prevent unnecessary marker recreation
   const visibleIncidents = useMemo(() => {
+    if (!showReports) return [];
     return incidents.filter((incident) => {
       const typeMatch = activeFilters[incident.type];
       const zoomMatch = shouldShowIncident(incident, currentZoom);
       return typeMatch && zoomMatch;
     });
-  }, [incidents, activeFilters, currentZoom]);
+  }, [incidents, activeFilters, currentZoom, showReports]);
 
   // Incidents with a usable location get a marker
   const markerIncidents = useMemo(
@@ -447,133 +485,70 @@ function TravelLayer({
 
   const totalCount = visibleIncidents.length;
 
-  const travelChips: FilterChipProps[] = [
-    {
-      layer: 'weatherStations',
-      chipType: 'weather',
-      active: showWeatherStations,
-      onClick: onToggleWeatherStations,
-    },
-    {
-      layer: 'trafficFlow',
-      chipType: 'traffic',
-      active: showTrafficFlow,
-      onClick: onToggleTrafficFlow,
-    },
-  ];
-  if (onToggleCameras) {
-    travelChips.push({
-      layer: 'trafficCameras',
-      chipType: 'cameras',
-      active: showCameras,
-      onClick: onToggleCameras,
-    });
-  }
-  if (onToggleRoadWeather) {
-    travelChips.push({
-      layer: 'roadWeather',
-      chipType: 'roadwx',
-      active: showRoadWeather,
-      onClick: onToggleRoadWeather,
-    });
-  }
-  if (onToggleHighwaySigns) {
-    travelChips.push({
-      layer: 'highwaySigns',
-      chipType: 'signs',
-      active: showHighwaySigns,
-      onClick: onToggleHighwaySigns,
-    });
-  }
-  if (onToggleAirQuality) {
-    travelChips.push({
-      layer: 'airQuality',
-      chipType: 'air',
-      active: showAirQuality,
-      onClick: onToggleAirQuality,
-    });
-  }
-  if (onToggleRivers) {
-    travelChips.push({
-      layer: 'riverGauges',
-      chipType: 'rivers',
-      active: showRivers,
-      onClick: onToggleRivers,
-    });
-  }
-  if (onToggleFireDanger) {
-    travelChips.push({
-      layer: 'fireDanger',
-      chipType: 'fire',
-      active: showFireDanger,
-      onClick: onToggleFireDanger,
-    });
-  }
-  if (onToggleFerries) {
-    travelChips.push({
-      layer: 'ferries',
-      chipType: 'ferries',
-      active: showFerries,
-      onClick: onToggleFerries,
-    });
-  }
-  if (onToggleEvChargers) {
-    travelChips.push({
-      layer: 'evChargers',
-      chipType: 'ev',
-      active: showEvChargers,
-      onClick: onToggleEvChargers,
-    });
-  }
-  if (onToggleSeasonalRoads) {
-    travelChips.push({
-      layer: 'seasonalRoads',
-      chipType: 'seasonal',
-      active: showSeasonalRoads,
-      onClick: onToggleSeasonalRoads,
-    });
-  }
-  for (const type of Object.keys(activeFilters) as IncidentType[]) {
-    travelChips.push({
+  const chips: GroupedChip[] = [];
+  /** Adds a chip; layers whose toggle wasn't passed in get none */
+  const addChip = (
+    group: ChipGroup,
+    layer: ChipLayer,
+    chipType: string,
+    active: boolean,
+    onClick: (() => void) | undefined,
+    count?: number,
+  ): void => {
+    if (!onClick) return;
+    chips.push({ group, layer, chipType, active, onClick, ...(count ? { count } : {}) });
+  };
+  addChip('weather', 'weatherStations', 'weather', showWeatherStations, onToggleWeatherStations);
+  addChip('weather', 'airQuality', 'air', showAirQuality, onToggleAirQuality);
+  addChip('weather', 'riverGauges', 'rivers', showRivers, onToggleRivers);
+  addChip('weather', 'fireDanger', 'fire', showFireDanger, onToggleFireDanger);
+  addChip('roads', 'trafficFlow', 'traffic', showTrafficFlow, onToggleTrafficFlow);
+  addChip('roads', 'trafficCameras', 'cameras', showCameras, onToggleCameras);
+  addChip('roads', 'roadWeather', 'roadwx', showRoadWeather, onToggleRoadWeather);
+  addChip('roads', 'highwaySigns', 'signs', showHighwaySigns, onToggleHighwaySigns);
+  addChip(
+    'roads',
+    'roadReports',
+    'reports',
+    showReports,
+    () => setShowReports((on) => !on),
+    totalCount,
+  );
+  addChip('roads', 'seasonalRoads', 'seasonal', showSeasonalRoads, onToggleSeasonalRoads);
+  addChip('places', 'skiResorts', 'ski', showSkiResorts, onToggleSkiResorts);
+  addChip('places', 'stargazing', 'stargazing', showStargazing, onToggleStargazing);
+  addChip('places', 'creemeeStands', 'creemee', showCreemeeStands, onToggleCreemeeStands);
+  addChip('places', 'campingSites', 'camping', showCampingSites, onToggleCampingSites);
+  addChip('places', 'beachSites', 'beach', showBeachSites, onToggleBeachSites);
+  addChip('places', 'evChargers', 'ev', showEvChargers, onToggleEvChargers);
+  addChip('places', 'ferries', 'ferries', showFerries, onToggleFerries);
+
+  // A chip that's off and out of season waits in the "Out of season" group.
+  // One that's on always stays in its group, so it can be found to turn off.
+  const month = new Date().getMonth() + 1;
+  const isOffSeason = (chip: GroupedChip): boolean =>
+    !chip.active && chip.layer !== 'roadReports' && !isChipInSeason(chip.layer, month);
+  const seasonChips = chips.filter((chip) => !isOffSeason(chip));
+  const offSeasonChips = chips.filter(isOffSeason);
+
+  // The report types, as filters inside the Road reports chip
+  const reportTypeChips: FilterChipProps[] = (Object.keys(activeFilters) as IncidentType[]).map(
+    (type) => ({
       layer: type,
       chipType: type.toLowerCase(),
       active: activeFilters[type],
       onClick: () => toggleFilter(type),
       count: incidentsByType[type]?.length ?? 0,
-    });
-  }
-
-  const poiChips: FilterChipProps[] = [
-    { layer: 'skiResorts', chipType: 'ski', active: showSkiResorts, onClick: onToggleSkiResorts },
-    {
-      layer: 'stargazing',
-      chipType: 'stargazing',
-      active: showStargazing,
-      onClick: onToggleStargazing,
-    },
-    {
-      layer: 'creemeeStands',
-      chipType: 'creemee',
-      active: showCreemeeStands,
-      onClick: onToggleCreemeeStands,
-    },
-    {
-      layer: 'campingSites',
-      chipType: 'camping',
-      active: showCampingSites,
-      onClick: onToggleCampingSites,
-    },
-    { layer: 'beachSites', chipType: 'beach', active: showBeachSites, onClick: onToggleBeachSites },
-  ];
-
-  const allChips = [...travelChips, ...poiChips];
+      sub: true,
+    }),
+  );
 
   if (!visible) return null;
 
   return (
     <div className="travel-section">
       {chipStripContainer &&
-        createPortal(<ChipStrip chips={allChips} isDark={isDark} />, chipStripContainer)}
+        createPortal(<ChipStrip chips={seasonChips} isDark={isDark} />, chipStripContainer)}
       {/* TODO(VTL-45 Phase 4): make the header a <button> (see docs/review/FINDINGS.md, Low/a11y) */}
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
       <div className="section-header" onClick={() => setExpanded(!expanded)}>
@@ -593,25 +568,57 @@ function TravelLayer({
 
       {expanded && (
         <div className="section-content" id="map-features-content">
-          {/* Weather & Travel Section */}
-          <div className="filter-group">
-            <h4 className="filter-group-label">Weather & Travel</h4>
-            <div className="filter-chips">
-              {travelChips.map((chip) => (
-                <FilterChip key={chip.chipType} {...chip} />
-              ))}
-            </div>
-          </div>
+          {CHIP_GROUPS.map(({ id, label }) => {
+            const groupChips = seasonChips.filter((chip) => chip.group === id);
+            if (groupChips.length === 0) return null;
+            return (
+              <div key={id} className="filter-group" role="group" aria-label={label}>
+                <h4 className="filter-group-label">{label}</h4>
+                <div className="filter-chips">
+                  {groupChips.map((chip) => (
+                    <FilterChip key={chip.chipType} {...chip} />
+                  ))}
+                </div>
+                {id === 'roads' && showReports && (
+                  <div
+                    className="filter-chips filter-subchips"
+                    role="group"
+                    aria-label="Report types"
+                  >
+                    {reportTypeChips.map((chip) => (
+                      <FilterChip key={chip.chipType} {...chip} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
 
-          {/* Points of Interest Section */}
-          <div className="filter-group">
-            <h4 className="filter-group-label">Points of Interest</h4>
-            <div className="filter-chips">
-              {poiChips.map((chip) => (
-                <FilterChip key={chip.chipType} {...chip} />
-              ))}
+          {offSeasonChips.length > 0 && (
+            <div className="filter-group filter-offseason">
+              <button
+                type="button"
+                className="filter-offseason-toggle"
+                aria-expanded={showOffSeason}
+                aria-controls="offseason-chips"
+                onClick={() => setShowOffSeason((open) => !open)}
+              >
+                {showOffSeason ? (
+                  <ChevronDown size={14} aria-hidden="true" />
+                ) : (
+                  <ChevronRight size={14} aria-hidden="true" />
+                )}
+                Out of season ({offSeasonChips.length})
+              </button>
+              {showOffSeason && (
+                <div className="filter-chips" id="offseason-chips">
+                  {offSeasonChips.map((chip) => (
+                    <FilterChip key={chip.chipType} {...chip} />
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
+          )}
 
           {/* Stargazing content - shown when stargazing chip is active */}
           {showStargazing && (
@@ -635,8 +642,8 @@ function TravelLayer({
             />
           )}
 
-          {/* Incidents content - hidden when stargazing or camping is active */}
-          {!showStargazing && !showCampingSites && (
+          {/* Incidents content - hidden when road reports are off, or stargazing or camping is active */}
+          {showReports && !showStargazing && !showCampingSites && (
             <>
               {/* Loading state with skeleton, until the first source shows something */}
               {loading && totalCount === 0 && (

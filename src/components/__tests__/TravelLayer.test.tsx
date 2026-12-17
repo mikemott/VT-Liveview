@@ -42,6 +42,9 @@ describe('TravelLayer', () => {
   let props: Props;
 
   beforeEach(() => {
+    // Chip placement follows the month; pin it to mid-December
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T12:00:00'));
     statusMock.mockImplementation(async () => ({
       incidents: await fetchMock(),
       unavailableSources: [],
@@ -361,7 +364,7 @@ describe('TravelLayer', () => {
     expect(onToggleTrafficFlow).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Collapse map features' }));
-    expect(screen.queryByText('Points of Interest')).toBeNull();
+    expect(screen.queryByText('Places')).toBeNull();
   });
 
   it('swaps the incident list for the camping and stargazing panels', async () => {
@@ -372,6 +375,101 @@ describe('TravelLayer', () => {
 
     rerender(<TravelLayer {...props} showStargazing />);
     expect(screen.getByTestId('stargazing-panel')).toBeInTheDocument();
+  });
+
+  it('groups the chips into Weather, Roads and Places', async () => {
+    render(<TravelLayer {...props} onToggleRivers={vi.fn()} onToggleCameras={vi.fn()} />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const chipTypes = (name: string): (string | null)[] =>
+      Array.from(
+        screen
+          .getByRole('group', { name })
+          .querySelectorAll(':scope > .filter-chips:not(.filter-subchips) > button'),
+      ).map((el) => el.getAttribute('data-chip-type'));
+    expect(chipTypes('Weather')).toEqual(['weather', 'rivers']);
+    expect(chipTypes('Roads')).toEqual(['traffic', 'cameras', 'reports']);
+    expect(chipTypes('Places')).toEqual(['ski', 'stargazing']);
+  });
+
+  it('folds the five report types into one Road reports chip', async () => {
+    render(<TravelLayer {...props} />);
+    await waitFor(() => expect(liveMarkers()).toHaveLength(2));
+    const reports = screen.getByRole('button', { name: /Road reports/ });
+    expect(reports).toHaveAttribute('aria-pressed', 'true');
+    // Counts what's on the map: the two collisions (construction is filtered off)
+    expect(reports).toHaveTextContent('2');
+    const types = screen.getByRole('group', { name: 'Report types' });
+    expect(types.querySelectorAll('button')).toHaveLength(5);
+
+    fireEvent.click(reports);
+    expect(reports).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(liveMarkers()).toHaveLength(0));
+    expect(screen.queryByRole('group', { name: 'Report types' })).toBeNull();
+    expect(screen.queryByText('Crash on US-7')).toBeNull();
+
+    // Turning it back on restores the type filters as they were
+    fireEvent.click(reports);
+    await waitFor(() => expect(liveMarkers()).toHaveLength(2));
+    expect(screen.getByRole('button', { name: /Construction/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('clears the highlight when road reports are turned off', async () => {
+    render(<TravelLayer {...props} />);
+    await waitFor(() => expect(liveMarkers()).toHaveLength(2));
+    fireEvent.click(screen.getByText('Crash on US-7'));
+    expect(fake.sourceIds()).toEqual(['incident-highlight']);
+    fireEvent.click(screen.getByRole('button', { name: /Road reports/ }));
+    expect(fake.sourceIds()).toEqual([]);
+  });
+
+  it('tucks off chips that are out of season into a collapsed group', async () => {
+    render(<TravelLayer {...props} onToggleFireDanger={vi.fn()} />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    // December: creemee, camping, beaches and fire danger wait; ski stays out
+    expect(screen.getByRole('button', { name: /Ski Resorts/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Creemee/ })).toBeNull();
+    const toggle = screen.getByRole('button', { name: 'Out of season (4)' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    for (const name of [/Fire danger/, /Creemee/, /Camping/, /Beaches/]) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('keeps an out-of-season chip in its group while it is on', async () => {
+    render(<TravelLayer {...props} showBeachSites />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const places = screen.getByRole('group', { name: 'Places' });
+    expect(places).toContainElement(screen.getByRole('button', { name: /Beaches/ }));
+    expect(screen.getByRole('button', { name: 'Out of season (2)' })).toBeInTheDocument();
+  });
+
+  it('moves the ski chip out of the way in summer', async () => {
+    vi.setSystemTime(new Date('2026-07-04T12:00:00'));
+    render(<TravelLayer {...props} />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: /Ski Resorts/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Creemee/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Out of season (1)' })).toBeInTheDocument();
+  });
+
+  it('gives the mobile strip in-season chips and one Road reports chip', async () => {
+    const strip = document.createElement('div');
+    document.body.appendChild(strip);
+    render(<TravelLayer {...props} chipStripContainer={strip} />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const types = Array.from(strip.querySelectorAll('button')).map((el) =>
+      el.getAttribute('data-chip-type'),
+    );
+    expect(types).toContain('reports');
+    expect(types).not.toContain('accident');
+    expect(types).not.toContain('creemee');
+    strip.remove();
   });
 
   it.todo('keeps incident markers when zoom changes within a threshold bucket (FINDINGS C2)');
