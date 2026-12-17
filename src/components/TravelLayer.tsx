@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronRight, TrafficCone, ZoomIn } from 'lucide-react';
 import maplibregl from 'maplibre-gl';
 import { fetchAllIncidentsWithStatus, type TravelIncident } from '../services/travelApi';
-import { getIncidentColor, shouldShowIncident } from '../utils/incidentColors';
+import { getIncidentColor, REPORTS_ALL_ZOOM, shouldShowIncident } from '../utils/incidentColors';
 import { getIncidentIcon } from '../utils/incidentIcons';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
@@ -22,14 +22,6 @@ import './TravelLayer.css';
 // =============================================================================
 // Types
 // =============================================================================
-
-interface ActiveFilters {
-  ACCIDENT: boolean;
-  CONSTRUCTION: boolean;
-  CLOSURE: boolean;
-  FLOODING: boolean;
-  HAZARD: boolean;
-}
 
 interface TravelLayerProps {
   map: MapLibreMap | null;
@@ -101,8 +93,8 @@ interface IncidentsByType {
 type ChipGroup = 'weather' | 'roads' | 'places';
 
 const CHIP_GROUPS: { id: ChipGroup; label: string }[] = [
-  { id: 'weather', label: 'Weather' },
   { id: 'roads', label: 'Roads' },
+  { id: 'weather', label: 'Weather' },
   { id: 'places', label: 'Places' },
 ];
 
@@ -161,7 +153,8 @@ function buildIncidentMarker(incident: TravelIncident): BuiltMarker {
 const ROAD_REPORTS = {
   label: 'Road reports',
   icon: TrafficCone,
-  description: 'Collisions, construction, closures, floods and hazards',
+  description:
+    'Crashes, full closures and flooding statewide; hazards, lane closures and construction as you zoom in',
 };
 
 type ChipLayer = LayerStyleKey | 'roadReports';
@@ -173,12 +166,10 @@ interface FilterChipProps {
   active: boolean;
   onClick: () => void;
   count?: number;
-  /** A smaller chip that filters within a group chip (the report types) */
-  sub?: boolean;
 }
 
 /** A layer toggle; label, icon and color come from the layer registry (VTL-64). */
-function FilterChip({ layer, chipType, active, onClick, count = 0, sub = false }: FilterChipProps) {
+function FilterChip({ layer, chipType, active, onClick, count = 0 }: FilterChipProps) {
   const {
     label,
     icon: Icon,
@@ -186,7 +177,7 @@ function FilterChip({ layer, chipType, active, onClick, count = 0, sub = false }
   } = layer === 'roadReports' ? ROAD_REPORTS : LAYER_STYLES[layer];
   return (
     <button
-      className={`filter-chip ${sub ? 'sub' : ''} ${active ? 'active' : ''}`}
+      className={`filter-chip ${active ? 'active' : ''}`}
       onClick={onClick}
       aria-pressed={active}
       data-chip-type={chipType}
@@ -194,7 +185,7 @@ function FilterChip({ layer, chipType, active, onClick, count = 0, sub = false }
       {...(description ? { title: description } : {})}
     >
       <span className="chip-icon">
-        <Icon size={sub ? 12 : 14} strokeWidth={2.5} aria-hidden="true" />
+        <Icon size={14} strokeWidth={2.5} aria-hidden="true" />
       </span>
       <span className="chip-label">{label}</span>
       {count > 0 && <span className="chip-count">{count}</span>}
@@ -284,16 +275,9 @@ function TravelLayer({
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const [showOffSeason, setShowOffSeason] = useState(false);
-  // One chip for all road reports; the type filters below keep their own state
+  // One chip for all road reports; zoom decides which show (shouldShowIncident)
   const [showReports, setShowReports] = useState(true);
   const [selectedIncident, setSelectedIncident] = useState<TravelIncident | null>(null);
-  const [activeFilters, setActiveFilters] = useState<ActiveFilters>({
-    ACCIDENT: true,
-    CONSTRUCTION: false,
-    CLOSURE: false,
-    FLOODING: false,
-    HAZARD: false,
-  });
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Sources that failed on the last refresh while others loaded
@@ -343,14 +327,6 @@ function TravelLayer({
     void fetchIncidentsData();
   }, [map, fetchIncidentsData]);
   useVisibleInterval(() => void fetchIncidentsData(), map ? INTERVALS.INCIDENTS_REFRESH : null);
-
-  // Toggle filter for incident type
-  const toggleFilter = (type: IncidentType): void => {
-    setActiveFilters((prev) => ({
-      ...prev,
-      [type]: !prev[type],
-    }));
-  };
 
   const onIncidentClickRef = useRef(onIncidentClick);
   useEffect(() => {
@@ -440,7 +416,8 @@ function TravelLayer({
   // Construction chip is turned off). Closing the side panel or opening
   // something else keeps it (VTL-79)
   const highlightStale =
-    selectedIncident !== null && (!showReports || !activeFilters[selectedIncident.type]);
+    selectedIncident !== null &&
+    (!showReports || !shouldShowIncident(selectedIncident, currentZoom));
   useEffect(() => {
     if (!highlightStale) return;
     clearHighlight();
@@ -451,12 +428,8 @@ function TravelLayer({
   // Memoize to prevent unnecessary marker recreation
   const visibleIncidents = useMemo(() => {
     if (!showReports) return [];
-    return incidents.filter((incident) => {
-      const typeMatch = activeFilters[incident.type];
-      const zoomMatch = shouldShowIncident(incident, currentZoom);
-      return typeMatch && zoomMatch;
-    });
-  }, [incidents, activeFilters, currentZoom, showReports]);
+    return incidents.filter((incident) => shouldShowIncident(incident, currentZoom));
+  }, [incidents, currentZoom, showReports]);
 
   // Incidents with a usable location get a marker
   const markerIncidents = useMemo(
@@ -543,18 +516,6 @@ function TravelLayer({
     chipTier,
   );
 
-  // The report types, as filters inside the Road reports chip
-  const reportTypeChips: FilterChipProps[] = (Object.keys(activeFilters) as IncidentType[]).map(
-    (type) => ({
-      layer: type,
-      chipType: type.toLowerCase(),
-      active: activeFilters[type],
-      onClick: () => toggleFilter(type),
-      count: incidentsByType[type]?.length ?? 0,
-      sub: true,
-    }),
-  );
-
   if (!visible) return null;
 
   return (
@@ -594,17 +555,6 @@ function TravelLayer({
                     <FilterChip key={chip.chipType} {...chip} />
                   ))}
                 </div>
-                {id === 'roads' && showReports && (
-                  <div
-                    className="filter-chips filter-subchips"
-                    role="group"
-                    aria-label="Report types"
-                  >
-                    {reportTypeChips.map((chip) => (
-                      <FilterChip key={chip.chipType} {...chip} />
-                    ))}
-                  </div>
-                )}
               </div>
             );
           })}
@@ -712,8 +662,8 @@ function TravelLayer({
               {!error && !loading && totalCount === 0 && (
                 <div className="no-incidents">
                   {incidents.length > 0 ? (
-                    // Loaded, but hidden by the type filters or zoom level
-                    <p>No incidents match the current filters or zoom level</p>
+                    // Loaded, but these only show closer in
+                    <p>Nothing serious reported. Zoom in for construction and lane closures.</p>
                   ) : unavailableSources.length === 0 ? (
                     <>
                       <span className="success-icon">✓</span>
@@ -781,11 +731,14 @@ function TravelLayer({
                 </div>
               )}
 
-              {/* Zoom hint */}
-              {currentZoom < 8 && (
+              {/* Zoom hint: more reports show closer in */}
+              {currentZoom < REPORTS_ALL_ZOOM && incidents.length > totalCount && (
                 <div className="zoom-hint">
                   <ZoomIn size={16} />
-                  <span>Zoom in to see more incidents</span>
+                  <span>
+                    Zoom in to see {incidents.length - totalCount} more report
+                    {incidents.length - totalCount === 1 ? '' : 's'}
+                  </span>
                 </div>
               )}
             </>

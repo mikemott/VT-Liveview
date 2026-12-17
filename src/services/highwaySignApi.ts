@@ -20,7 +20,7 @@ export interface HighwaySign {
 
 export async function fetchHighwaySigns(): Promise<HighwaySign[]> {
   const res = await fetch(`${BACKEND_URL}/api/highway-signs`);
-  if (!res.ok) throw new Error(`Highway signs unavailable (HTTP ${res.status})`);
+  if (!res.ok) throw new Error(`Highway messages unavailable (HTTP ${res.status})`);
   const body = (await res.json()) as { signs?: HighwaySign[] };
   return body.signs ?? [];
 }

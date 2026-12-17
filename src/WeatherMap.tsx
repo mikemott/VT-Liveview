@@ -1822,8 +1822,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   const panelBody = (
     <div className="controls-panel-scroll">
-      {rightNowList}
-
       {/* Radar Controls (on phones, after the layers: "Layers" opens to them) */}
       {!isMobile && radarControls}
 
@@ -1881,6 +1879,9 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       )}
 
       {isMobile && radarControls}
+
+      {/* Below radar and the layers, after the road reports list */}
+      {rightNowList}
 
       {/* Weather Stations Layer */}
       {mapLoaded && (

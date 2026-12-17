@@ -64,7 +64,8 @@ describe('TravelLayer', () => {
     props = {
       map: fake.asMap(),
       visible: true,
-      currentZoom: 10,
+      // Regional: crashes show, routine construction waits for zoom 10
+      currentZoom: 9,
       isDark: false,
       showWeatherStations: false,
       onToggleWeatherStations: noop,
@@ -100,7 +101,7 @@ describe('TravelLayer', () => {
 
   it('adds markers for active incident types and removes everything on unmount', async () => {
     const { unmount } = render(<TravelLayer {...props} />);
-    // Only ACCIDENT is enabled by default
+    // At regional zoom: the two crashes, not the paving
     await waitFor(() => expect(liveMarkers()).toHaveLength(2));
     // No popups and no map-level click listener any more (side panel, VTL-64)
     expect(fake.listenerCount('click')).toBe(0);
@@ -192,14 +193,17 @@ describe('TravelLayer', () => {
     spy.mockRestore();
   });
 
-  it('does not claim "no incidents" when loaded incidents are only hidden by filters', async () => {
-    // Default filters show collisions only; this feed has only construction
+  it('does not claim "no incidents" when loaded reports only show closer in', async () => {
+    // Construction only, at regional zoom: it waits for zoom 10
     fetchMock.mockResolvedValue([makeVT511Incident({ type: 'CONSTRUCTION', title: 'Paving' })]);
     render(<TravelLayer {...props} />);
     expect(
-      await screen.findByText('No incidents match the current filters or zoom level'),
+      await screen.findByText(
+        'Nothing serious reported. Zoom in for construction and lane closures.',
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText('No travel incidents reported')).toBeNull();
+    expect(screen.getByText('Zoom in to see 1 more report')).toBeInTheDocument();
   });
 
   it('flags a partial outage and avoids claiming the roads are clear', async () => {
@@ -238,29 +242,19 @@ describe('TravelLayer', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('toggles filter chips to show other incident types', async () => {
-    render(<TravelLayer {...props} />);
+  it('shows more reports as you zoom in, with no type filters', async () => {
+    const { rerender } = render(<TravelLayer {...props} currentZoom={7} />);
     await waitFor(() => expect(liveMarkers()).toHaveLength(2));
-    const chip = screen.getByRole('button', { name: /Construction/ });
-    expect(chip).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(chip);
-    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('group', { name: 'Report types' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Construction/ })).toBeNull();
+    expect(screen.getByText('Zoom in to see 1 more report')).toBeInTheDocument();
+    expect(screen.queryByText('Paving')).not.toBeInTheDocument();
+
+    // Zoomed in: routine work too, and no more hint
+    rerender(<TravelLayer {...props} currentZoom={10} />);
     await waitFor(() => expect(liveMarkers()).toHaveLength(3));
     expect(screen.getByText('Paving')).toBeInTheDocument();
-  });
-
-  it('keeps collisions but hides lower-severity incidents when zoomed out', async () => {
-    render(<TravelLayer {...props} currentZoom={7} />);
-    await waitFor(() => expect(liveMarkers()).toHaveLength(2));
-    expect(screen.getByText('Zoom in to see more incidents')).toBeInTheDocument();
-    // Construction switched on: still hidden at this zoom
-    fireEvent.click(screen.getByRole('button', { name: /Construction/ }));
-    expect(screen.getByRole('button', { name: /Construction/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(liveMarkers()).toHaveLength(2);
-    expect(screen.queryByText('Paving')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Zoom in to see/)).toBeNull();
   });
 
   it('highlights a route incident and toggles the highlight off again', async () => {
@@ -279,13 +273,16 @@ describe('TravelLayer', () => {
     expect(fake.layerIds()).toEqual([]);
   });
 
-  it('clears the highlight when its type is filtered off (VTL-77)', async () => {
-    render(<TravelLayer {...props} />);
-    await waitFor(() => expect(liveMarkers()).toHaveLength(2));
-    fireEvent.click(screen.getByText('Crash on US-7'));
+  it('clears the highlight when zooming out hides its report (VTL-77)', async () => {
+    fetchMock.mockResolvedValue([
+      makeVT511Incident({ id: 'w', type: 'CONSTRUCTION', title: 'Paving', geometry: LINE }),
+    ]);
+    const { rerender } = render(<TravelLayer {...props} currentZoom={10} />);
+    await waitFor(() => expect(liveMarkers()).toHaveLength(1));
+    fireEvent.click(screen.getByText('Paving'));
     expect(fake.sourceIds()).toEqual(['incident-highlight']);
 
-    fireEvent.click(screen.getByRole('button', { name: /Collisions/ }));
+    rerender(<TravelLayer {...props} currentZoom={8} />);
     expect(fake.sourceIds()).toEqual([]);
     expect(fake.layerIds()).toEqual([]);
   });
@@ -305,8 +302,8 @@ describe('TravelLayer', () => {
     expect(fake.sourceIds()).toEqual(['incident-highlight']);
     expect(fake.layerIds()).not.toEqual([]);
 
-    // Only turning its chip off clears it
-    fireEvent.click(screen.getByRole('button', { name: /Collisions/ }));
+    // Only turning road reports off clears it
+    fireEvent.click(screen.getByRole('button', { name: /Road reports/ }));
     expect(fake.sourceIds()).toEqual([]);
     expect(fake.layerIds()).toEqual([]);
   });
@@ -377,44 +374,36 @@ describe('TravelLayer', () => {
     expect(screen.getByTestId('stargazing-panel')).toBeInTheDocument();
   });
 
-  it('groups the chips into Weather, Roads and Places', async () => {
+  it('groups the chips into Roads, Weather and Places, in that order', async () => {
     render(<TravelLayer {...props} onToggleRivers={vi.fn()} onToggleCameras={vi.fn()} />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const chipTypes = (name: string): (string | null)[] =>
       Array.from(
-        screen
-          .getByRole('group', { name })
-          .querySelectorAll(':scope > .filter-chips:not(.filter-subchips) > button'),
+        screen.getByRole('group', { name }).querySelectorAll(':scope > .filter-chips > button'),
       ).map((el) => el.getAttribute('data-chip-type'));
     expect(chipTypes('Weather')).toEqual(['weather', 'rivers']);
     // Most important first: traffic and road reports (tier 1) before cameras (tier 2)
     expect(chipTypes('Roads')).toEqual(['traffic', 'reports', 'cameras']);
     expect(chipTypes('Places')).toEqual(['ski', 'stargazing']);
+    const groups = screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'));
+    expect(groups.slice(0, 3)).toEqual(['Roads', 'Weather', 'Places']);
   });
 
-  it('folds the five report types into one Road reports chip', async () => {
+  it('one Road reports chip turns every report off and on', async () => {
     render(<TravelLayer {...props} />);
     await waitFor(() => expect(liveMarkers()).toHaveLength(2));
     const reports = screen.getByRole('button', { name: /Road reports/ });
     expect(reports).toHaveAttribute('aria-pressed', 'true');
-    // Counts what's on the map: the two collisions (construction is filtered off)
+    // Counts what's on the map at this zoom: the two crashes
     expect(reports).toHaveTextContent('2');
-    const types = screen.getByRole('group', { name: 'Report types' });
-    expect(types.querySelectorAll('button')).toHaveLength(5);
 
     fireEvent.click(reports);
     expect(reports).toHaveAttribute('aria-pressed', 'false');
     await waitFor(() => expect(liveMarkers()).toHaveLength(0));
-    expect(screen.queryByRole('group', { name: 'Report types' })).toBeNull();
     expect(screen.queryByText('Crash on US-7')).toBeNull();
 
-    // Turning it back on restores the type filters as they were
     fireEvent.click(reports);
     await waitFor(() => expect(liveMarkers()).toHaveLength(2));
-    expect(screen.getByRole('button', { name: /Construction/ })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
   });
 
   it('clears the highlight when road reports are turned off', async () => {

@@ -60,7 +60,7 @@ export function selectionLabel(selection: Selection): string {
     case 'roadwx':
       return 'Road temperature';
     case 'sign':
-      return 'Highway sign';
+      return 'Highway message';
     case 'corridor':
       return 'Road check';
     case 'aq':

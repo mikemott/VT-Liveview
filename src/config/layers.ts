@@ -88,7 +88,7 @@ export const LAYER_STYLES: Record<LayerStyleKey, LayerStyle> = {
     description: 'Pavement temperature and surface from VTrans road weather stations',
   },
   highwaySigns: {
-    label: 'Road signs',
+    label: 'Highway messages',
     icon: MessageSquareWarning,
     // Sign-board amber; the markers are drawn as small message boards
     color: '#995500',
@@ -104,7 +104,7 @@ export const LAYER_STYLES: Record<LayerStyleKey, LayerStyle> = {
     description: 'EPA AirNow air quality monitors (AQI)',
   },
   riverGauges: {
-    label: 'Rivers',
+    label: 'River levels',
     icon: Droplet,
     // Periwinkle: the blues are taken (stations, ski, floods); flood stages tint the fill (VTL-81)
     color: '#8890b8',

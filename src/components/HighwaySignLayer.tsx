@@ -39,7 +39,7 @@ function buildSignMarker(sign: HighwaySign): BuiltMarker {
     layer: 'highwaySigns',
     iconSvg: SIGN_ICON,
     // textContent/attributes only: no markup from the feed reaches the DOM as HTML
-    label: `Highway sign: ${sign.name}, ${message}`,
+    label: `Highway message: ${sign.name}, ${message}`,
     title: message,
     notable: signSeverity(sign) > 0,
     className: 'highway-sign-marker',

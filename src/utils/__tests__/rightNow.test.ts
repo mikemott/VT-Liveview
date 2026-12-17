@@ -41,7 +41,10 @@ describe('rightNowItems', () => {
     );
     expect(items.map((i) => i.key)).toEqual(['river:c', 'sign:s1', 'river:b']);
     expect(items[0]).toMatchObject({ title: 'Gauge c', detail: 'Moderate flooding forecast' });
-    expect(items[1]).toMatchObject({ title: 'VT 9 · Eastbound', detail: 'Sign: CHAINS REQUIRED' });
+    expect(items[1]).toMatchObject({
+      title: 'VT 9 · Eastbound',
+      detail: 'Highway message: CHAINS REQUIRED',
+    });
     expect(items[2]?.detail).toBe('Minor flooding');
   });
 

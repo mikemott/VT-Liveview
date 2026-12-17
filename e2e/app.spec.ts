@@ -169,7 +169,7 @@ test.describe('map features', () => {
       .locator('button.filter-chip[aria-pressed="true"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('data-chip-type')).sort());
     // Rivers auto-show while a gauge floods, and the NWPS fixture has one flooding
-    expect(on).toEqual(['accident', 'reports', 'rivers', 'traffic', 'weather']);
+    expect(on).toEqual(['reports', 'rivers', 'traffic', 'weather']);
   });
 
   test('weather station toggle adds and removes markers', async ({ page, isMobile }) => {
