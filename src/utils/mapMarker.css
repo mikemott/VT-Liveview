@@ -193,3 +193,70 @@
   text-align: center;
   pointer-events: none;
 }
+
+/*
+ * Layer hierarchy (config/layerTiers.ts). Where markers overlap, the more
+ * important layer draws on top, and anything notable (utils/notable.ts) tops
+ * them all. z-index is safe on the outer element: only `transform` is MapLibre's.
+ */
+.map-marker--tier-4 {
+  z-index: 1;
+}
+
+.map-marker--tier-3 {
+  z-index: 2;
+}
+
+.map-marker--tier-2 {
+  z-index: 3;
+}
+
+.map-marker--tier-1 {
+  z-index: 4;
+}
+
+.map-marker--notable {
+  z-index: 5;
+}
+
+/*
+ * Statewide view (.map-far on the map container, below zoom 9): conditions and
+ * places (tiers 3 and 4) shrink to small dots in their layer color, so what
+ * matters most stands out. Notable ones keep their full size. Hover, focus or
+ * zooming in brings a dot back to a full marker.
+ */
+.map-far .map-marker--tier-3:not(.map-marker--notable) .map-marker-body,
+.map-far .map-marker--tier-4:not(.map-marker--notable) .map-marker-body {
+  transform: scale(0.42);
+  background: var(--marker-edge);
+  color: transparent;
+}
+
+.map-far .map-marker--tier-3:not(.map-marker--notable) .map-marker-body > *,
+.map-far .map-marker--tier-4:not(.map-marker--notable) .map-marker-body > * {
+  opacity: 0;
+}
+
+.map-far .map-marker--tier-3:not(.map-marker--notable):is(:hover, :focus-visible) .map-marker-body,
+.map-far .map-marker--tier-4:not(.map-marker--notable):is(:hover, :focus-visible) .map-marker-body {
+  transform: scale(1.12);
+  background: color-mix(in srgb, var(--marker-base) 18%, var(--marker-ground));
+  color: var(--marker-ink);
+}
+
+.map-far
+  .map-marker--tier-3:not(.map-marker--notable):is(:hover, :focus-visible)
+  .map-marker-body
+  > *,
+.map-far
+  .map-marker--tier-4:not(.map-marker--notable):is(:hover, :focus-visible)
+  .map-marker-body
+  > * {
+  opacity: 1;
+}
+
+/* The badge on a multi-view camera has no room on a dot */
+.map-far .map-marker--tier-3:not(.map-marker--notable)::after,
+.map-far .map-marker--tier-4:not(.map-marker--notable)::after {
+  display: none;
+}

@@ -8,6 +8,7 @@ import { useVisibleInterval } from '../hooks/useVisibleInterval';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
 import { aqiCategory, isAirReadingStale, pollutantLabel } from '../utils/aqi';
+import { airSeverity } from '../utils/notable';
 import type { MapLibreMap } from '../types';
 
 interface AirQualityLayerProps {
@@ -35,6 +36,7 @@ function buildAirQualityMarker(monitor: AirQualityMonitor): BuiltMarker {
     title: `${monitor.name}: ${category.name}`,
     statusFill: category.color,
     dimmed: stale,
+    notable: airSeverity(monitor) > 0,
     className: ['air-quality-marker', `aqi-${monitor.category}`, stale ? 'stale' : '']
       .filter(Boolean)
       .join(' '),

@@ -10,6 +10,7 @@ import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson';
 import { fetchFireDanger, type FireDanger, type FireDangerArea } from '../services/fireDangerApi';
 import { useLayerData } from '../hooks/useLayerData';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
+import { fireSeverity } from '../utils/notable';
 import { createMapMarker } from '../utils/mapMarker';
 import { fireLevel, isFireDangerStale, UNRATED } from '../utils/fireDanger';
 import type { MapLibreMap } from '../types';
@@ -65,11 +66,12 @@ function FireDangerLayer({
         title: area.name,
         statusFill: level.color,
         dimmed: stale,
+        ...(danger ? { notable: fireSeverity(area, danger) > 0 } : {}),
         className: `fire-danger-marker fire-${stale ? 'stale' : (area.rating ?? 'none')}`,
       });
       return { lngLat: [area.labelLng, area.labelLat], element };
     },
-    [stale],
+    [stale, danger],
   );
   const handleActivate = useCallback(
     (area: FireDangerArea) => {

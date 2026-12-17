@@ -215,6 +215,32 @@ test.describe('map features', () => {
   });
 });
 
+test.describe('right now', () => {
+  test('lists a serious thing from a layer that is off, and opens it', async ({
+    page,
+    isMobile,
+  }) => {
+    await openApp(page);
+    // The fire danger fixture rates the Champlain Valley very high; the layer starts off.
+    // Phones show the most serious item in the sheet's header.
+    if (isMobile) {
+      await expect(
+        page.getByRole('group', { name: 'Right now' }).getByRole('button').first(),
+      ).toBeVisible();
+    }
+    const controls = await openControls(page, isMobile);
+    const item = controls
+      .getByRole('region', { name: 'Right now' })
+      .getByRole('button', { name: /Very High fire danger.*Champlain Valley/ });
+    await expect(item).toBeVisible();
+    await item.click();
+
+    await expect(page.locator('.detail-panel')).toHaveClass(/\bopen\b/);
+    // Its layer is now on, so it leaves the list
+    await expect(item).toHaveCount(0);
+  });
+});
+
 test.describe('degraded backend', () => {
   test('the map and controls still work when the backend is unreachable', async ({
     page,

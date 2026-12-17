@@ -8,6 +8,7 @@ import { useLayerData } from '../hooks/useLayerData';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
 import { signMessage } from '../utils/highwaySigns';
+import { signSeverity } from '../utils/notable';
 import type { MapLibreMap } from '../types';
 
 interface HighwaySignLayerProps {
@@ -40,6 +41,7 @@ function buildSignMarker(sign: HighwaySign): BuiltMarker {
     // textContent/attributes only: no markup from the feed reaches the DOM as HTML
     label: `Highway sign: ${sign.name}, ${message}`,
     title: message,
+    notable: signSeverity(sign) > 0,
     className: 'highway-sign-marker',
   });
   return { lngLat: [sign.lng, sign.lat], element };

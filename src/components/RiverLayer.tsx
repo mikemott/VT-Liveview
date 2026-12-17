@@ -9,6 +9,7 @@ import { useLayerData } from '../hooks/useLayerData';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
 import { FLOOD_LEVELS, formatStage, isRiverReadingStale, worstCategory } from '../utils/rivers';
+import { riverSeverity } from '../utils/notable';
 import type { MapLibreMap } from '../types';
 
 interface RiverLayerProps {
@@ -49,6 +50,7 @@ function buildRiverMarker(gauge: RiverGauge): BuiltMarker {
     }${stale && gauge.stageFt !== null ? ' (old reading)' : ''}`,
     title: forecastWorse ? `${gauge.name}: forecast ${level.name.toLowerCase()}` : gauge.name,
     dimmed: stale,
+    notable: riverSeverity(gauge) > 0,
     className: ['river-marker', `flood-${worst}`, stale ? 'stale' : ''].filter(Boolean).join(' '),
   });
   return { lngLat: [gauge.lng, gauge.lat], element };

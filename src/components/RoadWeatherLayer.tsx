@@ -5,6 +5,7 @@ import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
 import { getObservationAge } from '../utils/observationAge';
 import { describeRoadRisk, getRoadRisk, headlineTempF } from '../utils/roadWeather';
+import { roadWeatherSeverity } from '../utils/notable';
 import type { MapLibreMap } from '../types';
 import './RoadWeatherLayer.css';
 
@@ -45,6 +46,7 @@ function buildRoadWeatherMarker(station: RoadWeatherStation): BuiltMarker {
     title: station.name,
     ...(fill ? { statusFill: fill } : {}),
     dimmed: stale,
+    notable: roadWeatherSeverity(station) > 0,
     className: [
       'road-weather-marker',
       `risk-${risk}`,

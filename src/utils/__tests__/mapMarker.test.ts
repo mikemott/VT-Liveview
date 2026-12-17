@@ -9,7 +9,7 @@ describe('createMapMarker (VTL-64)', () => {
     expect(el.getAttribute('aria-label')).toBe('Traffic camera: Berlin');
     expect(el.dataset.layer).toBe('trafficCameras');
     expect(el.style.getPropertyValue('--layer-color')).toBe('#ffd000');
-    expect(el.className).toBe('map-marker map-marker--circle');
+    expect(el.className).toBe('map-marker map-marker--circle map-marker--tier-2');
     // Visuals on an inner body; MapLibre owns the outer element's transform
     expect(el.firstElementChild?.className).toBe('map-marker-body');
   });
@@ -71,7 +71,20 @@ describe('createMapMarker (VTL-64)', () => {
       className: 'camera-marker offline',
     });
     expect(el.className).toBe(
-      'map-marker map-marker--circle map-marker--dimmed camera-marker offline',
+      'map-marker map-marker--circle map-marker--dimmed map-marker--tier-2 camera-marker offline',
+    );
+  });
+
+  it('carries its layer tier, and the notable flag, for stacking and compact dots', () => {
+    const crash = createMapMarker({ layer: 'ACCIDENT', label: 'Collision' });
+    expect(crash).toHaveClass('map-marker--tier-1');
+    expect(crash).not.toHaveClass('map-marker--notable');
+
+    const gauge = createMapMarker({ layer: 'riverGauges', label: 'Gauge', notable: true });
+    expect(gauge).toHaveClass('map-marker--tier-3', 'map-marker--notable');
+
+    expect(createMapMarker({ layer: 'stargazing', label: 'Site' })).toHaveClass(
+      'map-marker--tier-4',
     );
   });
 });

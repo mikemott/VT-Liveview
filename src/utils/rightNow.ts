@@ -1,0 +1,117 @@
+/**
+ * "Right now": serious, notable things (utils/notable.ts) in layers that are
+ * turned off, most serious first. A layer that's on already shows them on the
+ * map, so they aren't repeated here. Each item opens its own card.
+ */
+import type { LayerStyleKey } from '../config/layers';
+import type { RiverGauge } from '../services/riverApi';
+import type { AirQualityMonitor } from '../services/airQualityApi';
+import type { FireDanger } from '../services/fireDangerApi';
+import type { RoadWeatherStation } from '../services/roadWeatherApi';
+import type { HighwaySign } from '../services/highwaySignApi';
+import {
+  RIGHT_NOW_SEVERITY,
+  airSeverity,
+  fireSeverity,
+  riverSeverity,
+  roadWeatherSeverity,
+  signSeverity,
+} from './notable';
+import { FLOOD_LEVELS, worstCategory } from './rivers';
+import { aqiCategory } from './aqi';
+import { fireLevel } from './fireDanger';
+import { describeRoadRisk } from './roadWeather';
+import { signMessage, signRoad } from './highwaySigns';
+
+export type RightNowKind = 'river' | 'air' | 'fire' | 'roadWeather' | 'sign';
+
+export interface RightNowItem {
+  /** Unique: kind and id */
+  key: string;
+  kind: RightNowKind;
+  /** The feature's own id, to open its card */
+  id: string;
+  layer: LayerStyleKey;
+  /** Where: "Winooski River at Essex Junction" */
+  title: string;
+  /** What: "Minor flooding forecast" */
+  detail: string;
+  severity: number;
+}
+
+export interface RightNowSources {
+  rivers: readonly RiverGauge[];
+  air: readonly AirQualityMonitor[];
+  fire: FireDanger | null;
+  roadWeather: readonly RoadWeatherStation[];
+  signs: readonly HighwaySign[];
+}
+
+export function rightNowItems(
+  src: RightNowSources,
+  isLayerOn: (layer: LayerStyleKey) => boolean,
+  now: Date = new Date(),
+): RightNowItem[] {
+  const items: RightNowItem[] = [];
+  const add = (item: Omit<RightNowItem, 'key'>): void => {
+    if (item.severity >= RIGHT_NOW_SEVERITY && !isLayerOn(item.layer)) {
+      items.push({ ...item, key: `${item.kind}:${item.id}` });
+    }
+  };
+
+  for (const g of src.rivers) {
+    const worst = worstCategory(g);
+    add({
+      kind: 'river',
+      id: g.id,
+      layer: 'riverGauges',
+      title: g.name,
+      detail: `${FLOOD_LEVELS[worst].name}${worst !== g.category ? ' forecast' : ''}`,
+      severity: riverSeverity(g),
+    });
+  }
+  for (const m of src.air) {
+    add({
+      kind: 'air',
+      id: m.id,
+      layer: 'airQuality',
+      title: m.name,
+      detail: `Air quality: ${aqiCategory(m.category).name.toLowerCase()}`,
+      severity: airSeverity(m, now),
+    });
+  }
+  const fire = src.fire;
+  for (const a of fire?.areas ?? []) {
+    if (!fire) break;
+    add({
+      kind: 'fire',
+      id: a.id,
+      layer: 'fireDanger',
+      title: a.name,
+      detail: `${fireLevel(a.rating).name} fire danger`,
+      severity: fireSeverity(a, fire, now),
+    });
+  }
+  for (const s of src.roadWeather) {
+    add({
+      kind: 'roadWeather',
+      id: s.id,
+      layer: 'roadWeather',
+      title: s.name,
+      detail: describeRoadRisk(s),
+      severity: roadWeatherSeverity(s),
+    });
+  }
+  for (const s of src.signs) {
+    add({
+      kind: 'sign',
+      id: s.id,
+      layer: 'highwaySigns',
+      title: signRoad(s) || s.name,
+      detail: `Sign: ${signMessage(s)}`,
+      severity: signSeverity(s),
+    });
+  }
+
+  return items.sort((a, b) => b.severity - a.severity || a.title.localeCompare(b.title));
+}

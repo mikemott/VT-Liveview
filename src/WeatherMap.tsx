@@ -76,6 +76,8 @@ import { useSeasonalLayers } from './hooks/useSeasonalLayers';
 import { useVisibleInterval } from './hooks/useVisibleInterval';
 import { SEASONAL_LAYERS } from './config/seasonalLayers';
 import { Layers, X, Mail } from 'lucide-react';
+import RightNow from './components/RightNow';
+import { rightNowItems, type RightNowItem } from './utils/rightNow';
 import BottomSheet, { type SheetDetent } from './components/BottomSheet';
 import AlertPopup from './components/AlertPopup';
 import {
@@ -101,6 +103,12 @@ interface MapCenterState {
 // =============================================================================
 // Constants
 // =============================================================================
+
+/**
+ * Below this zoom (statewide and regional views) conditions and places draw as
+ * small dots, so the layers that matter most stand out (utils/mapMarker.css)
+ */
+const COMPACT_BELOW_ZOOM = 9;
 
 const VERMONT_CENTER = {
   lng: VERMONT.centerLng,
@@ -1602,6 +1610,76 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     [handleAlertClick, isMobile],
   );
 
+  // "Right now": serious things in layers that are off (utils/rightNow.ts)
+  const rightNow = useMemo(
+    () =>
+      rightNowItems(
+        {
+          rivers: riverGauges,
+          air: airMonitors,
+          fire: fireDanger,
+          roadWeather,
+          signs: highwaySigns,
+        },
+        isLayerVisible,
+      ),
+    [riverGauges, airMonitors, fireDanger, roadWeather, highwaySigns, isLayerVisible],
+  );
+
+  // Opening one turns its layer on (so it leaves the list), flies to it and opens its card
+  const openRightNow = useCallback(
+    (item: RightNowItem): void => {
+      const m = map.current;
+      const flyTo = (lng: number, lat: number): void => {
+        m?.flyTo({ center: [lng, lat], zoom: Math.max(m.getZoom(), 10), duration: 1200 });
+      };
+      setLayerVisibility((prev) => ({ ...prev, [item.layer]: true }));
+      if (item.kind === 'river') {
+        const g = riverGauges.find((x) => x.id === item.id);
+        if (g) {
+          flyTo(g.lng, g.lat);
+          handleRiverGaugeClick(g);
+        }
+      } else if (item.kind === 'air') {
+        const a = airMonitors.find((x) => x.id === item.id);
+        if (a) {
+          flyTo(a.lng, a.lat);
+          handleAirMonitorClick(a);
+        }
+      } else if (item.kind === 'fire') {
+        const area = fireDanger?.areas.find((x) => x.id === item.id);
+        if (area && fireDanger) {
+          flyTo(area.labelLng, area.labelLat);
+          handleFireDangerClick(area, fireDanger);
+        }
+      } else if (item.kind === 'roadWeather') {
+        const st = roadWeather.find((x) => x.id === item.id);
+        if (st) {
+          flyTo(st.lng, st.lat);
+          handleRoadWeatherClick(st);
+        }
+      } else {
+        const sign = highwaySigns.find((x) => x.id === item.id);
+        if (sign) {
+          flyTo(sign.lng, sign.lat);
+          handleHighwaySignClick(sign);
+        }
+      }
+    },
+    [
+      riverGauges,
+      airMonitors,
+      fireDanger,
+      roadWeather,
+      highwaySigns,
+      handleRiverGaugeClick,
+      handleAirMonitorClick,
+      handleFireDangerClick,
+      handleRoadWeatherClick,
+      handleHighwaySignClick,
+    ],
+  );
+
   // Map buttons: only "my location", plus a compass that shows once the map is
   // turned or tilted (tap it to face north again). No zoom buttons, full screen
   // or scale bar: scroll, pinch, double-click and +/- keys zoom.
@@ -1688,8 +1766,16 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     </div>
   );
 
+  const rightNowList = rightNow.length > 0 && (
+    <div className="control-section right-now-section">
+      <RightNow items={rightNow} onOpen={openRightNow} />
+    </div>
+  );
+
   const panelBody = (
     <div className="controls-panel-scroll">
+      {rightNowList}
+
       {/* Radar Controls (on phones, after the layers: "Layers" opens to them) */}
       {!isMobile && radarControls}
 
@@ -1932,7 +2018,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   return (
     <div
-      className={`weather-map-container ${isMobile ? 'phone' : ''} ${!mapTurned ? 'map-unturned' : ''} ${isDark ? 'dark' : ''}`}
+      className={`weather-map-container ${isMobile ? 'phone' : ''} ${!mapTurned ? 'map-unturned' : ''} ${currentZoom < COMPACT_BELOW_ZOOM ? 'map-far' : ''} ${isDark ? 'dark' : ''}`}
       style={isMobile ? ({ '--sheet-peek': `${sheetPeek}px` } as CSSProperties) : undefined}
     >
       <div ref={mapContainer} className="map-container" />
@@ -1964,6 +2050,12 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           onPeekHeight={setSheetPeek}
           header={
             <>
+              <RightNow
+                compact
+                items={rightNow}
+                onOpen={openRightNow}
+                onShowAll={() => setSheetDetent('half')}
+              />
               {searchBox}
               <div className="sheet-chip-row">
                 <button
