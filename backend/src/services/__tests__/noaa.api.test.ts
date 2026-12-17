@@ -922,3 +922,35 @@ describe('forecast cache (VTL-89)', () => {
     expect(await getForecast(44.4759, -73.2121)).toEqual(first);
   });
 });
+
+describe('getWinterOutlook', () => {
+  const GRID = `${NOAA}/gridpoints/BTV/89,56`;
+
+  it('reads the gridpoint for the point and caches it', async () => {
+    let calls = 0;
+    server.use(
+      http.get(POINTS, () => HttpResponse.json(loadJson('noaa/points.json'))),
+      http.get(GRID, () => {
+        calls++;
+        return HttpResponse.json(loadJson('noaa/gridpoint.json'));
+      }),
+    );
+    const { getWinterOutlook } = await loadNoaa();
+    const first = await getWinterOutlook(44.4759, -73.2121);
+    expect(first.hours).toBe(24);
+    expect(first.updatedAt).toBe('2026-12-16T18:35:58.000Z');
+    await getWinterOutlook(44.4759, -73.2121);
+    expect(calls).toBe(1);
+  });
+
+  it('throws when the gridpoint endpoint is not OK', async () => {
+    server.use(
+      http.get(POINTS, () => HttpResponse.json(loadJson('noaa/points.json'))),
+      http.get(GRID, () => new HttpResponse(null, { status: 503 })),
+    );
+    const { getWinterOutlook } = await loadNoaa();
+    await expect(getWinterOutlook(44.4759, -73.2121)).rejects.toThrow(
+      'Failed to get gridpoint data: 503',
+    );
+  });
+});

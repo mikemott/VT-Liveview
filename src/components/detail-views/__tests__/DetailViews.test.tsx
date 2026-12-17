@@ -20,6 +20,10 @@ import {
 } from '../../../__fixtures__/components/xss';
 
 vi.mock('../../../hooks/useForecast', () => ({ useForecast: vi.fn() }));
+// The snow/ice line has its own tests (WinterOutlook.test.tsx)
+vi.mock('../../../hooks/useWinterOutlook', () => ({
+  useWinterOutlook: () => ({ data: undefined }),
+}));
 vi.mock('../../../hooks/useAirQuality', () => ({
   useAirQuality: vi.fn(() => ({ data: undefined })),
 }));

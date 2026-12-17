@@ -8,6 +8,8 @@ import {
   makeStation,
 } from '../../__fixtures__/components/data';
 
+// The snow/ice line has its own tests (WinterOutlook.test.tsx)
+vi.mock('../../hooks/useWinterOutlook', () => ({ useWinterOutlook: () => ({ data: undefined }) }));
 vi.mock('../../hooks/useAirQuality', () => ({ useAirQuality: () => ({ data: undefined }) }));
 vi.mock('../../hooks/useForecast', () => ({
   useForecast: () => ({ data: undefined, isLoading: true, error: null }),

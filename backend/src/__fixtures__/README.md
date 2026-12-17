@@ -23,6 +23,7 @@ relative to this directory.
 | `noaa/points.json` | `https://api.weather.gov/points/44.4759,-73.2121` |
 | `noaa/stations.json` | `https://api.weather.gov/gridpoints/BTV/89,56/stations` (the `observationStations` URL from the points response) |
 | `noaa/observation-latest.json` | `https://api.weather.gov/stations/KBTV/observations/latest` |
+| `noaa/gridpoint.json` | `https://api.weather.gov/gridpoints/BTV/89,56` (recorded Dec 16 2026 during a Winter Weather Advisory; only `updateTime`, `snowfallAmount`, `iceAccumulation`, `windChill` and `windGust`, trimmed to three days) |
 | `noaa/forecast.json` | `https://api.weather.gov/gridpoints/BTV/89,56/forecast` |
 | `noaa/alerts-vt.json` | `https://api.weather.gov/alerts/active?area=VT` |
 | `noaa/zone-VTZ005.json` | `https://api.weather.gov/zones/forecast/VTZ005` (Polygon geometry) |

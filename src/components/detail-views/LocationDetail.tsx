@@ -6,6 +6,7 @@
  * and accidents close by, and sunrise/sunset.
  */
 import { AlertTriangle, Sunrise, Sunset } from 'lucide-react';
+import WinterOutlook from '../WinterOutlook';
 import { useForecast } from '../../hooks/useForecast';
 import { useAirQuality } from '../../hooks/useAirQuality';
 import { aqiCategory, aqiShortName, pollutantLabel, upcomingAirDays } from '../../utils/aqi';
@@ -121,6 +122,7 @@ export default function LocationDetail({
         {error && !isLoading && (
           <p className="detail-note">Couldn't load the forecast for this spot right now.</p>
         )}
+        <WinterOutlook lat={lat} lng={lng} className="location-winter-outlook" />
         {periods.length > 0 && (
           <ul className="location-forecast">
             {periods.map((p) => (

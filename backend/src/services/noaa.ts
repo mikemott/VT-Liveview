@@ -23,6 +23,11 @@ import { createHash } from 'node:crypto';
 import { getEnv } from '../types/index.js';
 import { fetchZoneBoundaries, filterVermontZones, extractZoneId } from './zones.js';
 import { cachedLoader } from './c2c.js';
+import {
+  summarizeWinterOutlook,
+  type GridpointProperties,
+  type WinterOutlook,
+} from './winterOutlook.js';
 
 const NOAA_BASE = 'https://api.weather.gov';
 
@@ -268,6 +273,32 @@ async function loadPeriods(url: string, what: string): Promise<ForecastPeriod[]>
 export async function getForecast(lat: number, lon: number): Promise<ForecastPeriod[]> {
   const gridPoint = await getGridPoint(lat, lon);
   return fetchPeriods(gridPoint.forecast, 'forecast');
+}
+
+/** Raw gridpoint layers (~200 KB): NWS updates them about hourly */
+const GRIDPOINT_TTL_MS = 30 * 60_000;
+const gridpointCache = keyedCache<GridpointProperties>(GRIDPOINT_TTL_MS, 100);
+
+async function loadGridpoint(url: string): Promise<GridpointProperties> {
+  const response = await fetch(url, getFetchOptions());
+  if (!response.ok) {
+    throw new Error(`Failed to get gridpoint data: ${response.status}`);
+  }
+  const data = (await response.json()) as { properties?: GridpointProperties };
+  if (!data.properties) throw new Error('Gridpoint data had no properties');
+  return data.properties;
+}
+
+/**
+ * Expected snow and ice, heaviest snow, lowest wind chill and strongest gust
+ * for the next 24 hours at a point, from the NWS gridpoint forecast.
+ */
+export async function getWinterOutlook(lat: number, lon: number): Promise<WinterOutlook> {
+  const gridPoint = await getGridPoint(lat, lon);
+  const url = `${NOAA_BASE}/gridpoints/${encodeURIComponent(gridPoint.gridId)}/${gridPoint.gridX},${gridPoint.gridY}`;
+  const grid = await gridpointCache(url, () => loadGridpoint(url));
+  // Summarized per request: the 24-hour window moves with the clock
+  return summarizeWinterOutlook(grid);
 }
 
 /**
