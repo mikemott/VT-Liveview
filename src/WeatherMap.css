@@ -950,3 +950,8 @@
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
+
+/* "Right now" sits above the radar and layers, with room below it */
+.right-now-section {
+  margin-bottom: var(--space-6);
+}

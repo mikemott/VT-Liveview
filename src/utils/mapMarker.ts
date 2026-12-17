@@ -5,12 +5,17 @@
  *     <span class="map-marker-body">icon or text</span>                       ← all visuals live here
  *   </div>
  *
+ * The layer's tier (config/layerTiers.ts) and a `notable` flag decide which
+ * marker draws on top where they overlap, and which shrink to dots at
+ * statewide zoom.
+ *
  * MapLibre moves a marker by setting `transform` on the outer element, so that
  * element never gets a transform or transition of its own (VTL-63); the hover
  * zoom and colors are on the inner body. Every marker is a keyboard button:
  * Tab reaches it, Enter/Space activates it, and it has a real name.
  */
 import { LAYER_STYLES, type LayerStyleKey } from '../config/layers';
+import { layerTier } from '../config/layerTiers';
 import './mapMarker.css';
 
 export interface MapMarkerOptions {
@@ -35,6 +40,11 @@ export interface MapMarkerOptions {
   dimmed?: boolean;
   /** Extra classes on the outer element (layer-specific styling, tests) */
   className?: string;
+  /**
+   * Matters right now (utils/notable.ts): drawn on top of everything and full
+   * size at any zoom, whatever its layer's tier
+   */
+  notable?: boolean;
 }
 
 export function createMapMarker(options: MapMarkerOptions): HTMLDivElement {
@@ -46,6 +56,9 @@ export function createMapMarker(options: MapMarkerOptions): HTMLDivElement {
     `map-marker--${shape}`,
     statusFill ? 'map-marker--status' : '',
     dimmed ? 'map-marker--dimmed' : '',
+    // Layer hierarchy: stacking, and compact dots at statewide zoom (mapMarker.css)
+    `map-marker--tier-${layerTier(layer, new Date().getMonth() + 1)}`,
+    options.notable ? 'map-marker--notable' : '',
     options.className ?? '',
   ]
     .filter(Boolean)

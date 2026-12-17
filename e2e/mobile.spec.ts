@@ -60,6 +60,8 @@ test.describe('mobile layout', () => {
 
   test('dragging the handle moves the sheet between heights', async ({ page }) => {
     await openApp(page);
+    // The header grows when "Right now" loads; measure the handle after that
+    await page.waitForLoadState('networkidle');
     const handle = page.getByRole('button', { name: 'Expand map controls' });
     const h = await handle.boundingBox();
     const viewport = page.viewportSize();

@@ -1,0 +1,120 @@
+/* "Right now": serious things in layers that are off (RightNow.tsx) */
+.right-now {
+  --right-now-ink: color-mix(in srgb, var(--color-warning) 70%, black);
+  font-family: var(--font-family);
+}
+
+.dark .right-now {
+  --right-now-ink: color-mix(in srgb, var(--color-warning) 60%, white);
+}
+
+.right-now-heading {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.right-now-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.right-now-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
+  border-radius: var(--button-border-radius);
+  background: var(--color-warning-subtle);
+  color: var(--right-now-ink);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.right-now-item:hover {
+  background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+}
+
+.right-now-item:focus-visible,
+.right-now-more:focus-visible {
+  outline: 2px solid var(--color-vermont-green);
+  outline-offset: 2px;
+}
+
+.right-now-item > svg {
+  flex: none;
+}
+
+.right-now-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.right-now-detail {
+  font-weight: var(--font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.right-now-title {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.right-now-chevron {
+  flex: none;
+  color: var(--color-text-tertiary);
+}
+
+/* Phone: one line in the sheet's header */
+.right-now--compact {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.right-now--compact .right-now-item {
+  flex: 1;
+}
+
+.right-now--compact .right-now-text {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.right-now--compact .right-now-title {
+  flex: 1;
+}
+
+.right-now-more {
+  flex: none;
+  min-width: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
+  border-radius: var(--button-border-radius);
+  background: var(--color-warning-subtle);
+  color: var(--right-now-ink);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}

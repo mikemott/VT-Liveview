@@ -20,7 +20,7 @@ import { groupCameraSites, type CameraView } from './cameraSites';
 import { pointInGeometry } from './geo';
 import { describeRoadRisk, getRoadRisk } from './roadWeather';
 import { isFullClosure } from './seasonalRoads';
-import { signMessage } from './highwaySigns';
+import { SIGN_CHAINS, SIGN_CLOSED, SIGN_WINTER, signMessage } from './highwaySigns';
 
 /** Town label points sit a few miles off the road; the route match is the strict part */
 export const CORRIDOR_BUFFER_MI = 5;
@@ -168,11 +168,9 @@ function spread<T>(items: T[], max: number): T[] {
   );
 }
 
-const CHAINS = /\bCHAIN/i;
-/** Winter road messages: "LOW ROAD GRIP", "SLIPPERY", "SLUSH AND SNOW", "ICY SPOTS" */
-const WINTER_SIGN =
-  /\bLOW (ROAD )?GRIP\b|\bSLIPPERY\b|\bICY\b|\bICE\b|\bSLUSH\w*|\bSNOW\w*|\bWINTER COND/i;
-const CLOSED_SIGN = /\bCLOSED\b/i;
+const CHAINS = SIGN_CHAINS;
+const WINTER_SIGN = SIGN_WINTER;
+const CLOSED_SIGN = SIGN_CLOSED;
 
 export function corridorStatus(r: Omit<CorridorReport, 'status'>): CorridorStatus {
   // Most serious first. Routine work (construction, a lane closed) is listed

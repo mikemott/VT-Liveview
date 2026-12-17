@@ -7,6 +7,7 @@ import { getIncidentColor, shouldShowIncident } from '../utils/incidentColors';
 import { getIncidentIcon } from '../utils/incidentIcons';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
+import { incidentSeverity } from '../utils/notable';
 import { INTERVALS } from '../utils/constants';
 import { useVisibleInterval } from '../hooks/useVisibleInterval';
 import type { MapLibreMap, IncidentType } from '../types';
@@ -145,6 +146,7 @@ function buildIncidentMarker(incident: TravelIncident): BuiltMarker {
     iconSvg: getIncidentIcon(incident.type, 16, 'currentColor'),
     label: `${INCIDENT_NAME[incident.type]}: ${incident.title}`,
     title: incident.title,
+    notable: incidentSeverity(incident) > 0,
     className: 'incident-marker',
   });
   element.dataset.type = incident.type.toLowerCase();
