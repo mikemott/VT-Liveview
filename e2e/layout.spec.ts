@@ -12,33 +12,27 @@ import { expect, openApp, test } from './fixtures';
 
 /** Floating controls that must stay on screen whenever they are shown */
 const CONTROLS: Record<string, string> = {
-  'menu button': '.mobile-menu-toggle',
-  'search bar': '.search-box.floating .search-input',
-  'chip strip': '.chip-strip',
+  'bottom sheet': '.bottom-sheet',
   // The button groups only: the credit (i) can expand left across the bottom
   'map controls': '.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group',
   'map credit': '.maplibregl-ctrl-attrib',
   'scale bar': '.maplibregl-ctrl-scale',
   'weather card': '.current-weather',
   'theme and share buttons': '.standalone-theme-toggle',
-  'side panel': '.controls-panel:not(.hidden)',
+  'side panel': '.controls-panel',
 };
 
 /** Pairs that share a corner or an edge and so could collide */
 const MUST_NOT_OVERLAP: [string, string][] = [
-  ['menu button', 'search bar'],
-  ['search bar', 'map controls'],
-  ['chip strip', 'search bar'],
-  ['chip strip', 'map controls'],
-  ['chip strip', 'menu button'],
-  ['scale bar', 'chip strip'],
-  ['scale bar', 'menu button'],
+  ['bottom sheet', 'map controls'],
+  ['bottom sheet', 'map credit'],
+  ['bottom sheet', 'scale bar'],
+  ['bottom sheet', 'weather card'],
+  ['scale bar', 'map controls'],
   ['weather card', 'theme and share buttons'],
   ['weather card', 'map controls'],
   ['side panel', 'weather card'],
   ['side panel', 'map controls'],
-  ['map credit', 'search bar'],
-  ['map credit', 'chip strip'],
 ];
 
 interface Box {
@@ -127,16 +121,17 @@ test.describe('layout', () => {
     await expectTidyLayout(page);
   });
 
-  test('the open side panel fits on phones', async ({ page, isMobile }) => {
+  test('the raised sheet fits on phones', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phones only');
     await openApp(page);
-    await page.getByRole('button', { name: 'Open menu' }).click();
-    const panel = await page.locator('.controls-panel').boundingBox();
+    await page.getByRole('button', { name: 'Layers', exact: true }).click();
+    await expect(page.locator('.bottom-sheet')).toHaveClass(/\bhalf\b/);
+    const sheet = await page.locator('.bottom-sheet').boundingBox();
     const viewport = page.viewportSize();
-    if (!panel || !viewport) throw new Error('no bounding box');
-    expect(panel.y).toBeGreaterThanOrEqual(0);
-    expect(panel.y + panel.height).toBeLessThanOrEqual(viewport.height);
-    expect(panel.x + panel.width).toBeLessThanOrEqual(viewport.width);
+    if (!sheet || !viewport) throw new Error('no bounding box');
+    expect(sheet.y).toBeGreaterThanOrEqual(0);
+    expect(sheet.y + sheet.height).toBeLessThanOrEqual(viewport.height + 1);
+    expect(sheet.width).toBeLessThanOrEqual(viewport.width);
   });
 });
 

@@ -1,4 +1,4 @@
-import { expect, openApp, test } from './fixtures';
+import { expect, openApp, openControls, test } from './fixtures';
 
 test.describe('app shell', () => {
   test('loads the map, panel and current weather without console errors', async ({
@@ -15,8 +15,9 @@ test.describe('app shell', () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  test('theme toggle switches between light and dark', async ({ page }) => {
+  test('theme toggle switches between light and dark', async ({ page, isMobile }) => {
     await openApp(page);
+    await openControls(page, isMobile);
     const container = page.locator('.weather-map-container');
 
     // FIXED_NOW is midday, so the automatic theme is light.
@@ -103,7 +104,7 @@ test.describe('alerts', () => {
 test.describe('radar controls', () => {
   test('hides and shows the radar overlay and steps frames', async ({ page, isMobile }) => {
     await openApp(page);
-    if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+    await openControls(page, isMobile);
 
     const hide = page.getByRole('button', { name: 'Hide radar overlay' });
     await expect(hide).toHaveAttribute('aria-pressed', 'true');
@@ -128,19 +129,20 @@ test.describe('map features', () => {
     isMobile,
   }) => {
     await openApp(page);
-    if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+    const controls = await openControls(page, isMobile);
 
-    const chips = page.locator('.controls-panel button.filter-chip');
+    const chips = controls.locator('button.filter-chip');
     await expect(chips.first()).toBeVisible();
     // Fire danger may be waiting in the collapsed out-of-season group
-    const offSeason = page.locator('.controls-panel .filter-offseason-toggle');
+    const offSeason = controls.locator('.filter-offseason-toggle');
     if (await offSeason.count()) await offSeason.click();
     // Fire danger stayed on through High-rated fall weeks before it lost auto-show
-    await expect(
-      page.locator('.controls-panel button.filter-chip[data-chip-type="fire"]'),
-    ).toHaveAttribute('aria-pressed', 'false');
-    const on = await page
-      .locator('.controls-panel button.filter-chip[aria-pressed="true"]')
+    await expect(controls.locator('button.filter-chip[data-chip-type="fire"]')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    const on = await controls
+      .locator('button.filter-chip[aria-pressed="true"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('data-chip-type')).sort());
     // Rivers auto-show while a gauge floods, and the NWPS fixture has one flooding
     expect(on).toEqual(['accident', 'reports', 'rivers', 'traffic', 'weather']);
@@ -148,9 +150,9 @@ test.describe('map features', () => {
 
   test('weather station toggle adds and removes markers', async ({ page, isMobile }) => {
     await openApp(page);
-    if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+    const controls = await openControls(page, isMobile);
 
-    const chip = page.locator('.controls-panel button.filter-chip[data-chip-type="weather"]');
+    const chip = controls.locator('button.filter-chip[data-chip-type="weather"]');
     const markers = page.locator('.weather-station-marker');
     const initiallyOn = (await chip.getAttribute('aria-pressed')) === 'true';
     if (!initiallyOn) await chip.click();
@@ -165,11 +167,15 @@ test.describe('map features', () => {
 
   test('clicking a weather station opens the detail panel', async ({ page, isMobile }) => {
     await openApp(page);
-    if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+    const controls = await openControls(page, isMobile);
 
-    const chip = page.locator('.controls-panel button.filter-chip[data-chip-type="weather"]');
+    const chip = controls.locator('button.filter-chip[data-chip-type="weather"]');
     if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
-    if (isMobile) await page.getByRole('button', { name: 'Close panel' }).click();
+    // Lower the phone sheet: tapping its handle from the top brings it back down
+    if (isMobile) {
+      await page.getByRole('button', { name: 'Layers', exact: true }).click();
+      await expect(page.locator('.bottom-sheet')).toHaveClass(/\bpeek\b/);
+    }
 
     const marker = page.locator('.weather-station-marker').first();
     await expect(marker).toBeAttached({ timeout: 15_000 });
@@ -193,10 +199,9 @@ test.describe('degraded backend', () => {
   }) => {
     await backendDown();
     await openApp(page);
-    // Toggle the theme first: the open mobile menu's backdrop covers the toggle.
+    await openControls(page, isMobile);
     await page.getByRole('button', { name: 'Switch to dark mode' }).click();
     await expect(page.locator('.weather-map-container')).toHaveClass(/\bdark\b/);
-    if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
 
     // Radar comes straight from RainViewer, so it keeps working without the backend.
     await expect(page.getByRole('slider', { name: 'Radar timeline' })).toBeVisible();

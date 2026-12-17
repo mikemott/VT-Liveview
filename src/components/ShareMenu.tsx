@@ -17,8 +17,8 @@ interface ShareMenuProps {
   getShare: () => { url: string; text: string };
   isDark: boolean;
   /**
-   * map: the floating map button (menu opens beside it);
-   * panel: the side panel's header button (menu drops down below it)
+   * map: the floating desktop map button (menu opens beside it);
+   * panel: a button in a panel (menu drops down below it)
    */
   variant?: 'map' | 'panel';
   /** Accessible name and tooltip for the button */
@@ -36,16 +36,15 @@ const BADGES: Record<Exclude<ShareTarget['id'], 'email' | 'sms'>, string> = {
 const GAP = 8;
 
 /**
- * Fixed position for the menu: under the side panel's button (right-aligned),
- * or beside the map button: to its left on desktop (top-right corner), to its
- * right on phones (the buttons sit top-left there, WeatherMap.css).
+ * Fixed position for the menu: under a panel button, right-aligned (the detail
+ * panel's header, and the phone sheet), or to the left of the desktop map
+ * button in the top-right corner.
  */
 function menuPosition(variant: 'map' | 'panel', button: HTMLElement): CSSProperties {
   const r = button.getBoundingClientRect();
   if (variant === 'panel') {
     return { top: r.bottom + GAP, right: Math.max(GAP, window.innerWidth - r.right) };
   }
-  if (window.innerWidth <= 768) return { top: r.top, left: r.right + GAP };
   return { top: r.top, right: window.innerWidth - r.left + GAP };
 }
 

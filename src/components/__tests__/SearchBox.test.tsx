@@ -134,9 +134,18 @@ describe('SearchBox', () => {
     other.remove();
   });
 
-  it('floating variant gets its own class and a short placeholder', () => {
-    const { input } = setup({ floating: true });
-    expect(input.closest('.search-box')).toHaveClass('floating');
-    expect(input).toHaveAttribute('placeholder', 'Search places…');
+  it('sheet variant gets its own class and placeholder', () => {
+    const { input } = setup({ inSheet: true });
+    expect(input.closest('.search-box')).toHaveClass('in-sheet');
+    expect(input).toHaveAttribute('placeholder', 'Search places or roads…');
+  });
+
+  it('reports every focus, not only the first', () => {
+    const onFocus = vi.fn();
+    const { input } = setup({ onFocus });
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    fireEvent.focus(input);
+    expect(onFocus).toHaveBeenCalledTimes(2);
   });
 });

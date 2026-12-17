@@ -387,7 +387,8 @@ describe('TravelLayer', () => {
           .querySelectorAll(':scope > .filter-chips:not(.filter-subchips) > button'),
       ).map((el) => el.getAttribute('data-chip-type'));
     expect(chipTypes('Weather')).toEqual(['weather', 'rivers']);
-    expect(chipTypes('Roads')).toEqual(['traffic', 'cameras', 'reports']);
+    // Most important first: traffic and road reports (tier 1) before cameras (tier 2)
+    expect(chipTypes('Roads')).toEqual(['traffic', 'reports', 'cameras']);
     expect(chipTypes('Places')).toEqual(['ski', 'stargazing']);
   });
 
@@ -458,17 +459,25 @@ describe('TravelLayer', () => {
     expect(screen.getByRole('button', { name: 'Out of season (1)' })).toBeInTheDocument();
   });
 
-  it('gives the mobile strip in-season chips and one Road reports chip', async () => {
+  it('gives the phone strip only the layers that are on, most important first', async () => {
     const strip = document.createElement('div');
     document.body.appendChild(strip);
-    render(<TravelLayer {...props} chipStripContainer={strip} />);
+    render(
+      <TravelLayer
+        {...props}
+        chipStripContainer={strip}
+        showRivers
+        onToggleRivers={vi.fn()}
+        showCameras
+        onToggleCameras={vi.fn()}
+      />,
+    );
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const types = Array.from(strip.querySelectorAll('button')).map((el) =>
       el.getAttribute('data-chip-type'),
     );
-    expect(types).toContain('reports');
-    expect(types).not.toContain('accident');
-    expect(types).not.toContain('creemee');
+    // Rivers were turned on first, but road reports (tier 1) lead cameras (2) and rivers (3)
+    expect(types).toEqual(['reports', 'cameras', 'rivers']);
     strip.remove();
   });
 

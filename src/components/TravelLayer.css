@@ -745,16 +745,16 @@
 }
 
 /* =================================================================
-   Mobile chip strip (VTL-93): every layer chip in one row over the map,
-   scrolling sideways. Portaled into .mobile-chip-strip by TravelLayer.
+   Phone chip strip: the layers that are on, in one row in the bottom
+   sheet's header, scrolling sideways. Portaled into .sheet-chip-strip.
    ================================================================= */
 
 .chip-strip {
   display: flex;
   gap: var(--space-2);
-  height: var(--chip-strip-height, 36px);
+  height: 36px;
   align-items: center;
-  padding: 0 var(--space-5);
+  padding: 0 var(--space-3);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
@@ -773,17 +773,9 @@
   display: none;
 }
 
-/* Opaque over the map: the panel's chip tints are see-through */
 .chip-strip .filter-chip {
   flex: none;
   height: 32px;
   padding: 0 var(--space-4);
   scroll-snap-align: start;
-  background: var(--color-bg-secondary);
-  box-shadow: var(--shadow-md);
-}
-
-.chip-strip .filter-chip.active {
-  background: color-mix(in srgb, var(--chip-accent) 16%, var(--color-bg-secondary));
-  box-shadow: var(--shadow-md);
 }

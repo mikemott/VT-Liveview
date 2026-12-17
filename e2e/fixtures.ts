@@ -11,7 +11,7 @@
  * Backend upstreams are mocked separately in backend/src/test/e2e-server.ts.
  */
 import { readFileSync } from 'node:fs';
-import { test as base, expect, type Page, type Route } from '@playwright/test';
+import { test as base, expect, type Locator, Page, type Route } from '@playwright/test';
 
 /** 2026-10-16 12:00 EDT: daytime (light theme), matches the fixture timestamps. */
 export const FIXED_NOW = new Date('2026-10-16T16:00:00Z');
@@ -139,4 +139,18 @@ export async function openApp(page: Page): Promise<void> {
   await page.goto('/');
   await expect(page.locator('.loading-overlay')).toBeHidden({ timeout: 30_000 });
   await expect(page.locator('.maplibregl-canvas')).toBeVisible();
+}
+
+/**
+ * Bring the layer controls into view and return the panel that holds them: the
+ * side panel on desktop, the raised bottom sheet on phones.
+ */
+export async function openControls(page: Page, isMobile: boolean): Promise<Locator> {
+  if (!isMobile) return page.locator('.controls-panel');
+  const sheet = page.locator('.bottom-sheet');
+  if (await sheet.evaluate((el) => el.classList.contains('peek'))) {
+    await page.getByRole('button', { name: 'Layers', exact: true }).click();
+  }
+  await expect(sheet).not.toHaveClass(/\bpeek\b/);
+  return page.locator('.bottom-sheet-body');
 }

@@ -692,133 +692,7 @@
   margin-top: 0;
 }
 
-/* Mobile responsiveness - OLD breakpoint (keeping for backwards compatibility) */
-@media (max-width: 640px) {
-  .controls-panel:not(.mobile) {
-    top: var(--space-4);
-    left: var(--space-4);
-    right: var(--space-4);
-    max-width: none;
-    max-height: 50vh;
-    max-height: 50dvh;
-  }
-
-  .controls-panel h2 {
-    font-size: var(--font-size-4xl);
-  }
-}
-
-/* =============================================================================
-   Mobile-First Responsive Design (768px breakpoint)
-   ============================================================================= */
-
-/* Mobile Menu Toggle Button */
-.mobile-menu-toggle {
-  position: absolute;
-  bottom: var(--space-9);
-  left: var(--space-7);
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-full);
-  background: var(--gradient-panel);
-  border: 1px solid var(--color-vermont-green-subtle);
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  /* Above the open menu and its backdrop, so it always works as the toggle */
-  z-index: calc(var(--z-modal-backdrop) + 1);
-  transition: var(--transition-slow);
-  color: var(--color-vermont-green);
-}
-
-.mobile-menu-toggle:hover {
-  transform: scale(1.05);
-  box-shadow: var(--shadow-xl);
-}
-
-.mobile-menu-toggle:active {
-  transform: scale(0.95);
-}
-
-.mobile-menu-toggle.open {
-  background: var(--color-vermont-green-light);
-  color: var(--color-text-inverse);
-  border-color: var(--color-vermont-green-light);
-}
-
-/* Mobile Controls Panel: a floating card that fits the screen and ends above
-   the bottom row (menu button + search bar) (VTL-93). Inset top/bottom instead
-   of 100vh, which on mobile includes the browser toolbar. */
-.controls-panel.mobile {
-  --mobile-bottom-row: calc(var(--space-9) + 52px + var(--space-5));
-  position: fixed;
-  top: var(--space-3);
-  left: var(--space-3);
-  right: auto;
-  bottom: var(--mobile-bottom-row);
-  width: min(85vw, 340px);
-  max-width: none;
-  max-height: none;
-  border-radius: var(--panel-border-radius);
-  transform: translateX(0);
-  transition:
-    transform var(--transition-bounce),
-    opacity var(--transition-slow);
-  z-index: var(--z-modal-backdrop);
-  overflow: hidden;
-}
-
-.controls-panel.mobile.hidden {
-  transform: translateX(calc(-100% - var(--space-3)));
-  pointer-events: none;
-  opacity: 0;
-}
-
-.controls-panel.mobile .controls-panel-scroll {
-  max-height: none;
-  min-height: 0;
-  padding-bottom: var(--space-9);
-}
-
-/* Close button inside panel */
-.mobile-panel-close {
-  position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-overlay);
-  border: 1.5px solid var(--color-border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: var(--color-vermont-green);
-  transition: var(--transition-base);
-  z-index: 2;
-}
-
-.mobile-panel-close:hover {
-  background: var(--color-bg-overlay-heavy);
-  border-color: var(--color-border-primary);
-}
-
-/* Mobile overlay backdrop - real DOM element for click handling */
-.mobile-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--color-bg-overlay-heavy);
-  z-index: var(--z-overlay);
-  cursor: pointer;
-  animation: fadeIn var(--transition-slow);
-}
-
+/* Shared with StargazingLayer.css */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -826,20 +700,6 @@
   to {
     opacity: 1;
   }
-}
-
-/* Logo container adjustments for mobile */
-.controls-panel.mobile .logo-container {
-  padding: var(--space-7);
-  /* Clear the close button (36px at space-4 from the edge) on narrow phones */
-  padding-right: calc(36px + var(--space-4) * 2);
-  padding-left: calc(36px + var(--space-4) * 2);
-}
-
-/* Scale the logo into that space instead of cropping it */
-.controls-panel.mobile .app-logo {
-  height: auto;
-  object-fit: contain;
 }
 
 /* Maplibre popup styling */
@@ -875,8 +735,6 @@
 }
 
 /* Keyboard Focus Styles */
-.mobile-menu-toggle:focus-visible,
-.mobile-panel-close:focus-visible,
 .alert-card:has(.alert-select:focus-visible) {
   outline: 2px solid var(--color-accent-primary);
   outline-offset: 2px;
@@ -963,36 +821,88 @@
   left: var(--space-5);
 }
 
-/* Mobile: sit above the menu button, search bar and chip strip (VTL-93) */
-@media (max-width: 768px), (max-height: 500px) {
-  .maplibregl-ctrl-bottom-left {
-    bottom: calc(var(--mobile-chip-strip-bottom) + var(--chip-strip-height) + var(--space-3));
-    left: var(--space-5);
-  }
-
-  .map-notice {
-    bottom: calc(var(--mobile-chip-strip-bottom) + var(--chip-strip-height) + var(--space-11));
-  }
+/* Phone: map controls, scale and notices sit just above the bottom sheet at
+   its lowest; when the sheet rises it covers them */
+.weather-map-container.phone {
+  --above-sheet: calc(var(--sheet-peek, 140px) + var(--space-4));
 }
 
-/* Mobile layer chips (VTL-93): one row above the search bar that scrolls
-   sideways, stopping short of the map controls in the bottom-right corner */
-.weather-map-container {
-  --mobile-chip-strip-bottom: calc(var(--space-9) + 52px + var(--space-3));
-  --chip-strip-height: 36px;
+.weather-map-container.phone .maplibregl-ctrl-bottom-left {
+  bottom: var(--above-sheet);
+  left: var(--space-5);
 }
 
-.mobile-chip-strip {
-  position: absolute;
-  left: 0;
-  /* map control buttons are 29px wide plus a 1px border each side */
-  right: calc(var(--space-5) + 31px + var(--space-2));
-  bottom: var(--mobile-chip-strip-bottom);
-  z-index: var(--z-fixed);
+.weather-map-container.phone .maplibregl-ctrl-bottom-right {
+  bottom: var(--above-sheet);
 }
 
-.mobile-chip-strip.hidden {
+.weather-map-container.phone .map-notice {
+  bottom: calc(var(--above-sheet) + var(--space-9));
+}
+
+/* Phone: the compass only once the map is turned or tilted */
+.weather-map-container.map-unturned
+  .maplibregl-ctrl-group:has(> .maplibregl-ctrl-compass:only-child) {
   display: none;
+}
+
+/* Sheet header: "Layers" then the layers that are on, in one row */
+.sheet-chip-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sheet-layers-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--color-vermont-green-light);
+  background: var(--color-bg-surface);
+  color: var(--color-vermont-green);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.sheet-layers-button[aria-expanded='true'] {
+  background: var(--color-vermont-green-subtle);
+}
+
+.sheet-layers-button:focus-visible {
+  outline: 2px solid var(--color-vermont-green);
+  outline-offset: 2px;
+}
+
+.sheet-chip-strip {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Raised sheet: "Check a road", share and theme in one row */
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) 0;
+}
+
+.sheet-actions .check-road {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+.bottom-sheet .controls-panel-scroll {
+  max-height: none;
+  overflow: visible;
+  padding: var(--space-5) var(--space-5) var(--space-9);
 }
 
 /* Desktop: the controls panel occupies the left edge; keep the scale clear of it */

@@ -14,6 +14,7 @@ import StargazingLayer from './StargazingLayer';
 import type { DarkSkySite } from '../types/stargazing';
 import { LAYER_STYLES, layerColorVars, type LayerStyleKey } from '../config/layers';
 import { isChipInSeason } from '../config/seasonalLayers';
+import { byTier, layerTier } from '../config/layerTiers';
 import CampingContent from './CampingContent';
 import './TravelLayer.css';
 
@@ -204,18 +205,20 @@ function FilterChip({ layer, chipType, active, onClick, count = 0, sub = false }
  * that were on when the strip appeared come first; the order then stays put,
  * so a chip doesn't jump away from the finger that just toggled it.
  */
+/**
+ * Phone: the layers that are on, most important first, as one row in the
+ * bottom sheet's header. Turning one off here removes it from the row; the
+ * full list is in the raised sheet.
+ */
 function ChipStrip({ chips, isDark }: { chips: FilterChipProps[]; isDark: boolean }) {
-  const [order] = useState(() =>
-    [...chips].sort((a, b) => Number(b.active) - Number(a.active)).map((c) => c.chipType),
-  );
-  const byType = new Map(chips.map((c) => [c.chipType, c]));
-  const ordered = [
-    ...order.flatMap((type) => byType.get(type) ?? []),
-    ...chips.filter((c) => !order.includes(c.chipType)),
-  ];
+  if (chips.length === 0) return null;
   return (
-    <div className={`chip-strip ${isDark ? 'dark' : ''}`} role="toolbar" aria-label="Map layers">
-      {ordered.map((chip) => (
+    <div
+      className={`chip-strip ${isDark ? 'dark' : ''}`}
+      role="toolbar"
+      aria-label="Layers that are on"
+    >
+      {chips.map((chip) => (
         <FilterChip key={chip.chipType} {...chip} />
       ))}
     </div>
@@ -530,6 +533,13 @@ function TravelLayer({
     !chip.active && chip.layer !== 'roadReports' && !isChipInSeason(chip.layer, month);
   const seasonChips = chips.filter((chip) => !isOffSeason(chip));
   const offSeasonChips = chips.filter(isOffSeason);
+  // Within a group, the most important layers come first (config/layerTiers.ts)
+  const chipTier = (chip: GroupedChip): number =>
+    chip.layer === 'roadReports' ? 1 : layerTier(chip.layer, month);
+  const activeChips = byTier(
+    chips.filter((chip) => chip.active),
+    chipTier,
+  );
 
   // The report types, as filters inside the Road reports chip
   const reportTypeChips: FilterChipProps[] = (Object.keys(activeFilters) as IncidentType[]).map(
@@ -548,7 +558,7 @@ function TravelLayer({
   return (
     <div className="travel-section">
       {chipStripContainer &&
-        createPortal(<ChipStrip chips={seasonChips} isDark={isDark} />, chipStripContainer)}
+        createPortal(<ChipStrip chips={activeChips} isDark={isDark} />, chipStripContainer)}
       {/* TODO(VTL-45 Phase 4): make the header a <button> (see docs/review/FINDINGS.md, Low/a11y) */}
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
       <div className="section-header" onClick={() => setExpanded(!expanded)}>
@@ -569,7 +579,10 @@ function TravelLayer({
       {expanded && (
         <div className="section-content" id="map-features-content">
           {CHIP_GROUPS.map(({ id, label }) => {
-            const groupChips = seasonChips.filter((chip) => chip.group === id);
+            const groupChips = byTier(
+              seasonChips.filter((chip) => chip.group === id),
+              chipTier,
+            );
             if (groupChips.length === 0) return null;
             return (
               <div key={id} className="filter-group" role="group" aria-label={label}>

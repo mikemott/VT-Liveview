@@ -1,0 +1,94 @@
+/* Phone layout: the panel that stays at the bottom of the map */
+.bottom-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  background: var(--gradient-panel);
+  border-top: 1px solid var(--color-vermont-green-subtle);
+  border-radius: var(--panel-border-radius) var(--panel-border-radius) 0 0;
+  box-shadow: var(--shadow-xl);
+  font-family: var(--font-family);
+  overflow: hidden;
+  transition: height var(--transition-bounce);
+  will-change: height;
+}
+
+.bottom-sheet.dragging {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-sheet {
+    transition: none;
+  }
+}
+
+.bottom-sheet-top {
+  flex: none;
+}
+
+/* The grab zone is taller than the bar it shows, so it's easy to catch */
+.bottom-sheet-grab {
+  display: flex;
+  justify-content: center;
+  touch-action: none;
+  cursor: grab;
+}
+
+.bottom-sheet.dragging .bottom-sheet-grab {
+  cursor: grabbing;
+}
+
+.bottom-sheet-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: inherit;
+}
+
+.bottom-sheet-handle span {
+  width: 40px;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-text-tertiary);
+}
+
+.bottom-sheet-handle:focus-visible {
+  outline: none;
+}
+
+.bottom-sheet-handle:focus-visible span {
+  outline: 2px solid var(--color-vermont-green);
+  outline-offset: 3px;
+}
+
+.bottom-sheet-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+}
+
+.bottom-sheet.half .bottom-sheet-header,
+.bottom-sheet.full .bottom-sheet-header {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border-divider);
+}
+
+.bottom-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
