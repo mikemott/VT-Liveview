@@ -110,4 +110,31 @@ test.describe('mobile layout', () => {
     await listChip.click();
     await expect(rowChip).toHaveAttribute('aria-pressed', 'true');
   });
+
+  test('a detail card opens at half height with the map in view, and closes back to the controls', async ({
+    page,
+  }) => {
+    await openApp(page);
+    const marker = page.locator('.weather-station-marker').first();
+    await expect(marker).toBeAttached({ timeout: 15_000 });
+    await marker.dispatchEvent('click');
+
+    const card = page.getByRole('region', { name: 'Details' });
+    await expect(card).toHaveClass(/\bhalf\b/);
+    const viewport = page.viewportSize();
+    const box = await card.boundingBox();
+    if (!viewport || !box) throw new Error('no bounding box');
+    // The top of the screen is still map, and it still pans
+    expect(box.y).toBeGreaterThan(viewport.height * 0.3);
+    await expect(page.locator('.detail-panel-backdrop')).toHaveCount(0);
+
+    // Down to its title, then closed: the controls sheet is back
+    await page.getByRole('button', { name: 'Expand details' }).click();
+    await expect(card).toHaveClass(/\bfull\b/);
+    await page.getByRole('button', { name: 'Collapse details' }).click();
+    await expect(card).toHaveClass(/\bpeek\b/);
+    await page.getByRole('button', { name: 'Close detail panel' }).click();
+    await expect(card).toHaveCount(0);
+    await expect(sheet(page)).toBeVisible();
+  });
 });

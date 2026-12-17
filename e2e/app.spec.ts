@@ -211,7 +211,8 @@ test.describe('map features', () => {
     // Readings show °C beside °F (VTL-98)
     await expect(panel.locator('.temp-alt').first()).toHaveText(/°C$/);
     await page.getByRole('button', { name: 'Close detail panel' }).click();
-    await expect(panel).not.toHaveClass(/\bopen\b/);
+    // Desktop slides the panel away; on phones the card's sheet is removed
+    await expect(page.locator('.detail-panel.open')).toHaveCount(0);
   });
 });
 

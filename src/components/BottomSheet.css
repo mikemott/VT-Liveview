@@ -92,3 +92,9 @@
   overscroll-behavior: contain;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+/* The controls sheet while a detail card's sheet is open over it
+   (WeatherMap.tsx): kept mounted, since it holds the layers, but out of sight */
+.bottom-sheet.behind-card {
+  visibility: hidden;
+}

@@ -7,6 +7,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import type { DetailPanelContent } from '../types';
 import ShareMenu from './ShareMenu';
+import BottomSheet, { type SheetDetent } from './BottomSheet';
 import { panelItemKey } from '../utils/panelItemKey';
 import './DetailPanel.css';
 
@@ -25,6 +26,16 @@ interface DetailPanelProps {
   /** Open another item in the panel (from "What's here?" alerts and nearby) */
   onNavigate?: (content: DetailPanelContent) => void;
   isDark: boolean;
+  /**
+   * Phones: the card is a bottom sheet over the map instead of a full-screen
+   * panel, opening at half height so the map stays in view above it
+   */
+  sheet?: {
+    detent: SheetDetent;
+    onDetentChange: (detent: SheetDetent) => void;
+    /** The card's lowest height, so map controls can sit above it */
+    onPeekHeight?: (px: number) => void;
+  };
 }
 
 export default function DetailPanel({
@@ -33,6 +44,7 @@ export default function DetailPanel({
   getShare,
   onNavigate,
   isDark,
+  sheet,
 }: DetailPanelProps) {
   const isOpen = content !== null;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -41,7 +53,11 @@ export default function DetailPanel({
   // A new item starts at the top, not where the last one was scrolled to
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTop = 0;
+    if (!el) return;
+    el.scrollTop = 0;
+    // As a phone sheet, the sheet's body is what scrolls
+    const sheetBody = el.closest('.bottom-sheet-body');
+    if (sheetBody) sheetBody.scrollTop = 0;
   }, [itemKey]);
 
   // Fetch the views once the page has settled
@@ -68,9 +84,9 @@ export default function DetailPanel({
     return () => window.removeEventListener('keydown', handleEscape);
   }, [isOpen, onClose]);
 
-  // Prevent body scroll when panel is open
+  // Prevent body scroll when the full-height panel is open
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !sheet) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -79,7 +95,7 @@ export default function DetailPanel({
     return () => {
       document.body.style.overflow = '';
     };
-  }, [isOpen]);
+  }, [isOpen, sheet]);
 
   const getTitle = (): string => {
     if (!content) return '';
@@ -131,6 +147,54 @@ export default function DetailPanel({
     }
   };
 
+  const header = (
+    <div className="detail-panel-header">
+      <h2>{getTitle()}</h2>
+      {/* Incidents aren't in the shareable URL yet, so no share button for them */}
+      {getShare && content?.type !== 'incident' && (
+        <ShareMenu
+          getShare={getShare}
+          isDark={isDark}
+          variant="panel"
+          label="Share a link to this"
+        />
+      )}
+      <button className="detail-panel-close" onClick={onClose} aria-label="Close detail panel">
+        <X size={20} />
+      </button>
+    </div>
+  );
+
+  const body = (
+    <div className="detail-panel-content" ref={scrollRef}>
+      {content && (
+        <Suspense fallback={<div className="detail-panel-loading" aria-busy="true" />}>
+          <DetailContent content={content} onNavigate={onNavigate} isDark={isDark} />
+        </Suspense>
+      )}
+    </div>
+  );
+
+  // Phones: a sheet over the map; no backdrop, so the map stays in use
+  if (sheet) {
+    if (!isOpen) return null;
+    return (
+      <div className={`detail-panel detail-panel--sheet open ${isDark ? 'dark' : ''}`}>
+        <BottomSheet
+          label="Details"
+          className="detail-sheet"
+          detent={sheet.detent}
+          onDetentChange={sheet.onDetentChange}
+          isDark={isDark}
+          header={header}
+          {...(sheet.onPeekHeight ? { onPeekHeight: sheet.onPeekHeight } : {})}
+        >
+          {body}
+        </BottomSheet>
+      </div>
+    );
+  }
+
   return (
     <>
       {/* Backdrop overlay for mobile */}
@@ -144,29 +208,8 @@ export default function DetailPanel({
 
       {/* Detail panel */}
       <div className={`detail-panel ${isOpen ? 'open' : ''} ${isDark ? 'dark' : ''}`}>
-        <div className="detail-panel-header">
-          <h2>{getTitle()}</h2>
-          {/* Incidents aren't in the shareable URL yet, so no share button for them */}
-          {getShare && content?.type !== 'incident' && (
-            <ShareMenu
-              getShare={getShare}
-              isDark={isDark}
-              variant="panel"
-              label="Share a link to this"
-            />
-          )}
-          <button className="detail-panel-close" onClick={onClose} aria-label="Close detail panel">
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="detail-panel-content" ref={scrollRef}>
-          {content && (
-            <Suspense fallback={<div className="detail-panel-loading" aria-busy="true" />}>
-              <DetailContent content={content} onNavigate={onNavigate} isDark={isDark} />
-            </Suspense>
-          )}
-        </div>
+        {header}
+        {body}
       </div>
     </>
   );

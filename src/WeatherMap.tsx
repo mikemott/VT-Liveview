@@ -78,6 +78,9 @@ import { SEASONAL_LAYERS } from './config/seasonalLayers';
 import { Layers, X, Mail } from 'lucide-react';
 import RightNow from './components/RightNow';
 import { rightNowItems, type RightNowItem } from './utils/rightNow';
+import { panelPoint } from './utils/panelPoint';
+import { sheetHeights } from './utils/bottomSheet';
+import { panelItemKey } from './utils/panelItemKey';
 import BottomSheet, { type SheetDetent } from './components/BottomSheet';
 import AlertPopup from './components/AlertPopup';
 import {
@@ -302,6 +305,9 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   // Phone: the bottom sheet's height; it rests at "peek" (search and layers that are on)
   const [sheetDetent, setSheetDetent] = useState<SheetDetent>('peek');
   const [sheetPeek, setSheetPeek] = useState(140);
+  // Phone: the detail card's own sheet; each new item opens at half height
+  const [cardDetent, setCardDetent] = useState<SheetDetent>('half');
+  const [cardPeek, setCardPeek] = useState(80);
   // Phone: the row of layers that are on, in the sheet's header; TravelLayer portals into it
   const [chipStripEl, setChipStripEl] = useState<HTMLDivElement | null>(null);
 
@@ -1463,10 +1469,25 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
             [w, s],
             [e, n],
           ],
-          { padding: isMobile ? 24 : 60, maxZoom: 13, duration: 1200 },
+          {
+            // Phones: fit the area above the card that opens at half height
+            padding: isMobile
+              ? { top: 24, left: 24, right: 24, bottom: Math.round(window.innerHeight * 0.55) + 24 }
+              : 60,
+            maxZoom: 13,
+            duration: 1200,
+          },
         );
       } else {
-        m.flyTo({ center: [item.lng, item.lat], zoom: Math.max(m.getZoom(), 13), duration: 1200 });
+        m.flyTo({
+          center: [item.lng, item.lat],
+          zoom: Math.max(m.getZoom(), 13),
+          duration: 1200,
+          // Phones: land above the card, not behind it
+          ...(isMobile
+            ? { offset: [0, -Math.round(window.innerHeight * 0.55) / 2] as [number, number] }
+            : {}),
+        });
       }
 
       // Make sure the found thing is actually visible / open
@@ -1713,22 +1734,49 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     };
   }, [mapLoaded]);
 
-  // Phone: moving the map lowers the sheet, so the map gets the screen back
+  // Phone: moving the map lowers the sheets, so the map gets the screen back
   useEffect(() => {
     const m = map.current;
     if (!m || !mapLoaded || !isMobile) return;
-    const lower = (): void => setSheetDetent('peek');
+    const lower = (): void => {
+      setSheetDetent('peek');
+      setCardDetent('peek');
+    };
     m.on('dragstart', lower);
     return () => {
       m.off('dragstart', lower);
     };
   }, [isMobile, mapLoaded]);
 
-  // Phone: a detail card opens over the map, so the sheet steps back to peek
+  // Phone: a detail card opens over the map, so the controls sheet steps back
+  // to peek; each new item opens at half height
   const panelOpen = shownPanelContent !== null;
   useEffect(() => {
     if (isMobile && panelOpen) setSheetDetent('peek');
   }, [isMobile, panelOpen]);
+
+  const panelKey = panelItemKey(shownPanelContent);
+  const shownKey = useRef<string | null>(null);
+  useEffect(() => {
+    // Only a new item: the open one refreshing with new data stays put
+    if (!isMobile || !panelKey || shownKey.current === panelKey) return;
+    shownKey.current = panelKey;
+    setCardDetent('half');
+    // Keep the item in view above the card: pan only if the card would cover
+    // it (or it's off screen), and never fight a fly-to already under way
+    const m = map.current;
+    const point = panelPoint(shownPanelContent);
+    if (!m || !point || m.isMoving()) return;
+    const height = m.getContainer().clientHeight;
+    const width = m.getContainer().clientWidth;
+    const cardTop = height - sheetHeights(height, sheetPeek).half;
+    const { x, y } = m.project(point);
+    if (y > 48 && y < cardTop - 48 && x > 24 && x < width - 24) return;
+    m.easeTo({ center: point, offset: [0, -(height - cardTop) / 2], duration: 600 });
+  }, [isMobile, panelKey, shownPanelContent, sheetPeek]);
+  useEffect(() => {
+    if (!panelKey) shownKey.current = null;
+  }, [panelKey]);
 
   const pinPoint =
     detailPanelContent?.type === 'location' ? detailPanelContent.coordinates : droppedPin;
@@ -2019,7 +2067,11 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   return (
     <div
       className={`weather-map-container ${isMobile ? 'phone' : ''} ${!mapTurned ? 'map-unturned' : ''} ${currentZoom < COMPACT_BELOW_ZOOM ? 'map-far' : ''} ${isDark ? 'dark' : ''}`}
-      style={isMobile ? ({ '--sheet-peek': `${sheetPeek}px` } as CSSProperties) : undefined}
+      style={
+        isMobile
+          ? ({ '--sheet-peek': `${panelOpen ? cardPeek : sheetPeek}px` } as CSSProperties)
+          : undefined
+      }
     >
       <div ref={mapContainer} className="map-container" />
 
@@ -2044,6 +2096,8 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
       {isMobile ? (
         <BottomSheet
+          // Hidden, not removed, while a card is open: it holds the layers
+          className={panelOpen ? 'behind-card' : ''}
           detent={sheetDetent}
           onDetentChange={setSheetDetent}
           isDark={isDark}
@@ -2119,6 +2173,15 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         getShare={getShare}
         onNavigate={handlePanelNavigate}
         isDark={isDark}
+        {...(isMobile
+          ? {
+              sheet: {
+                detent: cardDetent,
+                onDetentChange: setCardDetent,
+                onPeekHeight: setCardPeek,
+              },
+            }
+          : {})}
       />
     </div>
   );
