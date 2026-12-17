@@ -4,11 +4,6 @@
   font-family: var(--font-family);
 }
 
-.controls-panel.mobile .check-road {
-  padding-left: var(--space-7);
-  padding-right: var(--space-7);
-}
-
 .check-road-button {
   display: flex;
   align-items: center;

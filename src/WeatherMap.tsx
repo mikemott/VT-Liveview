@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties } from 'react';
 import maplibregl, { type MapLayerMouseEvent } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './WeatherMap.css';
@@ -79,7 +79,8 @@ import { useIsMobile } from './hooks/useIsMobile';
 import { useSeasonalLayers } from './hooks/useSeasonalLayers';
 import { useVisibleInterval } from './hooks/useVisibleInterval';
 import { SEASONAL_LAYERS } from './config/seasonalLayers';
-import { Menu, X, Mail } from 'lucide-react';
+import { Layers, X, Mail } from 'lucide-react';
+import BottomSheet, { type SheetDetent } from './components/BottomSheet';
 import AlertPopup from './components/AlertPopup';
 import {
   alertBounds,
@@ -294,8 +295,10 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   // Mobile responsiveness
   const isMobile = useIsMobile();
-  const [controlsPanelOpen, setControlsPanelOpen] = useState(false); // Collapsed by default on mobile
-  // Mobile layer-chip strip above the search bar; TravelLayer portals into it (VTL-93)
+  // Phone: the bottom sheet's height; it rests at "peek" (search and layers that are on)
+  const [sheetDetent, setSheetDetent] = useState<SheetDetent>('peek');
+  const [sheetPeek, setSheetPeek] = useState(140);
+  // Phone: the row of layers that are on, in the sheet's header; TravelLayer portals into it
   const [chipStripEl, setChipStripEl] = useState<HTMLDivElement | null>(null);
 
   // DetailPanel state
@@ -450,10 +453,8 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   // Shade, zoom and open in the side panel (shared links, "What's here?", Details)
   const handleAlertClick = useCallback(
     (alert: AlertFeature): void => {
-      // Close mobile controls panel for better visibility
-      if (isMobile) {
-        setControlsPanelOpen(false);
-      }
+      // Lower the phone sheet so the alert area is in view
+      if (isMobile) setSheetDetent('peek');
       selectAlert(alert);
       setDetailPanelContent({ type: 'alert', data: alert });
     },
@@ -605,8 +606,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       return;
     }
 
-    map.current.addControl(new maplibregl.NavigationControl(), 'bottom-right');
-    map.current.addControl(new maplibregl.FullscreenControl(), 'bottom-right');
     map.current.addControl(
       createGeolocateControl((message) => showMapNoticeRef.current(message)),
       'bottom-right',
@@ -1523,7 +1522,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       }
       if (item.kind === 'road') openSeasonalRoad(item.id.slice('road:'.length));
       if (item.kind === 'ferry') openFerry(item.id.slice('ferry:'.length));
-      if (isMobile) setControlsPanelOpen(false);
+      if (isMobile) setSheetDetent('peek');
     },
     [
       evChargers,
@@ -1608,6 +1607,59 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     [handleAlertClick, isMobile],
   );
 
+  // Zoom buttons and full screen on desktop only: phones pinch, and full screen
+  // doesn't work in phone browsers. The compass shows on phones only once the map
+  // is turned or tilted. "My location" stays at the top of the stack.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapLoaded) return;
+    const nav = new maplibregl.NavigationControl({ showZoom: !isMobile, visualizePitch: true });
+    const fullscreen = isMobile ? null : new maplibregl.FullscreenControl();
+    m.addControl(nav, 'bottom-right');
+    if (fullscreen) m.addControl(fullscreen, 'bottom-right');
+    const corner = m.getContainer().querySelector('.maplibregl-ctrl-bottom-right');
+    const locate = corner?.querySelector('.maplibregl-ctrl-geolocate')?.closest('.maplibregl-ctrl');
+    if (corner && locate) corner.prepend(locate);
+    return () => {
+      try {
+        m.removeControl(nav);
+        if (fullscreen) m.removeControl(fullscreen);
+      } catch {
+        // the map was already removed
+      }
+    };
+  }, [isMobile, mapLoaded]);
+
+  const [mapTurned, setMapTurned] = useState(false);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapLoaded) return;
+    const update = (): void => setMapTurned(m.getBearing() !== 0 || m.getPitch() !== 0);
+    m.on('rotate', update);
+    m.on('pitch', update);
+    return () => {
+      m.off('rotate', update);
+      m.off('pitch', update);
+    };
+  }, [mapLoaded]);
+
+  // Phone: moving the map lowers the sheet, so the map gets the screen back
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapLoaded || !isMobile) return;
+    const lower = (): void => setSheetDetent('peek');
+    m.on('dragstart', lower);
+    return () => {
+      m.off('dragstart', lower);
+    };
+  }, [isMobile, mapLoaded]);
+
+  // Phone: a detail card opens over the map, so the sheet steps back to peek
+  const panelOpen = shownPanelContent !== null;
+  useEffect(() => {
+    if (isMobile && panelOpen) setSheetDetent('peek');
+  }, [isMobile, panelOpen]);
+
   const pinPoint =
     detailPanelContent?.type === 'location' ? detailPanelContent.coordinates : droppedPin;
 
@@ -1618,12 +1670,279 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       onActivate={() => setSearchActive(true)}
       loadingMore={searchLoading}
       isDark={isDark}
-      floating={isMobile}
+      inSheet={isMobile}
+      {...(isMobile ? { onFocus: () => setSheetDetent('full') } : {})}
     />
   );
 
+  const checkRoadButton = (
+    <CheckRoadButton
+      isDark={isDark}
+      onClick={() => {
+        setDroppedPin(null);
+        setDetailPanelContent({ type: 'corridorList' });
+      }}
+    />
+  );
+
+  const radarControls = mapLoaded && (
+    <div className="control-section">
+      <RadarOverlay
+        map={map.current}
+        isDark={isDark}
+        key={mapStyleVersion}
+        collapsed={showStargazing}
+      />
+    </div>
+  );
+
+  const panelBody = (
+    <div className="controls-panel-scroll">
+      {/* Radar Controls (on phones, after the layers: "Layers" opens to them) */}
+      {!isMobile && radarControls}
+
+      {/* Map Features (Travel Layer with Weather Stations and Ski Resorts toggles) */}
+      {mapLoaded && (
+        <TravelLayer
+          map={map.current}
+          visible={true}
+          chipStripContainer={isMobile ? chipStripEl : null}
+          currentZoom={currentZoom}
+          isDark={isDark}
+          showWeatherStations={isLayerVisible('weatherStations')}
+          onToggleWeatherStations={toggleWeatherStations}
+          showCameras={isLayerVisible('trafficCameras')}
+          onToggleCameras={() => toggleLayer('trafficCameras')}
+          showRoadWeather={isLayerVisible('roadWeather')}
+          onToggleRoadWeather={() => toggleLayer('roadWeather')}
+          showHighwaySigns={isLayerVisible('highwaySigns')}
+          onToggleHighwaySigns={() => toggleLayer('highwaySigns')}
+          showAirQuality={isLayerVisible('airQuality')}
+          onToggleAirQuality={() => toggleLayer('airQuality')}
+          showRivers={isLayerVisible('riverGauges')}
+          onToggleRivers={() => toggleLayer('riverGauges')}
+          showEvChargers={isLayerVisible('evChargers')}
+          onToggleEvChargers={() => toggleLayer('evChargers')}
+          showFireDanger={isLayerVisible('fireDanger')}
+          onToggleFireDanger={() => toggleLayer('fireDanger')}
+          showFerries={isLayerVisible('ferries')}
+          onToggleFerries={() => toggleLayer('ferries')}
+          showSeasonalRoads={isLayerVisible('seasonalRoads')}
+          onToggleSeasonalRoads={() => toggleLayer('seasonalRoads')}
+          onIncidentsLoaded={handleIncidentsLoaded}
+          showSkiResorts={isLayerVisible('skiResorts')}
+          onToggleSkiResorts={toggleSkiResorts}
+          showCreemeeStands={isLayerVisible('creemeeStands')}
+          onToggleCreemeeStands={toggleCreemeeStands}
+          showCampingSites={isLayerVisible('campingSites')}
+          onToggleCampingSites={toggleCampingSites}
+          showCampgrounds={showCampgrounds}
+          onToggleCampgrounds={() => setShowCampgrounds(!showCampgrounds)}
+          showBackcountrySites={showBackcountrySites}
+          onToggleBackcountrySites={() => setShowBackcountrySites(!showBackcountrySites)}
+          showBeachSites={isLayerVisible('beachSites')}
+          onToggleBeachSites={toggleBeachSites}
+          showStargazing={showStargazing}
+          onToggleStargazing={toggleStargazing}
+          showTrafficFlow={showTrafficFlow}
+          onToggleTrafficFlow={toggleTrafficFlow}
+          onIncidentClick={handleIncidentClick}
+          onDarkSkySiteClick={selectDarkSky}
+          mapStyleVersion={mapStyleVersion}
+          campgroundCount={campgroundCount}
+          backcountryCount={backcountryCount}
+        />
+      )}
+
+      {isMobile && radarControls}
+
+      {/* Weather Stations Layer */}
+      {mapLoaded && (
+        <WeatherStationsLayer
+          map={map.current}
+          visible={isLayerVisible('weatherStations')}
+          onStationClick={handleStationClick}
+          onStationsLoaded={handleStationsLoaded}
+        />
+      )}
+
+      {/* Ski Resorts Layer */}
+      {mapLoaded && (
+        <SkiLayer
+          map={map.current}
+          visible={isLayerVisible('skiResorts')}
+          onSelect={selectSki}
+          onLoaded={onSkiLoaded}
+        />
+      )}
+
+      {/* Camping Sites Layer - Campgrounds shown individually */}
+      {mapLoaded && showCampgrounds && (
+        <CampingLayer
+          map={map.current}
+          visible={isLayerVisible('campingSites')}
+          onSelect={selectCampground}
+          onLoaded={onCampgroundsLoaded}
+        />
+      )}
+
+      {/* Backcountry Sites Layer - Grouped by wilderness area */}
+      {mapLoaded && showBackcountrySites && (
+        <CampingAreasLayer
+          map={map.current}
+          visible={isLayerVisible('campingSites')}
+          mapStyleVersion={mapStyleVersion}
+          onSelect={selectCampingArea}
+          onLoaded={onCampingAreasLoaded}
+        />
+      )}
+
+      {/* Beach Sites Layer */}
+      {mapLoaded && (
+        <BeachLayer
+          map={map.current}
+          visible={isLayerVisible('beachSites')}
+          onSelect={selectBeach}
+          onLoaded={onBeachLoaded}
+        />
+      )}
+
+      {/* Creemee Stands Layer */}
+      {mapLoaded && (
+        <CreemeeLayer
+          map={map.current}
+          visible={isLayerVisible('creemeeStands')}
+          onSelect={selectCreemee}
+          onLoaded={onCreemeeLoaded}
+        />
+      )}
+
+      {/* Road weather stations (VTL-61) */}
+      {mapLoaded && (
+        <RoadWeatherLayer
+          map={map.current}
+          visible={isLayerVisible('roadWeather')}
+          onStationClick={handleRoadWeatherClick}
+          onStationsLoaded={handleRoadWeatherLoaded}
+        />
+      )}
+
+      {/* Highway message signs */}
+      {mapLoaded && (
+        <HighwaySignLayer
+          map={map.current}
+          visible={isLayerVisible('highwaySigns')}
+          onSelect={handleHighwaySignClick}
+          onLoaded={handleHighwaySignsLoaded}
+        />
+      )}
+
+      {/* Air quality monitors (VTL-76) */}
+      {mapLoaded && (
+        <AirQualityLayer
+          map={map.current}
+          visible={isLayerVisible('airQuality')}
+          onMonitorClick={handleAirMonitorClick}
+          onMonitorsLoaded={handleAirMonitorsLoaded}
+        />
+      )}
+
+      {/* River and lake gauges (VTL-81) */}
+      {mapLoaded && (
+        <RiverLayer
+          map={map.current}
+          visible={isLayerVisible('riverGauges')}
+          onSelect={handleRiverGaugeClick}
+          onLoaded={handleRiverGaugesLoaded}
+        />
+      )}
+
+      {/* Lake Champlain ferries (VTL-81) */}
+      {mapLoaded && (
+        <FerryLayer
+          map={map.current}
+          visible={isLayerVisible('ferries')}
+          isDark={isDark}
+          mapStyleVersion={mapStyleVersion}
+          onSelect={handleFerryClick}
+        />
+      )}
+
+      {/* Fire danger areas (VTL-81) */}
+      {mapLoaded && (
+        <FireDangerLayer
+          map={map.current}
+          visible={isLayerVisible('fireDanger')}
+          mapStyleVersion={mapStyleVersion}
+          onSelect={handleFireDangerClick}
+          onLoaded={handleFireDangerLoaded}
+        />
+      )}
+
+      {/* EV chargers (VTL-81) */}
+      {mapLoaded && (
+        <EvChargerLayer
+          map={map.current}
+          visible={isLayerVisible('evChargers')}
+          load={searchActive || evLinked}
+          onSelect={handleEvChargerClick}
+          onLoaded={handleEvChargersLoaded}
+        />
+      )}
+
+      {/* Traffic Cameras Layer (VTL-56) */}
+      {mapLoaded && (
+        <CameraLayer
+          map={map.current}
+          visible={isLayerVisible('trafficCameras')}
+          onCameraClick={handleCameraClick}
+          onCamerasLoaded={handleCamerasLoaded}
+        />
+      )}
+
+      {/* "What's here?" pin (VTL-65) */}
+      {mapLoaded && (
+        <WhatsHerePin
+          map={map.current}
+          point={pinPoint}
+          open={detailPanelContent?.type === 'location'}
+          onOpen={openWhatsHere}
+          onDismiss={() => setDroppedPin(null)}
+        />
+      )}
+
+      {/* Seasonal notch/gap/toll road closures (VTL-55) */}
+      {mapLoaded && (
+        <SeasonalRoadsLayer
+          map={map.current}
+          visible={isLayerVisible('seasonalRoads')}
+          isDark={isDark}
+          mapStyleVersion={mapStyleVersion}
+          closures={closures}
+          onRoadClick={handleSeasonalRoadClick}
+        />
+      )}
+
+      {/* Traffic Flow Layer */}
+      {mapLoaded && (
+        <TrafficFlowLayer map={map.current} visible={showTrafficFlow} isDark={isDark} />
+      )}
+
+      {/* Contact (VTL-74): forwards to the maintainer via Cloudflare Email Routing */}
+      <footer className="panel-footer">
+        <a className="panel-contact" href="mailto:hello@vtliveview.com">
+          <Mail size={13} aria-hidden="true" />
+          <span>Contact: hello@vtliveview.com</span>
+        </a>
+      </footer>
+    </div>
+  );
+
   return (
-    <div className={`weather-map-container ${isDark ? 'dark' : ''}`}>
+    <div
+      className={`weather-map-container ${isMobile ? 'phone' : ''} ${isMobile && !mapTurned ? 'map-unturned' : ''} ${isDark ? 'dark' : ''}`}
+      style={isMobile ? ({ '--sheet-peek': `${sheetPeek}px` } as CSSProperties) : undefined}
+    >
       <div ref={mapContainer} className="map-container" />
 
       {loading && (
@@ -1637,324 +1956,59 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           event, so its request runs while the map loads (VTL-86) */}
       <CurrentWeather lat={mapCenter.lat} lon={mapCenter.lng} isDark={isDark} isMobile={isMobile} />
 
-      {/* Mobile Menu Toggle Button */}
-      {isMobile && (
-        <button
-          className={`mobile-menu-toggle ${isDark ? 'dark' : ''} ${controlsPanelOpen ? 'open' : ''}`}
-          onClick={() => setControlsPanelOpen(!controlsPanelOpen)}
-          aria-label={controlsPanelOpen ? 'Close menu' : 'Open menu'}
-          aria-expanded={controlsPanelOpen}
-        >
-          {controlsPanelOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
-      )}
-
-      {/* Mobile: layer chips and search float at the bottom; inside the closed menu
-          nobody found them (VTL-93) */}
-      {isMobile && (
-        <div
-          ref={setChipStripEl}
-          className={`mobile-chip-strip ${isDark ? 'dark' : ''} ${controlsPanelOpen ? 'hidden' : ''}`}
-        />
-      )}
-      {isMobile && searchBox}
-
-      {/* Mobile Backdrop Overlay - clickable to close panel */}
-      {isMobile && controlsPanelOpen && (
-        <div
-          className={`mobile-backdrop ${isDark ? 'dark' : ''}`}
-          onClick={() => setControlsPanelOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Standalone Theme Toggle */}
-      <div className="standalone-theme-toggle">
-        <ShareMenu getShare={getShare} isDark={isDark} />
-        <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
-      </div>
-
-      {/* Controls Panel - hidden on mobile unless toggled open */}
-      <div
-        className={`controls-panel ${isDark ? 'dark' : ''} ${isMobile ? 'mobile' : ''} ${isMobile && !controlsPanelOpen ? 'hidden' : ''}`}
-      >
-        <div className="logo-container">
-          <img
-            src={isDark ? '/assets/vt-liveview-dark.svg' : '/assets/vt-liveview-vintage.svg'}
-            alt="VT LiveView"
-            className="app-logo"
-          />
-          {/* Close button inside panel on mobile */}
-          {isMobile && (
-            <button
-              className="mobile-panel-close"
-              onClick={() => setControlsPanelOpen(false)}
-              aria-label="Close panel"
-            >
-              <X size={20} />
-            </button>
-          )}
+      {/* Desktop: share and theme float at the top right; on phones they're in the sheet */}
+      {!isMobile && (
+        <div className="standalone-theme-toggle">
+          <ShareMenu getShare={getShare} isDark={isDark} />
+          <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
         </div>
+      )}
 
-        {!isMobile && searchBox}
-
-        {/* "Check a road": the corridor list in the detail panel */}
-        <CheckRoadButton
+      {isMobile ? (
+        <BottomSheet
+          detent={sheetDetent}
+          onDetentChange={setSheetDetent}
           isDark={isDark}
-          onClick={() => {
-            setDroppedPin(null);
-            setDetailPanelContent({ type: 'corridorList' });
-            if (isMobile) setControlsPanelOpen(false);
-          }}
-        />
-
-        <div className="controls-panel-scroll">
-          {/* Radar Controls */}
-          {mapLoaded && (
-            <div className="control-section">
-              <RadarOverlay
-                map={map.current}
-                isDark={isDark}
-                key={mapStyleVersion}
-                collapsed={showStargazing}
-              />
-            </div>
-          )}
-
-          {/* Map Features (Travel Layer with Weather Stations and Ski Resorts toggles) */}
-          {mapLoaded && (
-            <TravelLayer
-              map={map.current}
-              visible={true}
-              chipStripContainer={isMobile ? chipStripEl : null}
-              currentZoom={currentZoom}
-              isDark={isDark}
-              showWeatherStations={isLayerVisible('weatherStations')}
-              onToggleWeatherStations={toggleWeatherStations}
-              showCameras={isLayerVisible('trafficCameras')}
-              onToggleCameras={() => toggleLayer('trafficCameras')}
-              showRoadWeather={isLayerVisible('roadWeather')}
-              onToggleRoadWeather={() => toggleLayer('roadWeather')}
-              showHighwaySigns={isLayerVisible('highwaySigns')}
-              onToggleHighwaySigns={() => toggleLayer('highwaySigns')}
-              showAirQuality={isLayerVisible('airQuality')}
-              onToggleAirQuality={() => toggleLayer('airQuality')}
-              showRivers={isLayerVisible('riverGauges')}
-              onToggleRivers={() => toggleLayer('riverGauges')}
-              showEvChargers={isLayerVisible('evChargers')}
-              onToggleEvChargers={() => toggleLayer('evChargers')}
-              showFireDanger={isLayerVisible('fireDanger')}
-              onToggleFireDanger={() => toggleLayer('fireDanger')}
-              showFerries={isLayerVisible('ferries')}
-              onToggleFerries={() => toggleLayer('ferries')}
-              showSeasonalRoads={isLayerVisible('seasonalRoads')}
-              onToggleSeasonalRoads={() => toggleLayer('seasonalRoads')}
-              onIncidentsLoaded={handleIncidentsLoaded}
-              showSkiResorts={isLayerVisible('skiResorts')}
-              onToggleSkiResorts={toggleSkiResorts}
-              showCreemeeStands={isLayerVisible('creemeeStands')}
-              onToggleCreemeeStands={toggleCreemeeStands}
-              showCampingSites={isLayerVisible('campingSites')}
-              onToggleCampingSites={toggleCampingSites}
-              showCampgrounds={showCampgrounds}
-              onToggleCampgrounds={() => setShowCampgrounds(!showCampgrounds)}
-              showBackcountrySites={showBackcountrySites}
-              onToggleBackcountrySites={() => setShowBackcountrySites(!showBackcountrySites)}
-              showBeachSites={isLayerVisible('beachSites')}
-              onToggleBeachSites={toggleBeachSites}
-              showStargazing={showStargazing}
-              onToggleStargazing={toggleStargazing}
-              showTrafficFlow={showTrafficFlow}
-              onToggleTrafficFlow={toggleTrafficFlow}
-              onIncidentClick={handleIncidentClick}
-              onDarkSkySiteClick={selectDarkSky}
-              mapStyleVersion={mapStyleVersion}
-              campgroundCount={campgroundCount}
-              backcountryCount={backcountryCount}
+          onPeekHeight={setSheetPeek}
+          header={
+            <>
+              {searchBox}
+              <div className="sheet-chip-row">
+                <button
+                  type="button"
+                  className="sheet-layers-button"
+                  onClick={() => setSheetDetent(sheetDetent === 'peek' ? 'half' : 'peek')}
+                  aria-expanded={sheetDetent !== 'peek'}
+                >
+                  <Layers size={14} strokeWidth={2.5} aria-hidden="true" />
+                  Layers
+                </button>
+                <div ref={setChipStripEl} className="sheet-chip-strip" />
+              </div>
+            </>
+          }
+        >
+          <div className="sheet-actions">
+            {checkRoadButton}
+            <ShareMenu getShare={getShare} isDark={isDark} variant="panel" />
+            <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
+          </div>
+          {panelBody}
+        </BottomSheet>
+      ) : (
+        <div className={`controls-panel ${isDark ? 'dark' : ''}`}>
+          <div className="logo-container">
+            <img
+              src={isDark ? '/assets/vt-liveview-dark.svg' : '/assets/vt-liveview-vintage.svg'}
+              alt="VT LiveView"
+              className="app-logo"
             />
-          )}
-
-          {/* Weather Stations Layer */}
-          {mapLoaded && (
-            <WeatherStationsLayer
-              map={map.current}
-              visible={isLayerVisible('weatherStations')}
-              onStationClick={handleStationClick}
-              onStationsLoaded={handleStationsLoaded}
-            />
-          )}
-
-          {/* Ski Resorts Layer */}
-          {mapLoaded && (
-            <SkiLayer
-              map={map.current}
-              visible={isLayerVisible('skiResorts')}
-              onSelect={selectSki}
-              onLoaded={onSkiLoaded}
-            />
-          )}
-
-          {/* Camping Sites Layer - Campgrounds shown individually */}
-          {mapLoaded && showCampgrounds && (
-            <CampingLayer
-              map={map.current}
-              visible={isLayerVisible('campingSites')}
-              onSelect={selectCampground}
-              onLoaded={onCampgroundsLoaded}
-            />
-          )}
-
-          {/* Backcountry Sites Layer - Grouped by wilderness area */}
-          {mapLoaded && showBackcountrySites && (
-            <CampingAreasLayer
-              map={map.current}
-              visible={isLayerVisible('campingSites')}
-              mapStyleVersion={mapStyleVersion}
-              onSelect={selectCampingArea}
-              onLoaded={onCampingAreasLoaded}
-            />
-          )}
-
-          {/* Beach Sites Layer */}
-          {mapLoaded && (
-            <BeachLayer
-              map={map.current}
-              visible={isLayerVisible('beachSites')}
-              onSelect={selectBeach}
-              onLoaded={onBeachLoaded}
-            />
-          )}
-
-          {/* Creemee Stands Layer */}
-          {mapLoaded && (
-            <CreemeeLayer
-              map={map.current}
-              visible={isLayerVisible('creemeeStands')}
-              onSelect={selectCreemee}
-              onLoaded={onCreemeeLoaded}
-            />
-          )}
-
-          {/* Road weather stations (VTL-61) */}
-          {mapLoaded && (
-            <RoadWeatherLayer
-              map={map.current}
-              visible={isLayerVisible('roadWeather')}
-              onStationClick={handleRoadWeatherClick}
-              onStationsLoaded={handleRoadWeatherLoaded}
-            />
-          )}
-
-          {/* Highway message signs */}
-          {mapLoaded && (
-            <HighwaySignLayer
-              map={map.current}
-              visible={isLayerVisible('highwaySigns')}
-              onSelect={handleHighwaySignClick}
-              onLoaded={handleHighwaySignsLoaded}
-            />
-          )}
-
-          {/* Air quality monitors (VTL-76) */}
-          {mapLoaded && (
-            <AirQualityLayer
-              map={map.current}
-              visible={isLayerVisible('airQuality')}
-              onMonitorClick={handleAirMonitorClick}
-              onMonitorsLoaded={handleAirMonitorsLoaded}
-            />
-          )}
-
-          {/* River and lake gauges (VTL-81) */}
-          {mapLoaded && (
-            <RiverLayer
-              map={map.current}
-              visible={isLayerVisible('riverGauges')}
-              onSelect={handleRiverGaugeClick}
-              onLoaded={handleRiverGaugesLoaded}
-            />
-          )}
-
-          {/* Lake Champlain ferries (VTL-81) */}
-          {mapLoaded && (
-            <FerryLayer
-              map={map.current}
-              visible={isLayerVisible('ferries')}
-              isDark={isDark}
-              mapStyleVersion={mapStyleVersion}
-              onSelect={handleFerryClick}
-            />
-          )}
-
-          {/* Fire danger areas (VTL-81) */}
-          {mapLoaded && (
-            <FireDangerLayer
-              map={map.current}
-              visible={isLayerVisible('fireDanger')}
-              mapStyleVersion={mapStyleVersion}
-              onSelect={handleFireDangerClick}
-              onLoaded={handleFireDangerLoaded}
-            />
-          )}
-
-          {/* EV chargers (VTL-81) */}
-          {mapLoaded && (
-            <EvChargerLayer
-              map={map.current}
-              visible={isLayerVisible('evChargers')}
-              load={searchActive || evLinked}
-              onSelect={handleEvChargerClick}
-              onLoaded={handleEvChargersLoaded}
-            />
-          )}
-
-          {/* Traffic Cameras Layer (VTL-56) */}
-          {mapLoaded && (
-            <CameraLayer
-              map={map.current}
-              visible={isLayerVisible('trafficCameras')}
-              onCameraClick={handleCameraClick}
-              onCamerasLoaded={handleCamerasLoaded}
-            />
-          )}
-
-          {/* "What's here?" pin (VTL-65) */}
-          {mapLoaded && (
-            <WhatsHerePin
-              map={map.current}
-              point={pinPoint}
-              open={detailPanelContent?.type === 'location'}
-              onOpen={openWhatsHere}
-              onDismiss={() => setDroppedPin(null)}
-            />
-          )}
-
-          {/* Seasonal notch/gap/toll road closures (VTL-55) */}
-          {mapLoaded && (
-            <SeasonalRoadsLayer
-              map={map.current}
-              visible={isLayerVisible('seasonalRoads')}
-              isDark={isDark}
-              mapStyleVersion={mapStyleVersion}
-              closures={closures}
-              onRoadClick={handleSeasonalRoadClick}
-            />
-          )}
-
-          {/* Traffic Flow Layer */}
-          {mapLoaded && (
-            <TrafficFlowLayer map={map.current} visible={showTrafficFlow} isDark={isDark} />
-          )}
-
-          {/* Contact (VTL-74): forwards to the maintainer via Cloudflare Email Routing */}
-          <footer className="panel-footer">
-            <a className="panel-contact" href="mailto:hello@vtliveview.com">
-              <Mail size={13} aria-hidden="true" />
-              <span>Contact: hello@vtliveview.com</span>
-            </a>
-          </footer>
+          </div>
+          {searchBox}
+          {checkRoadButton}
+          {panelBody}
         </div>
-      </div>
+      )}
 
       <AlertPopup
         alerts={sortedAlerts}

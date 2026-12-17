@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { expect, openApp, test } from './fixtures';
+import { expect, openApp, openControls, test } from './fixtures';
 
 /**
  * Visual regression snapshots. Baselines are per browser project and OS
@@ -30,14 +30,14 @@ test.describe('visual', () => {
   });
 
   test('light', async ({ page, isMobile }) => {
-    if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+    await openControls(page, isMobile);
     await expect(page).toHaveScreenshot('app-light.png', SNAPSHOT_OPTIONS);
   });
 
   test('dark', async ({ page, isMobile }) => {
+    await openControls(page, isMobile);
     await page.getByRole('button', { name: 'Switch to dark mode' }).click();
     await expect(page.locator('.weather-map-container')).toHaveClass(/\bdark\b/);
-    if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
     await expect(page).toHaveScreenshot('app-dark.png', SNAPSHOT_OPTIONS);
   });
 });

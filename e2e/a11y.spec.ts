@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, openApp, test } from './fixtures';
+import { expect, openApp, openControls, test } from './fixtures';
 
 /**
  * axe-core scan of the loaded app. Serious and critical WCAG 2.1 A/AA
@@ -42,14 +42,14 @@ async function scan(page: Page, label: string): Promise<void> {
 test.describe('accessibility (axe)', () => {
   test('light theme', async ({ page, isMobile }) => {
     await openApp(page);
-    if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
+    await openControls(page, isMobile);
     await scan(page, 'light');
   });
 
   test('dark theme', async ({ page, isMobile }) => {
     await openApp(page);
+    await openControls(page, isMobile);
     await page.getByRole('button', { name: 'Switch to dark mode' }).click();
-    if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();
     await scan(page, 'dark');
   });
 });
