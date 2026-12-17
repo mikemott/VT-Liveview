@@ -149,7 +149,7 @@ export async function openControls(page: Page, isMobile: boolean): Promise<Locat
   if (!isMobile) return page.locator('.controls-panel');
   const sheet = page.locator('.bottom-sheet');
   if (await sheet.evaluate((el) => el.classList.contains('peek'))) {
-    await page.getByRole('button', { name: 'Layers', exact: true }).click();
+    await page.getByRole('button', { name: 'All layers' }).click();
   }
   await expect(sheet).not.toHaveClass(/\bpeek\b/);
   return page.locator('.bottom-sheet-body');

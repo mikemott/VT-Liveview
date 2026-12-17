@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import TravelLayer from '../TravelLayer';
 import { fetchAllIncidents, fetchAllIncidentsWithStatus } from '../../services/travelApi';
@@ -448,25 +448,51 @@ describe('TravelLayer', () => {
     expect(screen.getByRole('button', { name: 'Out of season (1)' })).toBeInTheDocument();
   });
 
-  it('gives the phone strip only the layers that are on, most important first', async () => {
+  it('phone bar: layers that are on, then important ones that are off, then All layers', async () => {
     const strip = document.createElement('div');
     document.body.appendChild(strip);
-    render(
+    const onOpenAllLayers = vi.fn();
+    const onToggleRivers = vi.fn();
+    const { rerender } = render(
       <TravelLayer
         {...props}
         chipStripContainer={strip}
+        onOpenAllLayers={onOpenAllLayers}
         showRivers
-        onToggleRivers={vi.fn()}
-        showCameras
+        onToggleRivers={onToggleRivers}
         onToggleCameras={vi.fn()}
+        onToggleAirQuality={vi.fn()}
       />,
     );
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    const types = Array.from(strip.querySelectorAll('button')).map((el) =>
-      el.getAttribute('data-chip-type'),
+    const types = (): (string | null)[] =>
+      Array.from(strip.querySelectorAll('button[data-chip-type]')).map((el) =>
+        el.getAttribute('data-chip-type'),
+      );
+    // On: road reports (tier 1), rivers (3). Off but important: stations and
+    // traffic (1), cameras (2), ski in December. Air quality (3) waits for All layers
+    expect(types()).toEqual(['reports', 'rivers', 'weather', 'traffic', 'cameras', 'ski']);
+
+    // Turning rivers off keeps its place in the row
+    rerender(
+      <TravelLayer
+        {...props}
+        chipStripContainer={strip}
+        onOpenAllLayers={onOpenAllLayers}
+        showRivers={false}
+        onToggleRivers={onToggleRivers}
+        onToggleCameras={vi.fn()}
+        onToggleAirQuality={vi.fn()}
+      />,
     );
-    // Rivers were turned on first, but road reports (tier 1) lead cameras (2) and rivers (3)
-    expect(types).toEqual(['reports', 'cameras', 'rivers']);
+    expect(types()).toEqual(['reports', 'rivers', 'weather', 'traffic', 'cameras', 'ski']);
+    expect(strip.querySelector('[data-chip-type="rivers"]')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    fireEvent.click(within(strip).getByRole('button', { name: 'All layers' }));
+    expect(onOpenAllLayers).toHaveBeenCalled();
     strip.remove();
   });
 

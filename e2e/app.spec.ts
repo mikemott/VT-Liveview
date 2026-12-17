@@ -195,9 +195,10 @@ test.describe('map features', () => {
 
     const chip = controls.locator('button.filter-chip[data-chip-type="weather"]');
     if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
-    // Lower the phone sheet: tapping its handle from the top brings it back down
+    // Lower the phone sheet: up to the top, then a tap on the handle brings it down
     if (isMobile) {
-      await page.getByRole('button', { name: 'Layers', exact: true }).click();
+      await page.getByRole('button', { name: 'Expand map controls' }).click();
+      await page.getByRole('button', { name: 'Collapse map controls' }).click();
       await expect(page.locator('.bottom-sheet')).toHaveClass(/\bpeek\b/);
     }
 
