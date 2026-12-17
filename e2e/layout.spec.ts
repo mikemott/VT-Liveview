@@ -16,7 +16,6 @@ const CONTROLS: Record<string, string> = {
   // The button groups only: the credit (i) can expand left across the bottom
   'map controls': '.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group',
   'map credit': '.maplibregl-ctrl-attrib',
-  'scale bar': '.maplibregl-ctrl-scale',
   'weather card': '.current-weather',
   'theme and share buttons': '.standalone-theme-toggle',
   'side panel': '.controls-panel',
@@ -26,9 +25,7 @@ const CONTROLS: Record<string, string> = {
 const MUST_NOT_OVERLAP: [string, string][] = [
   ['bottom sheet', 'map controls'],
   ['bottom sheet', 'map credit'],
-  ['bottom sheet', 'scale bar'],
   ['bottom sheet', 'weather card'],
-  ['scale bar', 'map controls'],
   ['weather card', 'theme and share buttons'],
   ['weather card', 'map controls'],
   ['side panel', 'weather card'],

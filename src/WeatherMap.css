@@ -805,31 +805,13 @@
 }
 
 /* =============================================================================
-   Scale bar and map notices (VTL-54)
+   Map notices (VTL-54)
    ============================================================================= */
 
-.maplibregl-ctrl-scale {
-  background: var(--color-bg-glass) !important;
-  border-color: var(--color-vermont-green) !important;
-  color: var(--color-text-secondary) !important;
-  font-family: var(--font-family);
-  font-size: 11px !important;
-}
-
-.maplibregl-ctrl-bottom-left {
-  bottom: var(--space-9);
-  left: var(--space-5);
-}
-
-/* Phone: map controls, scale and notices sit just above the bottom sheet at
-   its lowest; when the sheet rises it covers them */
+/* Phone: map controls and notices sit just above the bottom sheet at its
+   lowest; when the sheet rises it covers them */
 .weather-map-container.phone {
   --above-sheet: calc(var(--sheet-peek, 140px) + var(--space-4));
-}
-
-.weather-map-container.phone .maplibregl-ctrl-bottom-left {
-  bottom: var(--above-sheet);
-  left: var(--space-5);
 }
 
 .weather-map-container.phone .maplibregl-ctrl-bottom-right {
@@ -840,7 +822,7 @@
   bottom: calc(var(--above-sheet) + var(--space-9));
 }
 
-/* Phone: the compass only once the map is turned or tilted */
+/* The compass only once the map is turned or tilted */
 .weather-map-container.map-unturned
   .maplibregl-ctrl-group:has(> .maplibregl-ctrl-compass:only-child) {
   display: none;
@@ -903,13 +885,6 @@
   max-height: none;
   overflow: visible;
   padding: var(--space-5) var(--space-5) var(--space-9);
-}
-
-/* Desktop: the controls panel occupies the left edge; keep the scale clear of it */
-@media (min-width: 769px) and (min-height: 501px) {
-  .maplibregl-ctrl-bottom-left {
-    left: calc(360px + 2 * var(--space-8));
-  }
 }
 
 .map-notice {

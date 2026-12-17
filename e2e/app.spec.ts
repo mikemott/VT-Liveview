@@ -15,6 +15,30 @@ test.describe('app shell', () => {
     expect(consoleErrors).toEqual([]);
   });
 
+  test('the only map buttons are my location, and a compass once the map is turned', async ({
+    page,
+  }) => {
+    await openApp(page);
+    await expect(page.locator('.maplibregl-ctrl-geolocate')).toBeVisible();
+    for (const selector of [
+      '.maplibregl-ctrl-zoom-in',
+      '.maplibregl-ctrl-zoom-out',
+      '.maplibregl-ctrl-fullscreen',
+      '.maplibregl-ctrl-scale',
+    ]) {
+      await expect(page.locator(selector), selector).toHaveCount(0);
+    }
+    const compass = page.locator('.maplibregl-ctrl-compass');
+    await expect(compass).toBeHidden();
+
+    await page.evaluate(() =>
+      (window as unknown as { map: { setBearing(b: number): void } }).map.setBearing(30),
+    );
+    await expect(compass).toBeVisible();
+    await compass.click();
+    await expect(compass).toBeHidden();
+  });
+
   test('theme toggle switches between light and dark', async ({ page, isMobile }) => {
     await openApp(page);
     await openControls(page, isMobile);

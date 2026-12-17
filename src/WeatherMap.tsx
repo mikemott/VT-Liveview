@@ -58,11 +58,7 @@ import { useSearchItems } from './hooks/useSearchItems';
 import type { SearchItem } from './utils/search';
 import DetailPanel from './components/DetailPanel';
 import { getMapStyle, isDarkMode } from './utils/mapStyles';
-import {
-  createGeolocateControl,
-  createScaleControl,
-  explainBlockedGeolocation,
-} from './utils/mapControls';
+import { createGeolocateControl, explainBlockedGeolocation } from './utils/mapControls';
 import {
   buildUrlHash,
   parseUrlState,
@@ -611,7 +607,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       'bottom-right',
     );
     explainBlockedGeolocation(map.current.getContainer());
-    map.current.addControl(createScaleControl(), 'bottom-left');
 
     // Expose map for debugging
     (window as { map?: MapLibreMap }).map = map.current;
@@ -1607,28 +1602,25 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     [handleAlertClick, isMobile],
   );
 
-  // Zoom buttons and full screen on desktop only: phones pinch, and full screen
-  // doesn't work in phone browsers. The compass shows on phones only once the map
-  // is turned or tilted. "My location" stays at the top of the stack.
+  // Map buttons: only "my location", plus a compass that shows once the map is
+  // turned or tilted (tap it to face north again). No zoom buttons, full screen
+  // or scale bar: scroll, pinch, double-click and +/- keys zoom.
   useEffect(() => {
     const m = map.current;
     if (!m || !mapLoaded) return;
-    const nav = new maplibregl.NavigationControl({ showZoom: !isMobile, visualizePitch: true });
-    const fullscreen = isMobile ? null : new maplibregl.FullscreenControl();
+    const nav = new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true });
     m.addControl(nav, 'bottom-right');
-    if (fullscreen) m.addControl(fullscreen, 'bottom-right');
     const corner = m.getContainer().querySelector('.maplibregl-ctrl-bottom-right');
     const locate = corner?.querySelector('.maplibregl-ctrl-geolocate')?.closest('.maplibregl-ctrl');
     if (corner && locate) corner.prepend(locate);
     return () => {
       try {
         m.removeControl(nav);
-        if (fullscreen) m.removeControl(fullscreen);
       } catch {
         // the map was already removed
       }
     };
-  }, [isMobile, mapLoaded]);
+  }, [mapLoaded]);
 
   const [mapTurned, setMapTurned] = useState(false);
   useEffect(() => {
@@ -1940,7 +1932,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   return (
     <div
-      className={`weather-map-container ${isMobile ? 'phone' : ''} ${isMobile && !mapTurned ? 'map-unturned' : ''} ${isDark ? 'dark' : ''}`}
+      className={`weather-map-container ${isMobile ? 'phone' : ''} ${!mapTurned ? 'map-unturned' : ''} ${isDark ? 'dark' : ''}`}
       style={isMobile ? ({ '--sheet-peek': `${sheetPeek}px` } as CSSProperties) : undefined}
     >
       <div ref={mapContainer} className="map-container" />
