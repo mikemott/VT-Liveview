@@ -11,6 +11,7 @@ import type {
   Incident,
 } from '@/types';
 import { LAYER_STYLES } from '../config/layers';
+import { isFullClosure, type ClosureCandidate } from './seasonalRoads';
 
 /** Color configuration for each incident type, from the layer registry (VTL-64) */
 const incidentColor = (type: IncidentType, name: string): IncidentColor => ({
@@ -66,35 +67,34 @@ export function getIncidentSeverity(incident: Pick<Incident, 'type'>): IncidentS
   return 'MINOR';
 }
 
+/** From this zoom (a region) hazards and partial closures join in */
+export const REPORTS_REGIONAL_ZOOM = 8;
+/** From this zoom (a few towns) every report shows, routine work included */
+export const REPORTS_ALL_ZOOM = 10;
+
+type ReportFields = Pick<Incident, 'type'> &
+  Partial<Pick<ClosureCandidate, 'title' | 'description' | 'affectedLanes'>>;
+
 /**
- * Determine if incident should be visible at current zoom level
- * Uses severity-based filtering to reduce clutter at lower zoom levels
- *
- * @param incident - Incident object with type property
- * @param zoom - Current map zoom level
- * @returns True if incident should be visible at the given zoom
+ * Road reports by zoom. There are no type filters: the map shows more as you
+ * zoom in.
+ * - Statewide: collisions, flooding and full road closures
+ * - Regional (zoom 8+): plus hazards and partial closures (a lane, a ramp, bridge work)
+ * - Zoomed in (zoom 10+): everything, routine construction included
  */
-export function shouldShowIncident(incident: Pick<Incident, 'type'>, zoom: number): boolean {
-  // Special handling for closures - only show when zoomed in to keep initial view clean
-  if (incident.type === 'CLOSURE') {
-    return zoom >= 9;
+export function shouldShowIncident(incident: ReportFields, zoom: number): boolean {
+  if (zoom >= REPORTS_ALL_ZOOM) return true;
+  const { type } = incident;
+  if (type === 'ACCIDENT' || type === 'FLOODING') return true;
+  if (type === 'CLOSURE') {
+    const full = isFullClosure({
+      type,
+      title: incident.title ?? '',
+      description: incident.description ?? '',
+      affectedLanes: incident.affectedLanes ?? null,
+    });
+    return full || zoom >= REPORTS_REGIONAL_ZOOM;
   }
-
-  // Accidents show at every zoom, like weather stations
-  if (incident.type === 'ACCIDENT') {
-    return true;
-  }
-
-  const severity = getIncidentSeverity(incident);
-
-  if (zoom < 8) {
-    // Only show critical incidents when zoomed out (closures already filtered above)
-    return severity === 'CRITICAL';
-  } else if (zoom < 10) {
-    // Show critical and major incidents at medium zoom
-    return severity === 'CRITICAL' || severity === 'MAJOR';
-  } else {
-    // Show all incidents when zoomed in
-    return true;
-  }
+  if (type === 'HAZARD') return zoom >= REPORTS_REGIONAL_ZOOM;
+  return false;
 }

@@ -107,8 +107,8 @@ export default function CorridorDetail({ report, onOpen, isDark }: CorridorDetai
       />
 
       {report.signs.length > 0 && (
-        <section className="detail-section" aria-label="Message signs">
-          <div className="section-label">Message signs</div>
+        <section className="detail-section" aria-label="Highway messages">
+          <div className="section-label">Highway messages</div>
           <ul className="corridor-signs">
             {groupSigns(report.signs).map(({ text, signs }) => (
               <li key={text}>

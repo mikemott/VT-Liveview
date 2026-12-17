@@ -98,18 +98,6 @@
   padding: 0 var(--space-2);
 }
 
-/* Report types: smaller chips tucked under the Road reports chip */
-.filter-subchips {
-  margin-left: var(--space-5);
-  padding-left: var(--space-3);
-  border-left: 2px solid var(--color-vermont-green-subtle);
-}
-
-.filter-subchips .filter-chip {
-  height: calc(var(--chip-height) - 4px);
-  font-weight: var(--font-weight-medium);
-}
-
 /* "Out of season (n)": a quiet disclosure in the group-label style */
 .filter-offseason-toggle {
   display: inline-flex;

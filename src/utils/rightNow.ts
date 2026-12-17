@@ -108,7 +108,7 @@ export function rightNowItems(
       id: s.id,
       layer: 'highwaySigns',
       title: signRoad(s) || s.name,
-      detail: `Sign: ${signMessage(s)}`,
+      detail: `Highway message: ${signMessage(s)}`,
       severity: signSeverity(s),
     });
   }

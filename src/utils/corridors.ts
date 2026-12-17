@@ -191,7 +191,7 @@ export function corridorStatus(r: Omit<CorridorReport, 'status'>): CorridorStatu
   }
   const signTexts = r.signs.map(signMessage);
   for (const text of signTexts) {
-    if (CHAINS.test(text)) bad.push(`Sign: ${text}`);
+    if (CHAINS.test(text)) bad.push(`Highway message: ${text}`);
   }
   // Severe alerts lead; others follow what's measured or posted on this road
   const areaAlerts: string[] = [];
@@ -201,7 +201,7 @@ export function corridorStatus(r: Omit<CorridorReport, 'status'>): CorridorStatu
   }
   for (const text of signTexts) {
     if (!CHAINS.test(text) && (CLOSED_SIGN.test(text) || WINTER_SIGN.test(text))) {
-      caution.push(`Sign: ${text}`);
+      caution.push(`Highway message: ${text}`);
     }
   }
   const freezing = r.stations.filter((s) => getRoadRisk(s) === 'freezing').length;

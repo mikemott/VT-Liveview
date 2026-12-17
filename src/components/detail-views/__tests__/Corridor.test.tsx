@@ -59,7 +59,7 @@ describe('CorridorList', () => {
     const row = within(passes).getByRole('button', { name: /VT-9 Brattleboro – Bennington/ });
     expect(row).toHaveClass('tone-bad');
     expect(row).toHaveTextContent(
-      'Problem reported: Sign: -TRUCKS- VT RT 9 WEST / CHAIN UP REQUIRED',
+      'Problem reported: Highway message: -TRUCKS- VT RT 9 WEST / CHAIN UP REQUIRED',
     );
     fireEvent.click(row);
     expect(onOpen).toHaveBeenCalledWith({ type: 'corridor', id: 'vt9-brattleboro-bennington' });
@@ -74,7 +74,7 @@ describe('CorridorDetail', () => {
     );
     expect(screen.getByText('VT-9')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Sign: -TRUCKS- VT RT 9 WEST / CHAIN UP REQUIRED',
+      'Highway message: -TRUCKS- VT RT 9 WEST / CHAIN UP REQUIRED',
     );
     expect(screen.getByText('Pavement at or below freezing at 1 of 1 station')).toBeInTheDocument();
     const rows = screen.getAllByRole('definition').map((d) => d.textContent);
@@ -101,7 +101,7 @@ describe('CorridorDetail', () => {
         isDark={false}
       />,
     );
-    const signs = screen.getByRole('region', { name: 'Message signs' });
+    const signs = screen.getByRole('region', { name: 'Highway messages' });
     expect(within(signs).getAllByRole('listitem')).toHaveLength(1);
     expect(signs).toHaveTextContent(
       '2 signs: I-91 SB MM 12.2 - Brattleboro, VT-9 WB - Brattleboro',

@@ -95,75 +95,44 @@ describe('getIncidentSeverity', () => {
   });
 });
 
-describe('shouldShowIncident', () => {
-  describe('at low zoom levels (< 8)', () => {
-    const lowZoom = 7;
+describe('shouldShowIncident: road reports by zoom', () => {
+  const partial = {
+    type: 'CLOSURE' as const,
+    title: 'Bridge work',
+    description: 'Right lane closed',
+    affectedLanes: 'Right lane closed',
+  };
+  const full = {
+    type: 'CLOSURE' as const,
+    title: 'VT 100 closed',
+    description: 'Road closed',
+    affectedLanes: null,
+  };
 
-    it('should hide CLOSURE (CRITICAL) incidents at low zoom', () => {
-      expect(shouldShowIncident({ type: 'CLOSURE' }, lowZoom)).toBe(false);
-    });
-
-    it('should show ACCIDENT incidents at every zoom, like weather stations', () => {
-      expect(shouldShowIncident({ type: 'ACCIDENT' }, lowZoom)).toBe(true);
-      expect(shouldShowIncident({ type: 'ACCIDENT' }, 6.5)).toBe(true);
-    });
-
-    it('should hide FLOODING (MAJOR) incidents', () => {
-      expect(shouldShowIncident({ type: 'FLOODING' }, lowZoom)).toBe(false);
-    });
-
-    it('should hide CONSTRUCTION (MODERATE) incidents', () => {
-      expect(shouldShowIncident({ type: 'CONSTRUCTION' }, lowZoom)).toBe(false);
-    });
-
-    it('should hide HAZARD (MINOR) incidents', () => {
-      expect(shouldShowIncident({ type: 'HAZARD' }, lowZoom)).toBe(false);
-    });
+  it('statewide: collisions, flooding and full closures', () => {
+    for (const zoom of [6.5, 7.9]) {
+      expect(shouldShowIncident({ type: 'ACCIDENT' }, zoom)).toBe(true);
+      expect(shouldShowIncident({ type: 'FLOODING' }, zoom)).toBe(true);
+      expect(shouldShowIncident(full, zoom)).toBe(true);
+      expect(shouldShowIncident(partial, zoom)).toBe(false);
+      expect(shouldShowIncident({ type: 'HAZARD' }, zoom)).toBe(false);
+      expect(shouldShowIncident({ type: 'CONSTRUCTION' }, zoom)).toBe(false);
+    }
   });
 
-  describe('at medium zoom levels (8-10)', () => {
-    const mediumZoom = 9;
-
-    it('should show CLOSURE (CRITICAL) incidents', () => {
-      expect(shouldShowIncident({ type: 'CLOSURE' }, mediumZoom)).toBe(true);
-    });
-
-    it('should show ACCIDENT (MAJOR) incidents', () => {
-      expect(shouldShowIncident({ type: 'ACCIDENT' }, mediumZoom)).toBe(true);
-    });
-
-    it('should show FLOODING (MAJOR) incidents', () => {
-      expect(shouldShowIncident({ type: 'FLOODING' }, mediumZoom)).toBe(true);
-    });
-
-    it('should hide CONSTRUCTION (MODERATE) incidents', () => {
-      expect(shouldShowIncident({ type: 'CONSTRUCTION' }, mediumZoom)).toBe(false);
-    });
-
-    it('should hide HAZARD (MINOR) incidents', () => {
-      expect(shouldShowIncident({ type: 'HAZARD' }, mediumZoom)).toBe(false);
-    });
+  it('regional (8 to 10): hazards and partial closures join in, not routine work', () => {
+    for (const zoom of [8, 9.9]) {
+      expect(shouldShowIncident(partial, zoom)).toBe(true);
+      expect(shouldShowIncident({ type: 'HAZARD' }, zoom)).toBe(true);
+      expect(shouldShowIncident({ type: 'CONSTRUCTION' }, zoom)).toBe(false);
+    }
   });
 
-  describe('at high zoom levels (>= 10)', () => {
-    const highZoom = 12;
-
-    it('should show all incident types', () => {
-      const types: IncidentType[] = ['CLOSURE', 'ACCIDENT', 'FLOODING', 'CONSTRUCTION', 'HAZARD'];
-
-      types.forEach((type) => {
-        expect(shouldShowIncident({ type }, highZoom)).toBe(true);
-      });
-    });
-  });
-
-  describe('edge cases at zoom boundaries', () => {
-    it('should show MAJOR at exactly zoom 8 (boundary)', () => {
-      expect(shouldShowIncident({ type: 'ACCIDENT' }, 8)).toBe(true);
-    });
-
-    it('should show all at exactly zoom 10', () => {
-      expect(shouldShowIncident({ type: 'CONSTRUCTION' }, 10)).toBe(true);
-    });
+  it('zoomed in (10+): everything', () => {
+    const types: IncidentType[] = ['CLOSURE', 'ACCIDENT', 'FLOODING', 'CONSTRUCTION', 'HAZARD'];
+    for (const type of types) {
+      expect(shouldShowIncident({ type }, 10)).toBe(true);
+      expect(shouldShowIncident({ type }, 13)).toBe(true);
+    }
   });
 });

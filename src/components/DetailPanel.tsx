@@ -114,7 +114,7 @@ export default function DetailPanel({
       case 'roadWeather':
         return 'Road Weather';
       case 'highwaySign':
-        return 'Highway Sign';
+        return 'Highway Message';
       case 'corridorList':
       case 'corridor':
         return 'Check a Road';

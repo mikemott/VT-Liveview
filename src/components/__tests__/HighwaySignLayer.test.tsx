@@ -71,7 +71,7 @@ describe('HighwaySignLayer', () => {
     await waitFor(() => expect(liveMarkers()).toHaveLength(2));
     const marker = liveMarkers()[0]!.getElement();
     expect(marker.getAttribute('aria-label')).toBe(
-      'Highway sign: I-91 NB MM 0 - Guilford, -TRUCKS- VT RT 9 WEST / CHAIN UP REQUIRED',
+      'Highway message: I-91 NB MM 0 - Guilford, -TRUCKS- VT RT 9 WEST / CHAIN UP REQUIRED',
     );
     expect(marker.getAttribute('title')).toBe('-TRUCKS- VT RT 9 WEST / CHAIN UP REQUIRED');
     marker.click();

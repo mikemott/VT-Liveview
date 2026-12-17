@@ -40,7 +40,9 @@ const FULL_CLOSURE_TEXT =
 const PARTIAL_LANES =
   /^\s*(left|right|center|centre|middle|inside|outside|shoulder|one)\b[^,;]*\bclosed\b/i;
 
-export function isFullClosure(incident: ClosureCandidate): boolean {
+export function isFullClosure(
+  incident: Pick<ClosureCandidate, 'type' | 'title' | 'description' | 'affectedLanes'>,
+): boolean {
   // An explicit "road closed" / "all lanes closed" always counts
   const text = `${incident.title} ${incident.description} ${incident.affectedLanes ?? ''}`;
   if (FULL_CLOSURE_TEXT.test(text)) return true;

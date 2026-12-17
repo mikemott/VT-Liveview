@@ -177,7 +177,7 @@ describe('buildCorridorReport', () => {
     });
     expect(r.signs.map((s) => s.name)).toHaveLength(2);
     expect(r.status.tone).toBe('bad');
-    expect(r.status.headline).toBe('Sign: -TRUCKS- VT RT 9 WEST / CHAIN UP REQUIRED');
+    expect(r.status.headline).toBe('Highway message: -TRUCKS- VT RT 9 WEST / CHAIN UP REQUIRED');
     expect(r.status.reasons).toEqual(['Pavement at or below freezing at 1 of 1 station']);
   });
 
@@ -275,7 +275,7 @@ describe('buildCorridorReport', () => {
     });
     expect(r.status).toEqual({
       tone: 'warn',
-      headline: 'Sign: ROADS MAY BE SLIPPERY / WATCH YOUR SPEED',
+      headline: 'Highway message: ROADS MAY BE SLIPPERY / WATCH YOUR SPEED',
       reasons: [
         'Pavement at or below freezing at 1 of 1 station',
         '1 construction or lane-closure report',
@@ -324,7 +324,7 @@ describe('buildCorridorReport', () => {
     });
     expect(r.status).toEqual({
       tone: 'warn',
-      headline: 'Sign: SLUSH AND SNOW / TAKE IT SLOW',
+      headline: 'Highway message: SLUSH AND SNOW / TAKE IT SLOW',
       reasons: ['Pavement at or below freezing at 1 of 1 station', 'Special Weather Statement'],
     });
   });
