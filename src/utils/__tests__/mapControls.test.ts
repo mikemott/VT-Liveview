@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BLOCKED_LOCATION_TITLE,
   createGeolocateControl,
-  createScaleControl,
   explainBlockedGeolocation,
 } from '../mapControls';
 
@@ -25,12 +24,6 @@ describe('createGeolocateControl', () => {
     expect(onNotice).toHaveBeenLastCalledWith(
       "Couldn't get your location right now. Please try again.",
     );
-  });
-});
-
-describe('createScaleControl', () => {
-  it('uses imperial units', () => {
-    expect(createScaleControl().options.unit).toBe('imperial');
   });
 });
 

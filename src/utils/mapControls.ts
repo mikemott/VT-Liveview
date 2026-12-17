@@ -66,8 +66,3 @@ export function explainBlockedGeolocation(container: HTMLElement): void {
       // Permissions API unsupported for geolocation (older Safari): nothing to do
     });
 }
-
-/** Scale bar in miles/feet. */
-export function createScaleControl(): maplibregl.ScaleControl {
-  return new maplibregl.ScaleControl({ maxWidth: 100, unit: 'imperial' });
-}
