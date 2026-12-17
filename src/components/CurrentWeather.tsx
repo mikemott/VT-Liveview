@@ -10,6 +10,7 @@ import {
 } from '../services/graphqlClient';
 import { Wind, Droplets, ChevronDown, ChevronLeft } from 'lucide-react';
 import WeatherIcon from './WeatherIcon';
+import WinterOutlook from './WinterOutlook';
 import { getWeatherIconName, getWeatherIconFromNOAAUrl } from '../utils/weatherIconMapping';
 import { isCurrentlyDaytime } from '../utils/time';
 import { useAirQuality } from '../hooks/useAirQuality';
@@ -203,6 +204,9 @@ export default function CurrentWeather({
           <span className="weather-aqi-label">{aqiShortName(aqNow.category)}</span>
         </div>
       )}
+
+      {/* Snow, ice, wind chill and gusts in the next 24 hours, when there are any */}
+      {!showMinimalView && <WinterOutlook lat={qLat} lng={qLon} className="in-weather-card" />}
 
       {/* Today's forecast high (or tonight's low) against the normal (VTL-81) */}
       {!showMinimalView && vsNormal && (

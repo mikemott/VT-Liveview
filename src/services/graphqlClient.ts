@@ -50,6 +50,22 @@ export interface HourlyPeriodData {
   precipChance: number | null;
 }
 
+/** Next 24 hours of snow, ice, wind chill and gusts (NWS gridpoint forecast) */
+export interface WinterOutlookData {
+  hours: number;
+  /** Inches */
+  snowIn: number;
+  /** Inches */
+  iceIn: number;
+  snowStart: string | null;
+  snowEnd: string | null;
+  heaviestStart: string | null;
+  heaviestEnd: string | null;
+  minWindChillF: number | null;
+  maxGustMph: number | null;
+  updatedAt: string | null;
+}
+
 /** Alert geometry for map display */
 export interface AlertGeometry {
   type: 'Polygon' | 'MultiPolygon';
@@ -120,6 +136,10 @@ interface ForecastResponse {
 
 interface HourlyForecastResponse {
   hourlyForecast: HourlyPeriodData[];
+}
+
+interface WinterOutlookResponse {
+  winterOutlook: WinterOutlookData;
 }
 
 interface AlertsResponse {
@@ -302,6 +322,31 @@ export async function fetchForecast(lat: number, lon: number): Promise<ForecastP
  * @param lon - Longitude
  * @returns Array of one-hour periods
  */
+export const WINTER_OUTLOOK_QUERY = `
+  query WinterOutlook($lat: Float!, $lon: Float!) {
+    winterOutlook(lat: $lat, lon: $lon) {
+      hours
+      snowIn
+      iceIn
+      snowStart
+      snowEnd
+      heaviestStart
+      heaviestEnd
+      minWindChillF
+      maxGustMph
+      updatedAt
+    }
+  }
+`;
+
+export async function fetchWinterOutlook(lat: number, lon: number): Promise<WinterOutlookData> {
+  const data = await graphqlClient.request<WinterOutlookResponse>(WINTER_OUTLOOK_QUERY, {
+    lat,
+    lon,
+  } satisfies WeatherCoordinates);
+  return data.winterOutlook;
+}
+
 export async function fetchHourlyForecast(lat: number, lon: number): Promise<HourlyPeriodData[]> {
   const data = await graphqlClient.request<HourlyForecastResponse>(HOURLY_FORECAST_QUERY, {
     lat,

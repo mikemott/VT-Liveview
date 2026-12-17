@@ -3,6 +3,8 @@ type Query {
   forecast(lat: Float!, lon: Float!): [ForecastPeriod!]!
   "About a week of one-hour periods (name and detailedForecast are empty)"
   hourlyForecast(lat: Float!, lon: Float!): [ForecastPeriod!]!
+  "Expected snow, ice, wind chill and gusts over the next 24 hours (NWS gridpoint forecast)"
+  winterOutlook(lat: Float!, lon: Float!): WinterOutlook!
   alerts(state: String!): [Alert!]!
   mergedAlerts(state: String!): [MergedAlert!]!
   radarInfo: RadarInfo!
@@ -47,6 +49,23 @@ type WeatherConditions {
   timestamp: String!
   stationName: String
   icon: String
+}
+
+type WinterOutlook {
+  hours: Int!
+  "Expected snowfall, inches"
+  snowIn: Float!
+  "Expected ice accretion, inches"
+  iceIn: Float!
+  snowStart: String
+  snowEnd: String
+  "The forecast block with the most snow per hour"
+  heaviestStart: String
+  heaviestEnd: String
+  minWindChillF: Int
+  maxGustMph: Int
+  "When NWS last updated the forecast grid"
+  updatedAt: String
 }
 
 type ForecastPeriod {

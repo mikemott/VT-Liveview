@@ -7,11 +7,13 @@ import {
   getCurrentWeather,
   getForecast,
   getHourlyForecast,
+  getWinterOutlook,
   getAlerts,
   getMergedAlerts,
   getObservationStations,
 } from '../services/noaa.js';
 import { getRadarInfo } from '../services/radar.js';
+import type { WinterOutlook } from '../services/winterOutlook.js';
 import { getHistoricalWeather } from '../services/noaaCDO.js';
 import { historicalResolvers } from './historical.js';
 import { fetchSkiConditions } from '../services/skiConditions.js';
@@ -77,6 +79,10 @@ export const resolvers = {
       { lat, lon }: ForecastArgs,
     ): Promise<ForecastPeriod[]> => {
       return await getHourlyForecast(lat, lon);
+    },
+
+    winterOutlook: async (_parent: unknown, { lat, lon }: ForecastArgs): Promise<WinterOutlook> => {
+      return await getWinterOutlook(lat, lon);
     },
 
     alerts: async (_parent: unknown, { state }: AlertsArgs): Promise<Alert[]> => {

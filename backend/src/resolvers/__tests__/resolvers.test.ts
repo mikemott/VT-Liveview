@@ -24,6 +24,7 @@ const m = vi.hoisted(() => ({
   getCurrentWeather: vi.fn(),
   getForecast: vi.fn(),
   getHourlyForecast: vi.fn(),
+  getWinterOutlook: vi.fn(),
   getAlerts: vi.fn(),
   getMergedAlerts: vi.fn(),
   getObservationStations: vi.fn(),
@@ -45,6 +46,7 @@ vi.mock('../../services/noaa.js', () => ({
   getCurrentWeather: m.getCurrentWeather,
   getForecast: m.getForecast,
   getHourlyForecast: m.getHourlyForecast,
+  getWinterOutlook: m.getWinterOutlook,
   getAlerts: m.getAlerts,
   getMergedAlerts: m.getMergedAlerts,
   getObservationStations: m.getObservationStations,
@@ -347,6 +349,30 @@ describe('happy paths', () => {
     expect(m.getHourlyForecast).toHaveBeenCalledWith(44, -72.5);
   });
 
+  it('winterOutlook', async () => {
+    const outlook = {
+      hours: 24,
+      snowIn: 1.4,
+      iceIn: 0,
+      snowStart: '2026-12-16T19:00:00.000Z',
+      snowEnd: '2026-12-17T06:00:00.000Z',
+      heaviestStart: '2026-12-16T19:00:00.000Z',
+      heaviestEnd: '2026-12-17T00:00:00.000Z',
+      minWindChillF: 15,
+      maxGustMph: 36,
+      updatedAt: '2026-12-16T18:35:58.000Z',
+    };
+    m.getWinterOutlook.mockResolvedValue(outlook);
+    const { body } = await gql(
+      `query($lat: Float!, $lon: Float!) { winterOutlook(lat: $lat, lon: $lon) {
+          hours snowIn iceIn snowStart snowEnd heaviestStart heaviestEnd
+          minWindChillF maxGustMph updatedAt } }`,
+      { lat: 44, lon: -72.5 },
+    );
+    expect(body).toEqual({ data: { winterOutlook: outlook } });
+    expect(m.getWinterOutlook).toHaveBeenCalledWith(44, -72.5);
+  });
+
   it('alerts', async () => {
     m.getAlerts.mockResolvedValue([alert]);
     const { body } = await gql(
@@ -590,6 +616,12 @@ const errorCases: ErrorCase[] = [
     field: 'hourlyForecast',
     query: '{ hourlyForecast(lat: 1, lon: 2) { startTime } }',
     fn: m.getHourlyForecast,
+    nullable: false,
+  },
+  {
+    field: 'winterOutlook',
+    query: '{ winterOutlook(lat: 1, lon: 2) { snowIn } }',
+    fn: m.getWinterOutlook,
     nullable: false,
   },
   { field: 'alerts', query: '{ alerts(state: "VT") { id } }', fn: m.getAlerts, nullable: false },

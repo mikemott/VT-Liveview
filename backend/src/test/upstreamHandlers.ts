@@ -78,6 +78,21 @@ export const upstreamHandlers = [
   ),
   // NOAA
   http.get(`${NOAA}/points/:coords`, () => HttpResponse.json(loadJson('noaa/points.json'))),
+  // Gridpoint layers without values: the winter outlook is quiet whatever the
+  // date. The server summarizes against the real clock while E2E pins the
+  // browser's, so the recorded storm (noaa/gridpoint.json, used by unit tests)
+  // would show or vanish depending on when CI runs.
+  http.get(`${NOAA}/gridpoints/:office/:xy`, () =>
+    HttpResponse.json({
+      properties: {
+        updateTime: '2026-10-16T11:00:00+00:00',
+        snowfallAmount: { uom: 'wmoUnit:mm', values: [] },
+        iceAccumulation: { uom: 'wmoUnit:mm', values: [] },
+        windChill: { uom: 'wmoUnit:degC', values: [] },
+        windGust: { uom: 'wmoUnit:km_h-1', values: [] },
+      },
+    }),
+  ),
   http.get(`${NOAA}/gridpoints/:office/:xy/stations`, () =>
     HttpResponse.json(loadJson('noaa/stations.json')),
   ),
