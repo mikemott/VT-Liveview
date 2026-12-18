@@ -29,7 +29,8 @@ describe('validateEnv', () => {
       HOST: '0.0.0.0',
       NODE_ENV: 'development',
       DATABASE_MODE: 'postgres',
-      ENABLE_COLLECTOR: true,
+      // Off unless asked for (ADR 0006)
+      ENABLE_COLLECTOR: false,
     });
   });
 

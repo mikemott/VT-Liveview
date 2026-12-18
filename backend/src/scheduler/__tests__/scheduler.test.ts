@@ -33,8 +33,11 @@ vi.mock('../../collectors/gauges.js', () => ({ collectRiverGauges: mocks.gauges 
 type SchedulerModule = typeof import('../index.js');
 
 /** Fresh module so collector status and the env cache don't leak between tests. */
+/** The scheduler with collecting turned on, unless `env` says otherwise */
 async function loadScheduler(env: Record<string, string> = {}): Promise<SchedulerModule> {
-  for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+  for (const [key, value] of Object.entries({ ENABLE_COLLECTOR: 'true', ...env })) {
+    vi.stubEnv(key, value);
+  }
   vi.resetModules();
   return import('../index.js');
 }
@@ -64,6 +67,15 @@ afterEach(() => {
 });
 
 describe('startScheduler', () => {
+  it('is off unless ENABLE_COLLECTOR is set (ADR 0006)', async () => {
+    vi.stubEnv('ENABLE_COLLECTOR', undefined);
+    vi.resetModules();
+    const scheduler = await import('../index.js');
+
+    expect(scheduler.startScheduler()).toBe(false);
+    expect(mocks.tasks).toHaveLength(0);
+  });
+
   it('does nothing when ENABLE_COLLECTOR is not "true"', async () => {
     const scheduler = await loadScheduler({ ENABLE_COLLECTOR: 'false' });
 
