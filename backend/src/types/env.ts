@@ -52,9 +52,11 @@ const envSchema = z.object({
   // Database configuration
   DATABASE_URL: z.string().url().optional(), // PostgreSQL connection string (Neon/Supabase)
   DATABASE_MODE: z.enum(['postgres', 'timescale']).default('postgres'),
+  // History collectors: off unless asked for. Nothing on the site reads the
+  // history, and running them kept the database busy around the clock (ADR 0006)
   ENABLE_COLLECTOR: z
     .string()
-    .default('true')
+    .default('false')
     .transform((val) => val === 'true'),
 
   // Sentry configuration (optional)

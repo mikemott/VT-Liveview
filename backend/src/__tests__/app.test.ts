@@ -88,7 +88,8 @@ describe('GET /health', () => {
   it('reports a healthy database', async () => {
     mocks.isDatabaseEnabled.mockReturnValue(true);
     mocks.checkDatabaseHealth.mockResolvedValue({ connected: true, latencyMs: 3 });
-    const app = await loadApp();
+    // Collectors are off unless asked for (ADR 0006)
+    const app = await loadApp({ ENABLE_COLLECTOR: 'true' });
 
     const res = await app.inject({ method: 'GET', url: '/health' });
 

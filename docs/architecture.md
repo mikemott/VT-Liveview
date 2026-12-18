@@ -53,7 +53,7 @@ Env (`src/types/env.ts`, zod): `VITE_PROTOMAPS_API_KEY` (required),
 | GraphQL | `schema.graphql`, `resolvers/{index,beach,historical}.ts` | currentWeather, forecast, alerts, mergedAlerts, radarInfo, observationStations, historicalData, weather/alert/incident/gaugeHistory, dailyWeatherStats, skiResorts, creemee*, beaches, recreationSites, backcountrySites, campingAreas |
 | Services | `services/*.ts` | One module per upstream, each with its own cache: noaa, noaaCDO, radar, zones, c2c (shared NE Compass XML helper), trafficCameras, roadWeather, airQuality, rivers (NWPS), climate (ACIS normals/records), evChargers (AFDC), fireDanger (ANR feature service), skiConditions (cheerio), beachWaterQuality, campingAreas, recreationSites, backcountrySites, parkBoundaries, creemee |
 | Static data | `data/` | `creemeeStands.json`, `vtBeaches.json`, `resortData.ts`. `scripts/buildCreemeeData.ts` regenerates the creemee data. |
-| Collectors | `collectors/`, `scheduler/index.ts` | node-cron: weather */5, alerts */2, traffic */3, gauges */10 min, wrapped in `withRetry`. Only runs with `DATABASE_URL` set and `ENABLE_COLLECTOR` on. |
+| Collectors | `collectors/`, `scheduler/index.ts` | node-cron: weather */5, alerts */2, traffic */3, gauges */10 min, wrapped in `withRetry`. Only runs with `DATABASE_URL` set and `ENABLE_COLLECTOR=true`. **Off in production since Dec 2026** (ADR 0006): nothing on the site reads the history. |
 | DB | `db/{index,schema,migrate}.ts`, `db/migrations/` | Drizzle + postgres-js. Tables: weatherObservations, weatherAlerts, trafficIncidents, riverGauges. Optional: with no DB, the history features are off. |
 | Env | `types/env.ts` | Zod-validated at startup. The source of truth for backend env vars. |
 
