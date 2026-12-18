@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo, ReactNode, memo } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronRight, TrafficCone, ZoomIn } from 'lucide-react';
+import { ChevronDown, ChevronRight, Layers, TrafficCone, ZoomIn } from 'lucide-react';
 import maplibregl from 'maplibre-gl';
 import { fetchAllIncidentsWithStatus, type TravelIncident } from '../services/travelApi';
 import { getIncidentColor, REPORTS_ALL_ZOOM, shouldShowIncident } from '../utils/incidentColors';
@@ -28,6 +28,8 @@ interface TravelLayerProps {
   visible: boolean;
   /** Mobile: also render the layer chips as a one-row strip here (VTL-93). */
   chipStripContainer?: HTMLElement | null;
+  /** Phone: "All layers" at the end of the chip row opens the full set */
+  onOpenAllLayers?: () => void;
   currentZoom: number;
   isDark: boolean;
   showWeatherStations: boolean;
@@ -199,21 +201,46 @@ function FilterChip({ layer, chipType, active, onClick, count = 0 }: FilterChipP
  * so a chip doesn't jump away from the finger that just toggled it.
  */
 /**
- * Phone: the layers that are on, most important first, as one row in the
- * bottom sheet's header. Turning one off here removes it from the row; the
- * full list is in the raised sheet.
+ * Phone: one scrolling row in the bottom sheet's header. The layers that are
+ * on come first, then the important ones that are off; each chip toggles its
+ * layer, and "All layers" at the end opens the full set. The order is fixed
+ * when the row first appears, so a chip never jumps away from a finger: one
+ * turned on or off stays where it was.
  */
-function ChipStrip({ chips, isDark }: { chips: FilterChipProps[]; isDark: boolean }) {
-  if (chips.length === 0) return null;
+function ChipStrip({
+  chips,
+  allChips,
+  isDark,
+  onOpenAll,
+}: {
+  chips: FilterChipProps[];
+  allChips: FilterChipProps[];
+  isDark: boolean;
+  onOpenAll?: () => void;
+}) {
+  const [order, setOrder] = useState<string[]>(() => chips.map((c) => c.chipType));
+  // Remember newcomers, so they keep their place once they're off again
+  // (state adjusted while rendering, React's pattern for derived state)
+  const added = chips.map((c) => c.chipType).filter((type) => !order.includes(type));
+  if (added.length > 0) setOrder([...order, ...added]);
+  const byType = new Map(allChips.map((c) => [c.chipType, c]));
+  const shown = [...order, ...added]
+    .map((type) => byType.get(type))
+    .filter((c): c is FilterChipProps => c !== undefined);
+
   return (
-    <div
-      className={`chip-strip ${isDark ? 'dark' : ''}`}
-      role="toolbar"
-      aria-label="Layers that are on"
-    >
-      {chips.map((chip) => (
+    <div className={`chip-strip ${isDark ? 'dark' : ''}`} role="toolbar" aria-label="Layers">
+      {shown.map((chip) => (
         <FilterChip key={chip.chipType} {...chip} />
       ))}
+      {onOpenAll && (
+        <button type="button" className="filter-chip chip-strip-all" onClick={onOpenAll}>
+          <span className="chip-icon">
+            <Layers size={14} strokeWidth={2.5} aria-hidden="true" />
+          </span>
+          <span className="chip-label">All layers</span>
+        </button>
+      )}
     </div>
   );
 }
@@ -226,6 +253,7 @@ function TravelLayer({
   map,
   visible,
   chipStripContainer = null,
+  onOpenAllLayers,
   currentZoom,
   isDark,
   showWeatherStations,
@@ -511,17 +539,35 @@ function TravelLayer({
   // Within a group, the most important layers come first (config/layerTiers.ts)
   const chipTier = (chip: GroupedChip): number =>
     chip.layer === 'roadReports' ? 1 : layerTier(chip.layer, month);
-  const activeChips = byTier(
-    chips.filter((chip) => chip.active),
-    chipTier,
-  );
+  // Phone bar: what's on, then the important layers that are off (tiers 1-2,
+  // and places in season), most important first
+  const isCommon = (chip: GroupedChip): boolean =>
+    chipTier(chip) <= 2 || (chip.group === 'places' && chipTier(chip) === 3);
+  const barChips = [
+    ...byTier(
+      chips.filter((chip) => chip.active),
+      chipTier,
+    ),
+    ...byTier(
+      seasonChips.filter((chip) => !chip.active && isCommon(chip)),
+      chipTier,
+    ),
+  ];
 
   if (!visible) return null;
 
   return (
     <div className="travel-section">
       {chipStripContainer &&
-        createPortal(<ChipStrip chips={activeChips} isDark={isDark} />, chipStripContainer)}
+        createPortal(
+          <ChipStrip
+            chips={barChips}
+            allChips={chips}
+            isDark={isDark}
+            {...(onOpenAllLayers ? { onOpenAll: onOpenAllLayers } : {})}
+          />,
+          chipStripContainer,
+        )}
       {/* TODO(VTL-45 Phase 4): make the header a <button> (see docs/review/FINDINGS.md, Low/a11y) */}
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
       <div className="section-header" onClick={() => setExpanded(!expanded)}>

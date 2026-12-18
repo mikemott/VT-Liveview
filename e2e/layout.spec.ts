@@ -121,7 +121,7 @@ test.describe('layout', () => {
   test('the raised sheet fits on phones', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phones only');
     await openApp(page);
-    await page.getByRole('button', { name: 'Layers', exact: true }).click();
+    await page.getByRole('button', { name: 'All layers' }).click();
     await expect(page.locator('.bottom-sheet')).toHaveClass(/\bhalf\b/);
     const sheet = await page.locator('.bottom-sheet').boundingBox();
     const viewport = page.viewportSize();

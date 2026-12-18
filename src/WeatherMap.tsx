@@ -75,7 +75,7 @@ import { useIsMobile } from './hooks/useIsMobile';
 import { useSeasonalLayers } from './hooks/useSeasonalLayers';
 import { useVisibleInterval } from './hooks/useVisibleInterval';
 import { SEASONAL_LAYERS } from './config/seasonalLayers';
-import { Layers, X, Mail } from 'lucide-react';
+import { X, Mail } from 'lucide-react';
 import RightNow from './components/RightNow';
 import { rightNowItems, type RightNowItem } from './utils/rightNow';
 import { panelPoint } from './utils/panelPoint';
@@ -1831,6 +1831,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           map={map.current}
           visible={true}
           chipStripContainer={isMobile ? chipStripEl : null}
+          onOpenAllLayers={() => setSheetDetent('half')}
           currentZoom={currentZoom}
           isDark={isDark}
           showWeatherStations={isLayerVisible('weatherStations')}
@@ -2112,18 +2113,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
                 onShowAll={() => setSheetDetent('half')}
               />
               {searchBox}
-              <div className="sheet-chip-row">
-                <button
-                  type="button"
-                  className="sheet-layers-button"
-                  onClick={() => setSheetDetent(sheetDetent === 'peek' ? 'half' : 'peek')}
-                  aria-expanded={sheetDetent !== 'peek'}
-                >
-                  <Layers size={14} strokeWidth={2.5} aria-hidden="true" />
-                  Layers
-                </button>
-                <div ref={setChipStripEl} className="sheet-chip-strip" />
-              </div>
+              <div ref={setChipStripEl} className="sheet-chip-strip" />
             </>
           }
         >

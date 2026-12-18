@@ -19,13 +19,18 @@ test.describe('mobile layout', () => {
     expect(box.y + box.height).toBeCloseTo(viewport.height, 0);
     expect(search.y).toBeGreaterThan(box.y);
 
-    // The row lists only layers that are on
-    const row = page.getByRole('toolbar', { name: 'Layers that are on' });
+    // The row: layers that are on first, then important ones that are off,
+    // then "All layers"
+    const row = page.getByRole('toolbar', { name: 'Layers' });
     await expect(row.locator('button.filter-chip').first()).toBeVisible();
     const pressed = await row
-      .locator('button.filter-chip')
+      .locator('button[data-chip-type]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('aria-pressed')));
-    expect(pressed.every((p) => p === 'true')).toBe(true);
+    // (A layer that turns itself on later, like rivers in a flood, keeps its
+    // place or joins at the end: the row never reshuffles under a finger)
+    expect(pressed[0]).toBe('true');
+    expect(pressed).toContain('false');
+    await expect(row.getByRole('button').last()).toHaveText('All layers');
 
     // No menu button, no zoom buttons
     await expect(page.locator('.mobile-menu-toggle')).toHaveCount(0);
@@ -33,11 +38,11 @@ test.describe('mobile layout', () => {
     await expect(page.locator('.maplibregl-ctrl-compass')).toBeHidden();
   });
 
-  test('"Layers" raises the sheet to the layer list, and moving the map lowers it', async ({
+  test('"All layers" raises the sheet to the layer list, and moving the map lowers it', async ({
     page,
   }) => {
     await openApp(page);
-    await page.getByRole('button', { name: 'Layers', exact: true }).click();
+    await page.getByRole('button', { name: 'All layers' }).click();
     await expect(sheet(page)).toHaveClass(/\bhalf\b/);
     await expect(page.getByRole('group', { name: 'Roads' })).toBeVisible();
 
@@ -96,13 +101,15 @@ test.describe('mobile layout', () => {
 
   test('a chip in the row toggles the same layer as the list', async ({ page }) => {
     await openApp(page);
-    const row = page.getByRole('toolbar', { name: 'Layers that are on' });
+    const row = page.getByRole('toolbar', { name: 'Layers' });
     const rowChip = row.locator('button.filter-chip[data-chip-type="traffic"]');
     await expect(rowChip).toHaveAttribute('aria-pressed', 'true');
+    const place = await rowChip.boundingBox();
     await rowChip.click();
-    // Turned off: it leaves the row, and the list agrees
-    await expect(rowChip).toHaveCount(0);
-    await page.getByRole('button', { name: 'Layers', exact: true }).click();
+    // Turned off: it stays where it was, and the list agrees
+    await expect(rowChip).toHaveAttribute('aria-pressed', 'false');
+    expect((await rowChip.boundingBox())?.x).toBe(place?.x);
+    await page.getByRole('button', { name: 'All layers' }).click();
     const listChip = page.locator(
       '.bottom-sheet-body button.filter-chip[data-chip-type="traffic"]',
     );
