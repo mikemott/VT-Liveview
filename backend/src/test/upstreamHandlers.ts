@@ -12,6 +12,7 @@ import {
   paddedFixture,
 } from '../services/__tests__/arcgisFixtures.js';
 import { VTRANS_511_LOOKUP } from '../services/cameraLocations.js';
+import { PLOW_URL } from '../services/plowTrucks.js';
 
 const NOAA = 'https://api.weather.gov';
 const VT_511 = 'https://nec-por.ne-compass.com/NEC.XmlDataPortal/api/c2c';
@@ -72,6 +73,8 @@ export const skiWebcamHandlers = [
 
 export const upstreamHandlers = [
   ...skiWebcamHandlers,
+  // VTrans Plow Finder: trucks timed for the E2E clock (Oct 16 2026, noon)
+  http.get(PLOW_URL, () => HttpResponse.json(loadJson('vtrans/plow-vehicles.json'))),
   // VTrans 511lookup GIS: traffic camera locations (VTL-94)
   http.get(`${VTRANS_511_LOOKUP}/:layer/query`, ({ request, params }) =>
     HttpResponse.json(vtransLookup(new URL(request.url), String(params.layer))),

@@ -32,6 +32,7 @@ export const LAYER_KEYS = {
   seasonal: 'seasonalRoads',
   roadwx: 'roadWeather',
   signs: 'highwaySigns',
+  plows: 'plowTrucks',
   air: 'airQuality',
   rivers: 'riverGauges',
   ev: 'evChargers',

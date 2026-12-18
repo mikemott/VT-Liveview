@@ -9,6 +9,7 @@ import type { TrafficCamera } from '../services/cameraApi';
 import type { CameraView } from '../utils/cameraSites';
 import type { RoadWeatherStation } from '../services/roadWeatherApi';
 import type { HighwaySign } from '../services/highwaySignApi';
+import type { PlowTruck } from '../services/plowApi';
 import type { CorridorReport } from '../utils/corridors';
 import type { AirQualityMonitor } from '../services/airQualityApi';
 import type { RiverGauge } from '../services/riverApi';
@@ -86,6 +87,7 @@ export type DetailPanelContent =
     }
   | { type: 'roadWeather'; data: RoadWeatherStation }
   | { type: 'highwaySign'; data: HighwaySign }
+  | { type: 'plow'; data: PlowTruck }
   /** "Check a road": the corridors, with their reports once WeatherMap adds them */
   | { type: 'corridorList'; reports?: CorridorReport[] }
   | { type: 'corridor'; id: string; report?: CorridorReport }

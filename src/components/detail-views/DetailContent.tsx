@@ -13,6 +13,7 @@ import CameraDetail from './CameraDetail';
 import SeasonalRoadDetail from './SeasonalRoadDetail';
 import RoadWeatherDetail from './RoadWeatherDetail';
 import HighwaySignDetail from './HighwaySignDetail';
+import PlowDetail from './PlowDetail';
 import CorridorList from './CorridorList';
 import CorridorDetail from './CorridorDetail';
 import AirQualityDetail from './AirQualityDetail';
@@ -59,6 +60,8 @@ export default function DetailContent({ content, onNavigate, isDark }: DetailCon
       return <RoadWeatherDetail station={content.data} onNavigate={onNavigate} isDark={isDark} />;
     case 'highwaySign':
       return <HighwaySignDetail sign={content.data} isDark={isDark} />;
+    case 'plow':
+      return <PlowDetail truck={content.data} isDark={isDark} />;
     case 'corridorList':
       return <CorridorList reports={content.reports ?? []} onOpen={onNavigate} isDark={isDark} />;
     case 'corridor':

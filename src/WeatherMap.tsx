@@ -12,6 +12,8 @@ import { siteViewsFor } from './utils/cameraSites';
 import RoadWeatherLayer from './components/RoadWeatherLayer';
 import CheckRoadButton from './components/CheckRoadButton';
 import HighwaySignLayer from './components/HighwaySignLayer';
+import PlowLayer from './components/PlowLayer';
+import type { PlowTruck } from './services/plowApi';
 import type { HighwaySign } from './services/highwaySignApi';
 import type { RoadWeatherStation } from './services/roadWeatherApi';
 import AirQualityLayer from './components/AirQualityLayer';
@@ -248,6 +250,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       trafficCameras: false, // Off by default (VTL-56)
       roadWeather: false, // Off by default: stations, traffic and collisions only
       highwaySigns: false, // Off by default, like the other road layers
+      plowTrucks: false,
       airQuality: false, // Off by default (VTL-76)
       riverGauges: null, // Auto: on while any gauge is flooding or forecast to (VTL-81)
       evChargers: false, // Off by default (VTL-81)
@@ -1016,6 +1019,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         'trafficCameras',
         'roadWeather',
         'highwaySigns',
+        'plowTrucks',
         'airQuality',
         'riverGauges',
         'evChargers',
@@ -1296,6 +1300,12 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   }, []);
   const handleHighwaySignClick = useCallback((sign: HighwaySign): void => {
     setDetailPanelContent({ type: 'highwaySign', data: sign });
+  }, []);
+
+  // Plow trucks: the latest list keeps an open card moving with its truck
+  const [plowTrucks, setPlowTrucks] = useState<PlowTruck[]>([]);
+  const handlePlowClick = useCallback((truck: PlowTruck): void => {
+    setDetailPanelContent({ type: 'plow', data: truck });
   }, []);
 
   // Air quality monitors (VTL-76): latest list for search, and shared-link restore
@@ -1595,6 +1605,10 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       const corridor = CORRIDORS.find((c) => c.id === panelContent.id);
       return corridor ? { ...panelContent, report: buildCorridorReport(corridor, sources) } : null;
     }
+    if (panelContent?.type === 'plow') {
+      const latest = plowTrucks.find((t) => t.id === panelContent.data.id);
+      return latest ? { ...panelContent, data: latest } : panelContent;
+    }
     if (panelContent?.type !== 'location') return panelContent;
     const { lat, lng } = panelContent.coordinates;
     return {
@@ -1606,7 +1620,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         incidents,
       }),
     };
-  }, [panelContent, visibleAlerts, roadWeather, cameras, incidents, highwaySigns]);
+  }, [panelContent, visibleAlerts, roadWeather, cameras, incidents, highwaySigns, plowTrucks]);
 
   // Opening an alert or nearby item from the "What's here?" panel
   const handlePanelNavigate = useCallback(
@@ -1842,6 +1856,8 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           onToggleRoadWeather={() => toggleLayer('roadWeather')}
           showHighwaySigns={isLayerVisible('highwaySigns')}
           onToggleHighwaySigns={() => toggleLayer('highwaySigns')}
+          showPlows={isLayerVisible('plowTrucks')}
+          onTogglePlows={() => toggleLayer('plowTrucks')}
           showAirQuality={isLayerVisible('airQuality')}
           onToggleAirQuality={() => toggleLayer('airQuality')}
           showRivers={isLayerVisible('riverGauges')}
@@ -1962,6 +1978,18 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           visible={isLayerVisible('highwaySigns')}
           onSelect={handleHighwaySignClick}
           onLoaded={handleHighwaySignsLoaded}
+        />
+      )}
+
+      {/* VTrans plow trucks and their last-hour trails */}
+      {mapLoaded && (
+        <PlowLayer
+          map={map.current}
+          visible={isLayerVisible('plowTrucks')}
+          isDark={isDark}
+          mapStyleVersion={mapStyleVersion}
+          onSelect={handlePlowClick}
+          onLoaded={setPlowTrucks}
         />
       )}
 

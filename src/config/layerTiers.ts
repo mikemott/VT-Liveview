@@ -26,6 +26,7 @@ export const LAYER_TIERS: Partial<Record<LayerStyleKey, LayerTier>> = {
   trafficCameras: 2,
   highwaySigns: 2,
   seasonalRoads: 2,
+  plowTrucks: 2,
   CONSTRUCTION: 2,
   ferries: 2,
   evChargers: 2,

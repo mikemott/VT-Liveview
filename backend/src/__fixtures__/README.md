@@ -19,6 +19,7 @@ relative to this directory.
 | `c2c/cctvStatus.xml` | `https://nec-por.ne-compass.com/NEC.XmlDataPortal/api/c2c?networks=Vermont&dataTypes=cctvStatusData` (an online camera, an offline camera with an `&amp;` in its id, one with 0,0 coordinates) |
 | `c2c/essData.xml` | `...&dataTypes=essData` (four online road weather stations, one with an `Unknown` surface and one without pavement sensors, plus an offline station with April readings and a `VirtualRwis` county record from Dec 16 2026, which has no sensors) |
 | `c2c/dmsData.xml` | `...&dataTypes=dmsData` (recorded Dec 16 2026: three online signs with messages, an online sign showing only layout tags, and an offline sign still listing a message) |
+| `vtrans/plow-vehicles.json` | `https://plowtrucks.vtrans.vermont.gov/assets/vehicleJSON.json` (shape recorded Dec 17 2026; times moved to the E2E clock, Oct 16 2026 noon: a truck moving with a 0,0 fix and a fix from over an hour earlier, a truck last heard from at 10:30, one with no name and no heading, one with only unusable fixes) |
 | `c2c/cctvSnapshot.xml` | `...&dataTypes=cctvSnapshotData` (a real 128×96 JPEG for the online camera, an empty snippet for the offline one) |
 | `noaa/points.json` | `https://api.weather.gov/points/44.4759,-73.2121` |
 | `noaa/stations.json` | `https://api.weather.gov/gridpoints/BTV/89,56/stations` (the `observationStations` URL from the points response) |

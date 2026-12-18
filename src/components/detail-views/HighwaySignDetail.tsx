@@ -21,7 +21,7 @@ export default function HighwaySignDetail({ sign, isDark }: HighwaySignDetailPro
 
   return (
     <div className={`detail-view highway-sign-detail ${isDark ? 'dark' : ''}`}>
-      <LayerBadge layer="highwaySigns" label="Highway message sign" />
+      <LayerBadge layer="highwaySigns" label="Highway message" />
       <DetailHeader name={sign.name} location={signRoad(sign) || null} />
 
       {/* Drawn like the sign: one board per page, in the order it cycles */}

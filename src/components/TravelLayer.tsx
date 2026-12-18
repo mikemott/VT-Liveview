@@ -46,6 +46,9 @@ interface TravelLayerProps {
   /** Highway message signs chip; omitted props hide the chip. */
   showHighwaySigns?: boolean;
   onToggleHighwaySigns?: () => void;
+  /** VTrans plow trucks chip; omitted props hide the chip */
+  showPlows?: boolean;
+  onTogglePlows?: () => void;
   showAirQuality?: boolean;
   onToggleAirQuality?: () => void;
   /** River gauges chip (VTL-81) */
@@ -266,6 +269,8 @@ function TravelLayer({
   onToggleRoadWeather,
   showHighwaySigns = false,
   onToggleHighwaySigns,
+  showPlows = false,
+  onTogglePlows,
   showAirQuality = false,
   onToggleAirQuality,
   showRivers = false,
@@ -512,6 +517,7 @@ function TravelLayer({
   addChip('roads', 'trafficCameras', 'cameras', showCameras, onToggleCameras);
   addChip('roads', 'roadWeather', 'roadwx', showRoadWeather, onToggleRoadWeather);
   addChip('roads', 'highwaySigns', 'signs', showHighwaySigns, onToggleHighwaySigns);
+  addChip('roads', 'plowTrucks', 'plows', showPlows, onTogglePlows);
   addChip(
     'roads',
     'roadReports',
