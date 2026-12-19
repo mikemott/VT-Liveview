@@ -9,7 +9,7 @@ disagree, the code is right: fix this file.
 Browser (React 19 + Vite 7 + MapLibre GL 5, TypeScript)
   │  GraphQL (graphql-request + TanStack Query)   REST /api/*
   ▼
-Backend (Fastify 4 + Apollo Server 4, TypeScript, Node 22)  ── Fly.io "vt-liveview-api" (bos)
+Backend (Fastify 5 + Apollo Server 5, TypeScript, Node 24)  ── Fly.io "vt-liveview-api" (ewr)
   │  in-memory caches · node-cron collectors · optional Postgres (Drizzle)
   ▼
 Upstreams: NOAA api.weather.gov · NOAA CDO/NCEI · IEM + RainViewer radar ·

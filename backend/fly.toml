@@ -3,7 +3,7 @@
 # Set secrets: fly secrets set ALLOWED_ORIGINS=https://vtliveview.pages.dev
 
 app = "vt-liveview-api"
-primary_region = "bos"
+primary_region = "ewr"
 
 [build]
   dockerfile = "Dockerfile"
