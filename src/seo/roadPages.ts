@@ -118,6 +118,10 @@ function otherRoads(current: Corridor | null): string {
   return `<h2>${current ? 'Other roads' : 'Roads'}</h2><ul>${links}</ul>`;
 }
 
+/** VT 511 down: "none reported" would read as all clear */
+const no511 = (data: RoadData): boolean => data.unavailable.some((u) => u.startsWith('VT 511'));
+const NO_511 = 'VT 511 reports are unavailable right now, so crashes and closures may be missing.';
+
 const title = (c: Corridor): string => `${c.route} ${c.name}`;
 
 export function renderCorridorPage(
@@ -143,7 +147,9 @@ export function renderCorridorPage(
     `<h2>Crashes, closures and roadwork</h2>${
       r.incidents.length
         ? incidentList(r.incidents)
-        : `<p>No VT 511 reports on ${esc(corridor.route)} between ${esc(corridor.name)}.</p>`
+        : no511(data)
+          ? `<p>${NO_511}</p>`
+          : `<p>No VT 511 reports on ${esc(corridor.route)} between ${esc(corridor.name)}.</p>`
     }`,
   );
   if (r.signs.length) {
@@ -223,7 +229,9 @@ export function renderRoadsIndex(data: RoadData): string {
     stations.length
       ? `Pavement is at or below freezing at ${freezing} of ${stations.length} VTrans road weather stations.`
       : null,
-    `${notable.length} crash, closure, hazard or flooding report${notable.length === 1 ? '' : 's'} statewide, plus ${roadwork} construction or lane-closure report${roadwork === 1 ? '' : 's'}.`,
+    no511(data)
+      ? NO_511
+      : `${notable.length} crash, closure, hazard or flooding report${notable.length === 1 ? '' : 's'} statewide, plus ${roadwork} construction or lane-closure report${roadwork === 1 ? '' : 's'}.`,
   ]
     .filter(Boolean)
     .join(' ');
@@ -236,7 +244,7 @@ ${unavailableLine(data.unavailable)}
 <h2>Main roads and mountain passes</h2>
 <ul class="items">${rows}</ul>
 <h2>Crashes, closures and hazards</h2>
-${notable.length ? incidentList(notable) : '<p>None reported on VT 511 right now.</p>'}
+${notable.length ? incidentList(notable) : no511(data) ? `<p>${NO_511}</p>` : '<p>None reported on VT 511 right now.</p>'}
 <h2>About these reports</h2>
 <p>Road temperatures and surface readings come from VTrans road weather stations, reports from VT 511, highway messages from VTrans message signs, and alerts and forecasts from the National Weather Service. Each road page lists what's on that route within a few miles of the road.</p>`;
 

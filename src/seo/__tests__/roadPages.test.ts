@@ -117,8 +117,10 @@ describe('renderCorridorPage', () => {
   it('says plainly when a stretch has nothing reported or a feed is down', () => {
     const html = renderCorridorPage(i89, data({}, ['VT 511 reports']), []);
     expect(html).toContain('No problems reported right now');
-    expect(html).toContain('No VT 511 reports on I-89');
+    expect(html).not.toContain('No VT 511 reports on I-89');
+    expect(html).toContain('VT 511 reports are unavailable right now');
     expect(html).toContain('Not available right now: VT 511 reports.');
+    expect(renderCorridorPage(i89, data(), [])).toContain('No VT 511 reports on I-89');
     expect(html).not.toContain('Forecast near');
   });
 });
@@ -170,6 +172,13 @@ describe('road page functions', () => {
     );
   };
 
+  it('does not call a 511 outage a quiet day on /roads', () => {
+    const html = renderRoadsIndex(data({}, ['VT 511 reports']));
+    expect(html).not.toContain('0 crash');
+    expect(html).not.toContain('None reported on VT 511');
+    expect(html).toContain('VT 511 reports are unavailable right now');
+  });
+
   it('renders /roads from the backend, naming feeds that failed', async () => {
     backend();
     const res = await roadsIndex({ env: { API_URL: API } });
@@ -178,6 +187,7 @@ describe('road page functions', () => {
     const html = await res.text();
     expect(html).toContain('Vermont road conditions right now');
     expect(html).toContain('Not available right now: river flooding.');
+    expect(html).toContain('None reported on VT 511 right now.');
   });
 
   it('renders a road page, and a noindex 404 for an unknown road', async () => {
