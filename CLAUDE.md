@@ -19,12 +19,12 @@ including the root-level `*_REPORT.md`/`*_SUMMARY.md` files, which are historica
 | | |
 |---|---|
 | Frontend | React 19, Vite 7, MapLibre GL 5, TanStack Query 5, graphql-request, Protomaps basemap, Lucide icons, zod |
-| Backend | Fastify 4, Apollo Server 4, node-cron collectors, Drizzle ORM + postgres-js (optional DB), cheerio scraper, zod env |
+| Backend | Fastify 5, Apollo Server 5, node-cron collectors, Drizzle ORM + postgres-js (optional DB), cheerio scraper, zod env |
 | Tests | Vitest 4 + MSW (frontend: happy-dom + Testing Library; backend: node + `fastify.inject`), Playwright + axe for E2E |
 | Tooling | ESLint (type-aware typescript-eslint, react-hooks, jsx-a11y), Prettier, husky + lint-staged |
-| Hosting | Frontend → Cloudflare Pages (+ `functions/` Pages Function) · Backend → Fly.io `vt-liveview-api` (region `bos`, `node:22-alpine`) |
+| Hosting | Frontend → Cloudflare Pages (+ `functions/` Pages Function) · Backend → Fly.io `vt-liveview-api` (region `ewr`, `node:24-alpine`) |
 
-Node **22** (`.nvmrc`).
+Node **24** (`.nvmrc`, ADR 0007).
 
 ---
 
