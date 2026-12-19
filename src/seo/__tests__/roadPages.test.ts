@@ -187,7 +187,7 @@ describe('road page functions', () => {
     const html = await res.text();
     expect(html).toContain('Vermont road conditions right now');
     expect(html).toContain('Not available right now: river flooding.');
-    expect(html).toContain('None reported on VT 511 right now.');
+    expect(html).toContain('1 crash, closure, hazard or flooding report statewide');
   });
 
   it('renders a road page, and a noindex 404 for an unknown road', async () => {
