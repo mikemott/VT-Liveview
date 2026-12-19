@@ -20,6 +20,7 @@ import { createCameraLocationService } from './services/cameraLocations.js';
 import { createRoadWeatherService } from './services/roadWeather.js';
 import { createHighwaySignService } from './services/highwaySigns.js';
 import { createPlowTruckService } from './services/plowTrucks.js';
+import { parseIncidentData, parseLaneClosureData } from './services/vt511Events.js';
 import { createAirQualityService } from './services/airQuality.js';
 import { createSkiWebcamService } from './services/skiWebcams.js';
 import { createRiverService, GAUGE_ID } from './services/rivers.js';
@@ -269,7 +270,7 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
   const VT511_TTL_MS = 60_000;
   const VT511_TIMEOUT_MS = 10_000;
   class Vt511UpstreamError extends Error {}
-  const proxyVt511 = (path: string, dataType: string, label: string): void => {
+  const proxyVt511 = (path: string, dataType: string, label: string): (() => Promise<string>) => {
     const feed = cachedLoader(VT511_TTL_MS, async (): Promise<string> => {
       const response = await fetch(`${VT_511_BASE}?networks=Vermont&dataTypes=${dataType}`, {
         ...vt511FetchOptions,
@@ -292,10 +293,34 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
         reply.code(500).send({ error: `Failed to fetch VT 511 ${label} data` });
       }
     });
+    return () => feed.get();
   };
 
-  proxyVt511('/api/vt511/incidents', 'incidentData', 'incident');
-  proxyVt511('/api/vt511/closures', 'laneClosureData', 'lane closure');
+  const incidentXml = proxyVt511('/api/vt511/incidents', 'incidentData', 'incident');
+  const closureXml = proxyVt511('/api/vt511/closures', 'laneClosureData', 'lane closure');
+
+  // The same two feeds parsed here, for the search pages (functions/), which
+  // run where there's no XML parser. One feed down still returns the other,
+  // and says which is missing; both down is a 502.
+  fastify.get('/api/vt511/events', async (_request: FastifyRequest, reply: FastifyReply) => {
+    const [incidents, closures] = await Promise.allSettled([incidentXml(), closureXml()]);
+    if (incidents.status === 'rejected' && closures.status === 'rejected') {
+      reply.code(502);
+      return { error: 'VT 511 is unavailable' };
+    }
+    const unavailable = [
+      incidents.status === 'rejected' && 'VT 511 incidents',
+      closures.status === 'rejected' && 'VT 511 lane closures',
+    ].filter((x): x is string => Boolean(x));
+    reply.header('Cache-Control', 'public, max-age=60');
+    return {
+      events: [
+        ...(incidents.status === 'fulfilled' ? parseIncidentData(incidents.value) : []),
+        ...(closures.status === 'fulfilled' ? parseLaneClosureData(closures.value) : []),
+      ],
+      unavailable,
+    };
+  });
   // Traffic flow data endpoints
   proxyVt511('/api/vt511/traffic-conditions', 'trafficCondData', 'traffic condition');
   proxyVt511('/api/vt511/network', 'networkData', 'network');

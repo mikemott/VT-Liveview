@@ -58,6 +58,9 @@ export default function CorridorList({ reports, onOpen, isDark }: CorridorListPr
           </section>
         );
       })}
+      <p className="detail-note corridor-page-link">
+        <a href="/roads">All roads on one page</a>, handy to bookmark or share.
+      </p>
       <DetailSource sources={[SOURCES.vtrans, SOURCES.newEngland511, SOURCES.nws]} />
     </div>
   );

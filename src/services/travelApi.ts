@@ -5,7 +5,8 @@
  * - NWS river gauges at minor flood stage or above, via the backend (VTL-89)
  */
 
-import { fetchRiverGauges, type FloodCategory, type RiverGauge } from './riverApi';
+import { toFloodIncident } from '../utils/floodIncidents';
+import { fetchRiverGauges } from './riverApi';
 import { fetchVT511Incidents, fetchVT511LaneClosures, type VT511ParsedIncident } from './vt511Api';
 
 // =============================================================================
@@ -38,31 +39,6 @@ export type TravelIncident = VT511ParsedIncident | FloodIncident;
 // =============================================================================
 // Flooding (NWS river gauges)
 // =============================================================================
-
-/** Observed flood categories that count as flooding, with their labels */
-const FLOODING: Partial<Record<FloodCategory, string>> = {
-  minor: 'Minor flooding',
-  moderate: 'Moderate flooding',
-  major: 'Major flooding',
-};
-
-function toFloodIncident(gauge: RiverGauge): FloodIncident | null {
-  const label = FLOODING[gauge.category];
-  if (!label || !gauge.observedAt) return null;
-  const stage = gauge.stageFt === null ? '' : ` · ${gauge.stageFt.toFixed(1)} ft`;
-  return {
-    id: `flood-${gauge.id}`,
-    type: 'FLOODING',
-    title: `${label} at ${gauge.name}`,
-    description: `${label}${stage}`,
-    location: { lat: gauge.lat, lng: gauge.lng },
-    geometry: null,
-    severity: 'MAJOR',
-    startTime: gauge.observedAt,
-    source: 'NWS river gauges',
-    roadName: gauge.name,
-  };
-}
 
 /**
  * Gauges at minor flood stage or above, using the NWS flood categories. The
