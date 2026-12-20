@@ -60,4 +60,44 @@
     <loc>https://vtliveview.com/roads/vt-125-middlebury-gap</loc>
     <changefreq>hourly</changefreq>
   </url>
+  <url>
+    <loc>https://vtliveview.com/roads/seasonal</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/roads/seasonal/smugglers-notch</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/roads/seasonal/lincoln-gap</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/roads/seasonal/hazens-notch</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/roads/seasonal/kelley-stand</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/roads/seasonal/danby-mount-tabor</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/roads/seasonal/stowe-toll-road</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/roads/seasonal/burke-toll-road</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/roads/seasonal/mount-ascutney-parkway</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/plows</loc>
+    <changefreq>hourly</changefreq>
+  </url>
 </urlset>

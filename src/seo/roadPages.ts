@@ -41,11 +41,12 @@ export function forecastPointFor(c: Corridor): { lat: number; lng: number } {
   }).forecastPoint;
 }
 
-const mapLink = (sel: string): string => `/#sel=${encodeURIComponent(sel).replace('%3A', ':')}`;
+export const mapLink = (sel: string): string =>
+  `/#sel=${encodeURIComponent(sel).replace('%3A', ':')}`;
 
 const TONE_WORD: Record<CorridorTone, string> = { bad: 'Problem', warn: 'Caution', ok: 'Clear' };
 
-function updatedLine(at: Date): string {
+export function updatedLine(at: Date): string {
   return `<p class="updated">Updated ${esc(vermontTime(at))} on ${esc(vermontDate(at))}. Conditions change quickly; reload for the latest.</p>`;
 }
 
@@ -72,7 +73,7 @@ function incidentKind(i: TravelIncident): string {
   return 'Hazard';
 }
 
-function incidentList(incidents: readonly TravelIncident[]): string {
+export function incidentList(incidents: readonly TravelIncident[]): string {
   return `<ul class="items">${incidents
     .map((i) => {
       const extra = i.description && i.description !== i.title ? `<br>${esc(i.description)}` : '';
@@ -101,7 +102,7 @@ function stationTable(r: CorridorReport): string {
   return `<table><thead><tr><th>Station</th><th>Pavement</th><th>Air</th><th>Surface</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
-function forecastList(town: string, periods: ForecastPeriod[]): string {
+export function forecastList(town: string, periods: ForecastPeriod[]): string {
   if (!periods.length) return '';
   return `<h2>Forecast near ${esc(town)}</h2><ul class="items">${periods
     .map(
@@ -245,6 +246,8 @@ ${unavailableLine(data.unavailable)}
 <ul class="items">${rows}</ul>
 <h2>Crashes, closures and hazards</h2>
 ${notable.length ? incidentList(notable) : no511(data) ? `<p>${NO_511}</p>` : '<p>None reported on VT 511 right now.</p>'}
+<h2>More</h2>
+<ul><li><a href="/roads/seasonal">Seasonal road closures</a>: Smugglers' Notch, Lincoln Gap and other roads that close for winter</li><li><a href="/plows">Plow tracker</a>: where VTrans plow trucks are now</li></ul>
 <h2>About these reports</h2>
 <p>Road temperatures and surface readings come from VTrans road weather stations, reports from VT 511, highway messages from VTrans message signs, and alerts and forecasts from the National Weather Service. Each road page lists what's on that route within a few miles of the road.</p>`;
 

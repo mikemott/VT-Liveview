@@ -15,6 +15,7 @@ import {
   renderRoadsIndex,
   ROAD_PAGE_PATHS,
 } from '../roadPages';
+import { renderSitemap, SITE_PAGE_PATHS } from '../sitemap';
 import { onRequestGet as roadsIndex } from '../../../functions/roads/index';
 import { onRequestGet as roadPage } from '../../../functions/roads/[slug]';
 
@@ -73,11 +74,13 @@ describe('road page slugs', () => {
     expect(corridorBySlug('nope')).toBeNull();
   });
 
-  it('lists every road page in the sitemap', () => {
+  it('lists every page in the sitemap, and public/sitemap.xml is up to date', () => {
     const sitemap = readFileSync(join(__dirname, '../../../public/sitemap.xml'), 'utf8');
-    for (const path of ['/', ...ROAD_PAGE_PATHS]) {
+    expect(sitemap).toBe(renderSitemap());
+    for (const path of ROAD_PAGE_PATHS) {
       expect(sitemap).toContain(`<loc>https://vtliveview.com${path}</loc>`);
     }
+    expect(new Set(SITE_PAGE_PATHS).size).toBe(SITE_PAGE_PATHS.length);
   });
 
   it('takes the forecast at the corridor forecast town', () => {
