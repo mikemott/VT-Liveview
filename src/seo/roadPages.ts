@@ -247,7 +247,7 @@ ${unavailableLine(data.unavailable)}
 <h2>Crashes, closures and hazards</h2>
 ${notable.length ? incidentList(notable) : no511(data) ? `<p>${NO_511}</p>` : '<p>None reported on VT 511 right now.</p>'}
 <h2>More</h2>
-<ul><li><a href="/roads/seasonal">Seasonal road closures</a>: Smugglers' Notch, Lincoln Gap and other roads that close for winter</li><li><a href="/plows">Plow tracker</a>: where VTrans plow trucks are now</li></ul>
+<ul><li><a href="/roads/seasonal">Seasonal road closures</a>: Smugglers' Notch, Lincoln Gap and other roads that close for winter</li><li><a href="/plows">Plow tracker</a>: where VTrans plow trucks are now</li><li><a href="/ski">Ski conditions</a>: new snow, base and trails open at every Vermont ski area</li></ul>
 <h2>About these reports</h2>
 <p>Road temperatures and surface readings come from VTrans road weather stations, reports from VT 511, highway messages from VTrans message signs, and alerts and forecasts from the National Weather Service. Each road page lists what's on that route within a few miles of the road.</p>`;
 

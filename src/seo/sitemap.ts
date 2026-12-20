@@ -5,8 +5,15 @@
 import { SITE_URL } from './page';
 import { ROAD_PAGE_PATHS } from './roadPages';
 import { SEASONAL_PAGE_PATHS } from './seasonalPages';
+import { SKI_PAGE_PATHS } from './skiPages';
 
-export const SITE_PAGE_PATHS = ['/', ...ROAD_PAGE_PATHS, ...SEASONAL_PAGE_PATHS, '/plows'];
+export const SITE_PAGE_PATHS = [
+  '/',
+  ...ROAD_PAGE_PATHS,
+  ...SEASONAL_PAGE_PATHS,
+  '/plows',
+  ...SKI_PAGE_PATHS,
+];
 
 export function renderSitemap(): string {
   const urls = SITE_PAGE_PATHS.map(

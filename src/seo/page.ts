@@ -137,7 +137,7 @@ ${p.body}
 </main>
 <footer class="site">
 <p>${SITE_NAME} is a free, live map of Vermont built from public data: VTrans road weather stations, cameras and highway message signs, VT 511, and the National Weather Service. Always check conditions before you travel, and follow posted signs and closures.</p>
-<p><a href="/roads">Road conditions</a> · <a href="/roads/seasonal">Seasonal road closures</a> · <a href="/plows">Plow tracker</a> · <a href="/">Live map</a></p>
+<p><a href="/roads">Road conditions</a> · <a href="/roads/seasonal">Seasonal road closures</a> · <a href="/plows">Plow tracker</a> · <a href="/ski">Ski conditions</a> · <a href="/">Live map</a></p>
 </footer>
 </body>
 </html>`;
