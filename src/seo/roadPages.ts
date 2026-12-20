@@ -1,0 +1,271 @@
+/**
+ * /roads and /roads/<corridor>: road conditions pages for search engines and
+ * for people who land from a search. Built from the same corridor report as
+ * "Check a road" on the map, so the two always agree.
+ */
+import { CORRIDORS, type Corridor } from '../data/corridors';
+import { buildCorridorReport, type CorridorReport, type CorridorTone } from '../utils/corridors';
+import { describeFriction, describeRoadRisk } from '../utils/roadWeather';
+import { cToF } from '../utils/temperature';
+import { signMessage } from '../utils/highwaySigns';
+import { isFullClosure } from '../utils/seasonalRoads';
+import type { TravelIncident } from '../services/travelApi';
+import type { ForecastPeriod, RoadData } from './data';
+import { esc, renderPage, vermontDate, vermontTime } from './page';
+
+/** "I-89", "Burlington – Montpelier" → "i-89-burlington-montpelier" */
+export function corridorSlug(c: Pick<Corridor, 'route' | 'name'>): string {
+  return `${c.route} ${c.name}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function corridorBySlug(slug: string): Corridor | null {
+  return CORRIDORS.find((c) => corridorSlug(c) === slug) ?? null;
+}
+
+export const corridorPath = (c: Corridor): string => `/roads/${corridorSlug(c)}`;
+
+/** Every page this module serves, for the sitemap */
+export const ROAD_PAGE_PATHS = ['/roads', ...CORRIDORS.map(corridorPath)];
+
+/** Where the corridor's forecast is taken (its high or exposed part) */
+export function forecastPointFor(c: Corridor): { lat: number; lng: number } {
+  return buildCorridorReport(c, {
+    alerts: [],
+    roadWeather: [],
+    cameras: [],
+    signs: [],
+    incidents: [],
+  }).forecastPoint;
+}
+
+const mapLink = (sel: string): string => `/#sel=${encodeURIComponent(sel).replace('%3A', ':')}`;
+
+const TONE_WORD: Record<CorridorTone, string> = { bad: 'Problem', warn: 'Caution', ok: 'Clear' };
+
+function updatedLine(at: Date): string {
+  return `<p class="updated">Updated ${esc(vermontTime(at))} on ${esc(vermontDate(at))}. Conditions change quickly; reload for the latest.</p>`;
+}
+
+function unavailableLine(unavailable: string[]): string {
+  return unavailable.length
+    ? `<p class="small">Not available right now: ${esc(unavailable.join(', '))}. Missing reports don't mean the road is clear.</p>`
+    : '';
+}
+
+function statusBox(r: CorridorReport): string {
+  const { tone, headline, reasons } = r.status;
+  const list = reasons.length
+    ? `<ul>${reasons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
+    : '';
+  return `<div class="status ${tone}"><strong>${esc(headline)}</strong>${list}</div>`;
+}
+
+function incidentKind(i: TravelIncident): string {
+  if (i.type === 'FLOODING') return 'Flooding';
+  if (isFullClosure(i)) return 'Closed';
+  if (i.type === 'ACCIDENT') return 'Collision';
+  if (i.type === 'CONSTRUCTION') return 'Construction';
+  if (i.type === 'CLOSURE') return 'Closure';
+  return 'Hazard';
+}
+
+function incidentList(incidents: readonly TravelIncident[]): string {
+  return `<ul class="items">${incidents
+    .map((i) => {
+      const extra = i.description && i.description !== i.title ? `<br>${esc(i.description)}` : '';
+      return `<li><strong>${esc(incidentKind(i))}:</strong> ${esc(i.title)}<br><span class="small">${esc(i.roadName)} · ${esc(i.source)}</span>${extra ? `<span class="small">${extra}</span>` : ''}</li>`;
+    })
+    .join('')}</ul>`;
+}
+
+const tempF = (c: number | null): string => (c === null ? '–' : `${cToF(c)}°F`);
+
+function stationTable(r: CorridorReport): string {
+  const rows = r.stations
+    .map(
+      (s) =>
+        `<tr><td>${esc(s.name)}</td><td>${tempF(s.pavementTempC)}</td><td>${tempF(s.airTempC)}</td><td>${esc(
+          [
+            describeRoadRisk(s),
+            s.surface,
+            s.friction !== null && s.friction > 0 ? describeFriction(s.friction) : null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        )}</td></tr>`,
+    )
+    .join('');
+  return `<table><thead><tr><th>Station</th><th>Pavement</th><th>Air</th><th>Surface</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function forecastList(town: string, periods: ForecastPeriod[]): string {
+  if (!periods.length) return '';
+  return `<h2>Forecast near ${esc(town)}</h2><ul class="items">${periods
+    .map(
+      (p) =>
+        `<li><strong>${esc(p.name)}:</strong> ${esc(p.shortForecast)}, ${esc(String(p.temperature))}°${esc(p.temperatureUnit)}<br><span class="small">${esc(p.detailedForecast)}</span></li>`,
+    )
+    .join('')}</ul><p class="small">Forecast from the National Weather Service.</p>`;
+}
+
+function otherRoads(current: Corridor | null): string {
+  const links = CORRIDORS.filter((c) => c !== current)
+    .map((c) => `<li><a href="${corridorPath(c)}">${esc(c.route)} ${esc(c.name)}</a></li>`)
+    .join('');
+  return `<h2>${current ? 'Other roads' : 'Roads'}</h2><ul>${links}</ul>`;
+}
+
+/** VT 511 down: "none reported" would read as all clear */
+const no511 = (data: RoadData): boolean => data.unavailable.some((u) => u.startsWith('VT 511'));
+const NO_511 = 'VT 511 reports are unavailable right now, so crashes and closures may be missing.';
+
+const title = (c: Corridor): string => `${c.route} ${c.name}`;
+
+export function renderCorridorPage(
+  corridor: Corridor,
+  data: RoadData,
+  forecast: ForecastPeriod[],
+): string {
+  const r = buildCorridorReport(corridor, data.sources);
+  const kind = corridor.kind === 'pass' ? 'mountain pass' : 'road';
+  const via = corridor.note ? ` via ${corridor.note}` : '';
+  const sections: string[] = [];
+
+  sections.push(
+    r.stations.length
+      ? `<h2>Pavement temperatures</h2>${stationTable(r)}<p class="small">From VTrans road weather stations along ${esc(corridor.route)}.${
+          r.coldest?.pavementTempC != null
+            ? ` Coldest pavement: ${tempF(r.coldest.pavementTempC)} at ${esc(r.coldest.name)}.`
+            : ''
+        }</p>`
+      : `<h2>Pavement temperatures</h2><p>No VTrans road weather station is reporting on this stretch right now.</p>`,
+  );
+  sections.push(
+    `<h2>Crashes, closures and roadwork</h2>${
+      r.incidents.length
+        ? incidentList(r.incidents)
+        : no511(data)
+          ? `<p>${NO_511}</p>`
+          : `<p>No VT 511 reports on ${esc(corridor.route)} between ${esc(corridor.name)}.</p>`
+    }`,
+  );
+  if (r.signs.length) {
+    sections.push(
+      `<h2>Highway messages</h2><ul class="items">${r.signs
+        .map(
+          (s) =>
+            `<li><span class="sign">${esc(signMessage(s))}</span><br><span class="small">${esc(s.name)}</span></li>`,
+        )
+        .join('')}</ul>`,
+    );
+  }
+  if (r.alerts.length) {
+    sections.push(
+      `<h2>Weather alerts</h2><ul class="items">${r.alerts
+        .map(
+          (a) =>
+            `<li><strong>${esc(a.properties.event)}</strong>${a.properties.headline ? `<br><span class="small">${esc(a.properties.headline)}</span>` : ''}</li>`,
+        )
+        .join('')}</ul>`,
+    );
+  }
+  if (r.cameras.length) {
+    sections.push(
+      `<h2>Traffic cameras</h2><ul>${r.cameras
+        .map(
+          ({ camera }) =>
+            `<li><a href="${mapLink(`camera:${camera.id}`)}">${esc(camera.name)}</a></li>`,
+        )
+        .join('')}</ul><p class="small">Camera images open on the live map.</p>`,
+    );
+  }
+  sections.push(forecastList(corridor.forecastTown, forecast));
+
+  const body = `<h1>${esc(corridor.route)} road conditions: ${esc(corridor.name)}</h1>
+${updatedLine(data.fetchedAt)}
+<p>Live conditions on the ${esc(corridor.route)} ${kind} between ${esc(corridor.name)}${esc(via)}: pavement temperatures, crashes and closures, highway messages, cameras and weather alerts.</p>
+${statusBox(r)}
+<a class="cta" href="${mapLink(`corridor:${corridor.id}`)}">See ${esc(corridor.route)} on the live map</a>
+${unavailableLine(data.unavailable)}
+${sections.join('\n')}
+${otherRoads(corridor)}`;
+
+  return renderPage({
+    title: `${title(corridor)} road conditions now | VT LiveView`,
+    description: `Live ${title(corridor)} conditions: ${r.status.headline}. Pavement temperatures, VT 511 reports, highway messages and cameras, updated every few minutes.`,
+    path: corridorPath(corridor),
+    crumbs: [
+      { name: 'Road conditions', path: '/roads' },
+      { name: title(corridor), path: corridorPath(corridor) },
+    ],
+    body,
+    updated: data.fetchedAt,
+  });
+}
+
+/** Statewide reports worth listing on /roads: everything but routine roadwork */
+function notableIncidents(incidents: readonly TravelIncident[]): TravelIncident[] {
+  return incidents.filter((i) => i.type !== 'CONSTRUCTION' || isFullClosure(i));
+}
+
+export function renderRoadsIndex(data: RoadData): string {
+  const reports = CORRIDORS.map((c) => buildCorridorReport(c, data.sources));
+  const rows = reports
+    .map(
+      (r) =>
+        `<li><span class="tone ${r.status.tone}">${TONE_WORD[r.status.tone]}</span> <a href="${corridorPath(r.corridor)}">${esc(title(r.corridor))}</a><br><span class="small">${esc(r.status.headline)}</span></li>`,
+    )
+    .join('');
+  const notable = notableIncidents(data.sources.incidents);
+  const roadwork = data.sources.incidents.length - notable.length;
+  const stations = data.sources.roadWeather.filter((s) => s.pavementTempC !== null);
+  const freezing = stations.filter((s) => s.pavementTempC! <= 0).length;
+  const problems = reports.filter((r) => r.status.tone !== 'ok').length;
+
+  const summary = [
+    stations.length
+      ? `Pavement is at or below freezing at ${freezing} of ${stations.length} VTrans road weather stations.`
+      : null,
+    no511(data)
+      ? NO_511
+      : `${notable.length} crash, closure, hazard or flooding report${notable.length === 1 ? '' : 's'} statewide, plus ${roadwork} construction or lane-closure report${roadwork === 1 ? '' : 's'}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const body = `<h1>Vermont road conditions right now</h1>
+${updatedLine(data.fetchedAt)}
+<p>${esc(summary)}</p>
+<a class="cta" href="/">Open the live map</a>
+${unavailableLine(data.unavailable)}
+<h2>Main roads and mountain passes</h2>
+<ul class="items">${rows}</ul>
+<h2>Crashes, closures and hazards</h2>
+${notable.length ? incidentList(notable) : no511(data) ? `<p>${NO_511}</p>` : '<p>None reported on VT 511 right now.</p>'}
+<h2>About these reports</h2>
+<p>Road temperatures and surface readings come from VTrans road weather stations, reports from VT 511, highway messages from VTrans message signs, and alerts and forecasts from the National Weather Service. Each road page lists what's on that route within a few miles of the road.</p>`;
+
+  return renderPage({
+    title: 'Vermont road conditions now: closures, ice and cameras | VT LiveView',
+    description: `Live Vermont road conditions: ${problems} of ${reports.length} main roads and passes with something reported. Pavement temperatures, VT 511 crashes and closures, highway messages and cameras.`,
+    path: '/roads',
+    crumbs: [{ name: 'Road conditions', path: '/roads' }],
+    body,
+    updated: data.fetchedAt,
+  });
+}
+
+export function renderNotFound(): string {
+  return renderPage({
+    title: 'Road not found | VT LiveView',
+    description: 'That road page does not exist.',
+    path: '/roads',
+    crumbs: [{ name: 'Road conditions', path: '/roads' }],
+    body: `<h1>We don't have a page for that road</h1><p>Try one of these, or open the live map.</p>${otherRoads(null)}`,
+    updated: new Date(),
+    noindex: true,
+  });
+}

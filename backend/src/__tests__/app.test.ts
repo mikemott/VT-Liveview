@@ -653,6 +653,51 @@ describe('highway message signs', () => {
   });
 });
 
+describe('VT 511 events as JSON', () => {
+  const VT511 = 'https://nec-por.ne-compass.com/NEC.XmlDataPortal/api/c2c';
+
+  it('parses both feeds, incidents first', async () => {
+    server.use(
+      http.get(VT511, ({ request }) => {
+        const type = new URL(request.url).searchParams.get('dataTypes');
+        return HttpResponse.text(
+          loadText(type === 'incidentData' ? 'vt511/incidents.xml' : 'vt511/closures.xml'),
+        );
+      }),
+    );
+    const app = await loadApp();
+    const res = await app.inject({ method: 'GET', url: '/api/vt511/events' });
+    expect(res.statusCode).toBe(200);
+    const body = res.json<{ events: { id: string }[]; unavailable: string[] }>();
+    expect(body.events.map((e) => e.id)).toEqual([
+      'vt511-incident-1001',
+      'vt511-incident-1002',
+      'vt511-incident-1003',
+      'vt511-incident-1004',
+      'vt511-closure-2001',
+      'vt511-closure-2002',
+    ]);
+    expect(body.unavailable).toEqual([]);
+  });
+
+  it('says which feed is missing when one is down, and 502s when both are', async () => {
+    server.use(
+      http.get(VT511, ({ request }) =>
+        new URL(request.url).searchParams.get('dataTypes') === 'incidentData'
+          ? new HttpResponse(null, { status: 503 })
+          : HttpResponse.text(loadText('vt511/closures.xml')),
+      ),
+    );
+    const app = await loadApp();
+    const res = await app.inject({ method: 'GET', url: '/api/vt511/events' });
+    expect(res.json<{ unavailable: string[] }>().unavailable).toEqual(['VT 511 incidents']);
+
+    server.use(http.get(VT511, () => new HttpResponse(null, { status: 503 })));
+    const down = await loadApp();
+    expect((await down.inject({ method: 'GET', url: '/api/vt511/events' })).statusCode).toBe(502);
+  });
+});
+
 describe('plow trucks', () => {
   it('lists trucks with their last-hour trail, with a short cache', async () => {
     server.use(

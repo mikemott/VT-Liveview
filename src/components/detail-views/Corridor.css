@@ -143,6 +143,10 @@
   margin-top: 0;
 }
 
+.corridor-page-link a {
+  color: inherit;
+}
+
 /* 511 titles run long: two lines in the list, the full text in the card */
 .corridor-item-status > span:last-child,
 .corridor-item-status {
