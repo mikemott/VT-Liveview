@@ -12,6 +12,7 @@ import type { RiverGauge } from '../services/riverApi';
 import type { TravelIncident } from '../services/travelApi';
 import type { VT511ParsedIncident } from '../services/vt511Api';
 import type { MergedAlertData } from '../services/graphqlClient';
+import type { PlowTruck } from '../services/plowApi';
 import { toFloodIncident } from '../utils/floodIncidents';
 
 export const DEFAULT_API = 'https://vt-liveview-api.fly.dev';
@@ -150,5 +151,27 @@ export async function loadForecast(
     return (data.forecast ?? []).slice(0, periods);
   } catch {
     return [];
+  }
+}
+
+/** VT 511 reports alone (seasonal road pages), or null if 511 is down */
+export async function loadVt511Events(
+  api: string = DEFAULT_API,
+): Promise<VT511ParsedIncident[] | null> {
+  try {
+    const body = await getJson<{ events?: VT511ParsedIncident[] }>(`${api}/api/vt511/events`);
+    return body.events ?? [];
+  } catch {
+    return null;
+  }
+}
+
+/** VTrans plow trucks, or null if the feed is down */
+export async function loadPlowTrucks(api: string = DEFAULT_API): Promise<PlowTruck[] | null> {
+  try {
+    const body = await getJson<{ trucks?: PlowTruck[] }>(`${api}/api/plow-trucks`);
+    return body.trucks ?? [];
+  } catch {
+    return null;
   }
 }
