@@ -838,6 +838,11 @@
   padding: var(--space-5) var(--space-5) 0;
 }
 
+/* "Conditions near me" sits above the actions row, full width */
+.bottom-sheet .near-me {
+  padding: var(--space-5) var(--space-5) 0;
+}
+
 .sheet-actions .check-road {
   flex: 1;
   min-width: 0;

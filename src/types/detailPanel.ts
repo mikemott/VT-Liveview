@@ -3,6 +3,7 @@
  * Defines the different types of content that can be displayed in the detail panel
  */
 
+import type { NearMeContext } from '../utils/nearMe';
 import type { TravelIncident } from '../services/travelApi';
 import type { ObservationStation } from './weather';
 import type { TrafficCamera } from '../services/cameraApi';
@@ -103,6 +104,12 @@ export type DetailPanelContent =
   | { type: 'campingArea'; data: CampingArea }
   | { type: 'darkSky'; data: DarkSkySite }
   | { type: 'seasonalRoad'; data: SeasonalRoad; status: RoadStatus }
+  | {
+      /** "Conditions near me": never put in the URL, so a shared link can't reveal it */
+      type: 'nearMe';
+      coordinates: { lat: number; lng: number };
+      context?: NearMeContext;
+    }
   | {
       type: 'location';
       coordinates: { lat: number; lng: number };

@@ -60,7 +60,11 @@ import { useSearchItems } from './hooks/useSearchItems';
 import type { SearchItem } from './utils/search';
 import DetailPanel from './components/DetailPanel';
 import { getMapStyle, isDarkMode } from './utils/mapStyles';
-import { createGeolocateControl, explainBlockedGeolocation } from './utils/mapControls';
+import {
+  BLOCKED_LOCATION_TITLE,
+  createGeolocateControl,
+  explainBlockedGeolocation,
+} from './utils/mapControls';
 import {
   buildUrlHash,
   parseUrlState,
@@ -79,6 +83,8 @@ import { useVisibleInterval } from './hooks/useVisibleInterval';
 import { SEASONAL_LAYERS } from './config/seasonalLayers';
 import { X, Mail } from 'lucide-react';
 import RightNow from './components/RightNow';
+import NearMeButton from './components/NearMeButton';
+import { buildNearMe } from './utils/nearMe';
 import { rightNowItems, type RightNowItem } from './utils/rightNow';
 import { panelPoint } from './utils/panelPoint';
 import { sheetHeights } from './utils/bottomSheet';
@@ -333,6 +339,9 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     setMapNotice({ text, id: Date.now() + Math.random() });
   }, []);
   const showMapNoticeRef = useRef(showMapNotice);
+  // "Conditions near me" asks the map's locate control for a position
+  const geolocateRef = useRef<maplibregl.GeolocateControl | null>(null);
+  const [locating, setLocating] = useState(false);
   useEffect(() => {
     if (!mapNotice) return;
     const timer = setTimeout(() => setMapNotice(null), 6000);
@@ -619,10 +628,8 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       return;
     }
 
-    map.current.addControl(
-      createGeolocateControl((message) => showMapNoticeRef.current(message)),
-      'bottom-right',
-    );
+    geolocateRef.current = createGeolocateControl((message) => showMapNoticeRef.current(message));
+    map.current.addControl(geolocateRef.current, 'bottom-right');
     explainBlockedGeolocation(map.current.getContainer());
 
     // Expose map for debugging
@@ -1609,6 +1616,20 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       const latest = plowTrucks.find((t) => t.id === panelContent.data.id);
       return latest ? { ...panelContent, data: latest } : panelContent;
     }
+    if (panelContent?.type === 'nearMe') {
+      const { lat, lng } = panelContent.coordinates;
+      return {
+        ...panelContent,
+        context: buildNearMe(lat, lng, {
+          alerts: visibleAlerts,
+          roadWeather,
+          cameras,
+          signs: highwaySigns,
+          incidents,
+          plows: plowTrucks,
+        }),
+      };
+    }
     if (panelContent?.type !== 'location') return panelContent;
     const { lat, lng } = panelContent.coordinates;
     return {
@@ -1807,6 +1828,36 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     />
   );
 
+  const openNearMe = useCallback((): void => {
+    const control = geolocateRef.current;
+    if (!control) return;
+    const stop = (): void => {
+      control.off('geolocate', onFound);
+      control.off('outofmaxbounds', stop);
+      control.off('error', stop);
+      setLocating(false);
+    };
+    const onFound = (position: GeolocationPosition): void => {
+      stop();
+      setDroppedPin(null);
+      setDetailPanelContent({
+        type: 'nearMe',
+        coordinates: { lat: position.coords.latitude, lng: position.coords.longitude },
+      });
+    };
+    control.on('geolocate', onFound);
+    control.on('outofmaxbounds', stop);
+    control.on('error', stop);
+    setLocating(true);
+    // false when location is blocked: MapLibre disables the control without an error
+    if (!control.trigger()) {
+      stop();
+      showMapNotice(BLOCKED_LOCATION_TITLE.replace('"Locate me"', '"Conditions near me"'));
+    }
+  }, [showMapNotice]);
+
+  const nearMeButton = <NearMeButton isDark={isDark} locating={locating} onClick={openNearMe} />;
+
   const checkRoadButton = (
     <CheckRoadButton
       isDark={isDark}
@@ -1836,6 +1887,9 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   const panelBody = (
     <div className="controls-panel-scroll">
+      {/* What's happening now, first, and only when something is (layers that are off) */}
+      {rightNowList}
+
       {/* Radar Controls (on phones, after the layers: "Layers" opens to them) */}
       {!isMobile && radarControls}
 
@@ -1898,7 +1952,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       {isMobile && radarControls}
 
       {/* Below radar and the layers, after the road reports list */}
-      {rightNowList}
 
       {/* Weather Stations Layer */}
       {mapLoaded && (
@@ -2145,6 +2198,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
             </>
           }
         >
+          {nearMeButton}
           <div className="sheet-actions">
             {checkRoadButton}
             <ShareMenu getShare={getShare} isDark={isDark} variant="panel" />
@@ -2162,6 +2216,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
             />
           </div>
           {searchBox}
+          {nearMeButton}
           {checkRoadButton}
           {panelBody}
         </div>

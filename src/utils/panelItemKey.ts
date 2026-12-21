@@ -9,6 +9,8 @@ export function panelItemKey(content: DetailPanelContent): string {
   switch (content.type) {
     case 'corridor':
       return `corridor:${content.id}`;
+    case 'nearMe':
+      return 'nearMe';
     case 'location':
       return `location:${content.coordinates.lat},${content.coordinates.lng}`;
     case 'alert':

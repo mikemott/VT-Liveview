@@ -8,6 +8,7 @@ import type { DetailPanelContent } from '../../types';
 import AlertDetail from './AlertDetail';
 import IncidentDetail from './IncidentDetail';
 import StationDetail from './StationDetail';
+import NearMeDetail from './NearMeDetail';
 import LocationDetail from './LocationDetail';
 import CameraDetail from './CameraDetail';
 import SeasonalRoadDetail from './SeasonalRoadDetail';
@@ -92,6 +93,15 @@ export default function DetailContent({ content, onNavigate, isDark }: DetailCon
       return <DarkSkyDetail site={content.data} isDark={isDark} />;
     case 'seasonalRoad':
       return <SeasonalRoadDetail road={content.data} status={content.status} isDark={isDark} />;
+    case 'nearMe':
+      return (
+        <NearMeDetail
+          coordinates={content.coordinates}
+          context={content.context}
+          onOpen={onNavigate}
+          isDark={isDark}
+        />
+      );
     case 'location':
       return (
         <LocationDetail

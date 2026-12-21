@@ -74,6 +74,23 @@ test.describe('forecast', () => {
   });
 });
 
+test.describe('conditions near me', () => {
+  test('finds you and opens your weather and roads in one card', async ({
+    page,
+    context,
+    isMobile,
+  }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 44.2601, longitude: -72.5754 });
+    await openApp(page);
+    const panel = await openControls(page, isMobile);
+    await panel.getByRole('button', { name: /Conditions near me/ }).click();
+    await expect(page.getByRole('heading', { name: 'Conditions near you' })).toBeVisible();
+    await expect(page.getByText('Near Montpelier')).toBeVisible();
+    await expect(page.getByText('Your roads')).toBeVisible();
+  });
+});
+
 /** Advisories and statements start as a pill on the map: open the popup */
 async function openAlerts(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Show (the weather alert|\d+ weather alerts)$/ }).click();
