@@ -62,6 +62,7 @@ header.site a.brand{font-weight:700;color:var(--green);text-decoration:none;lett
 nav.crumbs{font-size:.85rem;color:var(--muted);margin:1rem 0 0}
 nav.crumbs a{color:var(--muted)}
 h1{font-size:1.6rem;line-height:1.25;margin:.4rem 0 .3rem}
+h3{font-size:1rem;margin:1.2rem 0 .4rem}
 h2{font-size:1.15rem;margin:1.8rem 0 .5rem;padding-bottom:.25rem;border-bottom:1px solid var(--border)}
 .updated{color:var(--muted);font-size:.9rem;margin:0 0 1rem}
 .status{border:1px solid var(--border);border-left:5px solid var(--ok);background:var(--surface);border-radius:8px;padding:.8rem 1rem;margin:1rem 0}
@@ -137,7 +138,7 @@ ${p.body}
 </main>
 <footer class="site">
 <p>${SITE_NAME} is a free, live map of Vermont built from public data: VTrans road weather stations, cameras and highway message signs, VT 511, and the National Weather Service. Always check conditions before you travel, and follow posted signs and closures.</p>
-<p><a href="/roads">Road conditions</a> · <a href="/roads/seasonal">Seasonal road closures</a> · <a href="/plows">Plow tracker</a> · <a href="/ski">Ski conditions</a> · <a href="/creemees">Creemee stands</a> · <a href="/">Live map</a></p>
+<p><a href="/roads">Road conditions</a> · <a href="/roads/seasonal">Seasonal road closures</a> · <a href="/plows">Plow tracker</a> · <a href="/ski">Ski conditions</a> · <a href="/creemees">Creemee stands</a> · <a href="/towns">Towns</a> · <a href="/">Live map</a></p>
 </footer>
 </body>
 </html>`;

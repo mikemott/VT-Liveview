@@ -159,8 +159,9 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
     },
     // Only apply to API routes, not GraphQL or health
     allowList: (request) => {
-      const url = request.url;
-      return url === '/health' || url === '/graphql';
+      // Path only: GET /graphql carries its query in the query string
+      const path = request.url.split('?')[0];
+      return path === '/health' || path === '/graphql';
     },
   });
 
