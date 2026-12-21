@@ -13,6 +13,7 @@ export const SITE_PAGE_PATHS = [
   ...SEASONAL_PAGE_PATHS,
   '/plows',
   ...SKI_PAGE_PATHS,
+  '/creemees',
 ];
 
 export function renderSitemap(): string {

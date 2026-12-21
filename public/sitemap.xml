@@ -180,4 +180,8 @@
     <loc>https://vtliveview.com/ski/sundown-ski-area</loc>
     <changefreq>hourly</changefreq>
   </url>
+  <url>
+    <loc>https://vtliveview.com/creemees</loc>
+    <changefreq>hourly</changefreq>
+  </url>
 </urlset>
