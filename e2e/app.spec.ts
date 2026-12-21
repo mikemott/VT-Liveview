@@ -292,9 +292,12 @@ test.describe('right now', () => {
       ).toBeVisible();
     }
     const controls = await openControls(page, isMobile);
-    const item = controls
-      .getByRole('region', { name: 'Right now' })
-      .getByRole('button', { name: /Very High fire danger.*Champlain Valley/ });
+    const region = controls.getByRole('region', { name: 'Right now' });
+    // Starts collapsed, like "Check a road"
+    const toggle = region.getByRole('button', { name: /^Right now/ });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    const item = region.getByRole('button', { name: /Very High fire danger.*Champlain Valley/ });
     await expect(item).toBeVisible();
     await item.click();
 

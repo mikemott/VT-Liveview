@@ -838,8 +838,9 @@
   padding: var(--space-5) var(--space-5) 0;
 }
 
-/* "Conditions near me" sits above the actions row, full width */
-.bottom-sheet .near-me {
+/* "Conditions near me" and "Right now" sit above the actions row, full width */
+.bottom-sheet .near-me,
+.bottom-sheet .right-now:not(.right-now--compact) {
   padding: var(--space-5) var(--space-5) 0;
 }
 
@@ -917,9 +918,4 @@
   outline: 2px solid var(--color-vermont-green);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
-}
-
-/* "Right now" comes after radar and the layers, with room above it */
-.right-now-section {
-  margin-top: var(--space-6);
 }

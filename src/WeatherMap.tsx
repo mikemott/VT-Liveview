@@ -1879,17 +1879,11 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     </div>
   );
 
-  const rightNowList = rightNow.length > 0 && (
-    <div className="control-section right-now-section">
-      <RightNow items={rightNow} onOpen={openRightNow} />
-    </div>
-  );
+  // A collapsed button beside "Check a road"; there only when something is happening
+  const rightNowList = <RightNow items={rightNow} onOpen={openRightNow} />;
 
   const panelBody = (
     <div className="controls-panel-scroll">
-      {/* What's happening now, first, and only when something is (layers that are off) */}
-      {rightNowList}
-
       {/* Radar Controls (on phones, after the layers: "Layers" opens to them) */}
       {!isMobile && radarControls}
 
@@ -2199,6 +2193,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           }
         >
           {nearMeButton}
+          {rightNowList}
           <div className="sheet-actions">
             {checkRoadButton}
             <ShareMenu getShare={getShare} isDark={isDark} variant="panel" />
@@ -2218,6 +2213,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           {searchBox}
           {nearMeButton}
           {checkRoadButton}
+          {rightNowList}
           {panelBody}
         </div>
       )}

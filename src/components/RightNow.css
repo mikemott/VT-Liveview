@@ -116,3 +116,35 @@
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
+
+/* The panel's "Right now" is a button like "Check a road", collapsed at first */
+.right-now-toggle-icon {
+  color: var(--right-now-ink);
+}
+
+.right-now-count {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-warning-subtle);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
+  color: var(--right-now-ink);
+  font-family: 'Space Mono', monospace;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-align: center;
+}
+
+.right-now-toggle-chevron {
+  flex: none;
+  color: var(--color-text-tertiary);
+}
+
+.right-now:not(.right-now--compact) .right-now-list {
+  margin-top: var(--space-2);
+}
+
+.right-now-list[hidden] {
+  display: none;
+}
