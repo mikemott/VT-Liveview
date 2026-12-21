@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   fetchCurrentWeather,
@@ -42,8 +42,23 @@ export default function CurrentWeather({
 }: CurrentWeatherProps) {
   // Default to collapsed for better map visibility
   const [isExpanded, setIsExpanded] = useState(false);
+  const detailsId = useId();
   // The forecast card showing its hours, by start time: the periods shift as the forecast refreshes
   const [hourlyStart, setHourlyStart] = useState<string | null>(null);
+  const summaryRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const dayRefs = useRef(new Map<string, HTMLButtonElement>());
+  const pendingFocus = useRef<{ day: string } | 'back' | null>(null);
+
+  // Switching views removes the activating button. Move focus to the new control
+  // and restore it to the originating period when returning to the day cards.
+  useLayoutEffect(() => {
+    const target = pendingFocus.current;
+    pendingFocus.current = null;
+    if (!isExpanded || !target) return;
+    const button = target === 'back' ? backRef.current : dayRefs.current.get(target.day);
+    (button ?? summaryRef.current)?.focus();
+  }, [hourlyStart, isExpanded]);
 
   // About 1 km: a small pan doesn't refetch, and the backend's per-point cache gets hits (VTL-86)
   const qLat = roundWeatherCoord(lat);
@@ -140,202 +155,220 @@ export default function CurrentWeather({
   const showMinimalView = isMobile && !isExpanded;
 
   return (
-    // TODO(VTL-45 Phase 4): expandable card needs keyboard support (see docs/review/FINDINGS.md, a11y)
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
       className={`current-weather ${isDark ? 'dark' : ''} ${isExpanded ? 'expanded' : 'collapsed'} ${isMobile ? 'mobile' : ''}`}
-      onClick={() => {
-        if (isExpanded) setHourlyStart(null);
-        setIsExpanded(!isExpanded);
-      }}
     >
-      <div className="weather-main">
-        <div className="weather-icon">
-          <WeatherIcon
-            name={getWeatherIconName(weatherData.description, !isCurrentlyDaytime(lat, lon))}
-            size={48}
-          />
-        </div>
-        <div className="weather-info">
-          <div className="temperature">
-            <span className="temp-value">{weatherData.temperature ?? '--'}</span>
-            <span className="temp-unit">°{weatherData.temperatureUnit}</span>
-            {/* °C only once the card is opened, so the collapsed card stays clean (VTL-98) */}
-            {isExpanded && typeof weatherData.temperature === 'number' && (
-              <span className="temp-celsius">
-                {bothUnits(weatherData.temperature, weatherData.temperatureUnit).c}°C
+      <button
+        type="button"
+        ref={summaryRef}
+        className="weather-summary"
+        aria-expanded={isExpanded}
+        aria-controls={detailsId}
+        onClick={() => {
+          if (isExpanded) setHourlyStart(null);
+          setIsExpanded(!isExpanded);
+        }}
+      >
+        <span className="sr-only">Weather forecast: </span>
+        <span className="weather-main">
+          <span className="weather-icon">
+            <WeatherIcon
+              name={getWeatherIconName(weatherData.description, !isCurrentlyDaytime(lat, lon))}
+              size={48}
+            />
+          </span>
+          <span className="weather-info">
+            <span className="temperature">
+              <span className="temp-value">{weatherData.temperature ?? '--'}</span>
+              <span className="temp-unit">°{weatherData.temperatureUnit}</span>
+              {/* °C only once the card is opened, so the collapsed card stays clean (VTL-98) */}
+              {isExpanded && typeof weatherData.temperature === 'number' && (
+                <span className="temp-celsius">
+                  {bothUnits(weatherData.temperature, weatherData.temperatureUnit).c}°C
+                </span>
+              )}
+            </span>
+            {!showMinimalView && (
+              <span className="weather-metrics">
+                {weatherData.windSpeed && (
+                  <>
+                    <Wind size={14} />
+                    <span>
+                      {weatherData.windSpeed} {weatherData.windDirection}
+                    </span>
+                  </>
+                )}
+                {weatherData.humidity !== null && weatherData.humidity !== undefined && (
+                  <>
+                    {weatherData.windSpeed && <span className="metric-separator">•</span>}
+                    <Droplets size={14} />
+                    <span>{Math.round(weatherData.humidity)}%</span>
+                  </>
+                )}
               </span>
             )}
-          </div>
-          {!showMinimalView && (
-            <div className="weather-metrics">
-              {weatherData.windSpeed && (
-                <>
-                  <Wind size={14} />
-                  <span>
-                    {weatherData.windSpeed} {weatherData.windDirection}
-                  </span>
-                </>
-              )}
-              {weatherData.humidity !== null && weatherData.humidity !== undefined && (
-                <>
-                  {weatherData.windSpeed && <span className="metric-separator">•</span>}
-                  <Droplets size={14} />
-                  <span>{Math.round(weatherData.humidity)}%</span>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+          </span>
+        </span>
 
-      {/* Hide description when mobile collapsed */}
-      {!showMinimalView && <div className="weather-description">{weatherData.description}</div>}
+        {/* Hide description when mobile collapsed */}
+        {!showMinimalView && <span className="weather-description">{weatherData.description}</span>}
 
-      {/* Snow, ice, wind chill and gusts in the next 24 hours, when there are any */}
-      {!showMinimalView && <WinterOutlook lat={qLat} lng={qLon} className="in-weather-card" />}
+        {/* Snow, ice, wind chill and gusts in the next 24 hours, when there are any */}
+        {!showMinimalView && (
+          <WinterOutlook lat={qLat} lng={qLon} className="in-weather-card" as="span" />
+        )}
 
-      {/* Today's forecast high (or tonight's low) against the normal (VTL-81) */}
-      {!showMinimalView && vsNormal && (
-        <div
-          className="weather-normal"
-          title={`Normal ${vsNormal.kind} for today: ${vsNormal.normalF}° (${climate?.station.name}, 1991–2020)`}
-        >
-          {vsNormal.kind === 'high' ? 'High' : 'Low tonight'} {vsNormal.forecastF}°,{' '}
+        {/* Today's forecast high (or tonight's low) against the normal (VTL-81) */}
+        {!showMinimalView && vsNormal && (
           <span
-            className={`weather-normal-diff ${
-              vsNormal.text === 'near normal' ? '' : vsNormal.diffF > 0 ? 'warm' : 'cold'
-            }`}
+            className="weather-normal"
+            title={`Normal ${vsNormal.kind} for today: ${vsNormal.normalF}° (${climate?.station.name}, 1991–2020)`}
           >
-            {vsNormal.text}
+            {vsNormal.kind === 'high' ? 'High' : 'Low tonight'} {vsNormal.forecastF}°,{' '}
+            <span
+              className={`weather-normal-diff ${
+                vsNormal.text === 'near normal' ? '' : vsNormal.diffF > 0 ? 'warm' : 'cold'
+              }`}
+            >
+              {vsNormal.text}
+            </span>
           </span>
-        </div>
-      )}
+        )}
 
-      {/* Air quality (VTL-75): nearest AirNow monitor, last so it doesn't crowd the conditions */}
-      {!showMinimalView && aqNow && (
-        <div
-          className="weather-aqi"
-          title={`${pollutantLabel(aqNow.pollutant)} at the ${aqNow.name} monitor, ${Math.round(aqNow.distanceMi)} mi away (EPA AirNow)`}
-        >
-          <span className="weather-aqi-badge aqi-tone" style={aqiToneVars(aqNow.category)}>
-            AQI {aqNow.aqi}
+        {/* Air quality (VTL-75): nearest AirNow monitor, last so it doesn't crowd the conditions */}
+        {!showMinimalView && aqNow && (
+          <span
+            className="weather-aqi"
+            title={`${pollutantLabel(aqNow.pollutant)} at the ${aqNow.name} monitor, ${Math.round(aqNow.distanceMi)} mi away (EPA AirNow)`}
+          >
+            <span className="weather-aqi-badge aqi-tone" style={aqiToneVars(aqNow.category)}>
+              AQI {aqNow.aqi}
+            </span>
+            <span className="weather-aqi-label">{aqiShortName(aqNow.category)}</span>
           </span>
-          <span className="weather-aqi-label">{aqiShortName(aqNow.category)}</span>
-        </div>
-      )}
+        )}
+        <span className={`expand-indicator ${isExpanded ? 'expanded' : ''}`} aria-hidden="true">
+          <ChevronDown size={20} />
+        </span>
+      </button>
 
-      {isExpanded && (
-        <>
-          {/* One period's hours, opened from its card */}
-          {hourlyPeriod && (
-            // Clicks here mustn't collapse the card
-            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-            <div className="forecast-section" onClick={(e) => e.stopPropagation()}>
-              <div className="forecast-hourly-header">
-                <button
-                  type="button"
-                  className="forecast-back"
-                  onClick={() => setHourlyStart(null)}
-                  aria-label="Back to the 3-day forecast"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <div className="forecast-title">{hourlyPeriod.name}, hour by hour</div>
-              </div>
-              {hourlyQuery.isPending ? (
-                <p className="forecast-note">Loading the hourly forecast…</p>
-              ) : hours.length === 0 ? (
-                <p className="forecast-note">Hourly forecast unavailable right now</p>
-              ) : (
-                <ol className="forecast-hours">
-                  {hours.map((hour) => (
-                    <li key={hour.startTime} className="forecast-card" title={hour.shortForecast}>
-                      <div className="forecast-period-label">{hourLabel(hour.startTime)}</div>
-                      <div className="forecast-icon">
-                        <WeatherIcon name={getWeatherIconFromNOAAUrl(hour.icon)} size={28} />
-                      </div>
-                      <div className="forecast-temperature">{Math.round(hour.temperature)}°</div>
-                      {/* NOAA rounds small chances to 0–5%: not worth a number */}
-                      {hour.precipChance !== null && hour.precipChance >= 10 && (
-                        <div
-                          className="forecast-precip"
-                          aria-label={`${hour.precipChance}% chance of precipitation`}
-                        >
-                          <Droplets size={10} aria-hidden />
-                          {hour.precipChance}%
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
-          )}
-
-          {/* 3-Day Forecast: each card opens its hours */}
-          {!hourlyPeriod && forecast.length > 0 && (
-            <div className="forecast-section">
-              <div className="forecast-title">Next 3 days</div>
-              <div className="forecast-cards">
-                {forecast.map((period) => (
+      <div id={detailsId} hidden={!isExpanded}>
+        {isExpanded && (
+          <>
+            {/* One period's hours, opened from its card */}
+            {hourlyPeriod && (
+              <div className="forecast-section">
+                <div className="forecast-hourly-header">
                   <button
                     type="button"
-                    key={period.startTime}
-                    className="forecast-card"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setHourlyStart(period.startTime);
+                    ref={backRef}
+                    className="forecast-back"
+                    onClick={() => {
+                      pendingFocus.current = { day: hourlyPeriod.startTime };
+                      setHourlyStart(null);
                     }}
-                    aria-label={`${period.name}: ${Math.round(period.temperature)}°, ${period.shortForecast}. Show hour by hour`}
+                    aria-label="Back to the 3-day forecast"
                   >
-                    <span className="forecast-period-label">{period.name}</span>
-                    <span className="forecast-icon">
-                      <WeatherIcon name={getWeatherIconFromNOAAUrl(period.icon)} size={48} />
-                    </span>
-                    <span className="forecast-temperature">{Math.round(period.temperature)}°</span>
+                    <ChevronLeft size={16} />
                   </button>
-                ))}
+                  <div className="forecast-title">{hourlyPeriod.name}, hour by hour</div>
+                </div>
+                {hourlyQuery.isPending ? (
+                  <p className="forecast-note">Loading the hourly forecast…</p>
+                ) : hours.length === 0 ? (
+                  <p className="forecast-note">Hourly forecast unavailable right now</p>
+                ) : (
+                  <ol className="forecast-hours">
+                    {hours.map((hour) => (
+                      <li key={hour.startTime} className="forecast-card" title={hour.shortForecast}>
+                        <div className="forecast-period-label">{hourLabel(hour.startTime)}</div>
+                        <div className="forecast-icon">
+                          <WeatherIcon name={getWeatherIconFromNOAAUrl(hour.icon)} size={28} />
+                        </div>
+                        <div className="forecast-temperature">{Math.round(hour.temperature)}°</div>
+                        {/* NOAA rounds small chances to 0–5%: not worth a number */}
+                        {hour.precipChance !== null && hour.precipChance >= 10 && (
+                          <div
+                            className="forecast-precip"
+                            aria-label={`${hour.precipChance}% chance of precipitation`}
+                          >
+                            <Droplets size={10} aria-hidden />
+                            {hour.precipChance}%
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </div>
-            </div>
-          )}
+            )}
 
-          {hasNormals && (
-            <div className="climate-section">
-              <div className="forecast-title">Today in {climate.station.name}</div>
-              <dl className="climate-rows">
-                {normalText && (
-                  <div>
-                    <dt>Normal</dt>
-                    <dd>{normalText}</dd>
-                  </div>
-                )}
-                {climate.recordHigh && (
-                  <div>
-                    <dt>Record high</dt>
-                    <dd>
-                      {climate.recordHigh.tempF}° ({climate.recordHigh.year})
-                    </dd>
-                  </div>
-                )}
-                {climate.recordLow && (
-                  <div>
-                    <dt>Record low</dt>
-                    <dd>
-                      {climate.recordLow.tempF}° ({climate.recordLow.year})
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </div>
-          )}
+            {/* 3-Day Forecast: each card opens its hours */}
+            {!hourlyPeriod && forecast.length > 0 && (
+              <div className="forecast-section">
+                <div className="forecast-title">Next 3 days</div>
+                <div className="forecast-cards">
+                  {forecast.map((period) => (
+                    <button
+                      type="button"
+                      key={period.startTime}
+                      className="forecast-card"
+                      ref={(node) => {
+                        if (node) dayRefs.current.set(period.startTime, node);
+                        else dayRefs.current.delete(period.startTime);
+                      }}
+                      onClick={() => {
+                        pendingFocus.current = 'back';
+                        setHourlyStart(period.startTime);
+                      }}
+                      aria-label={`${period.name}: ${Math.round(period.temperature)}°, ${period.shortForecast}. Show hour by hour`}
+                    >
+                      <span className="forecast-period-label">{period.name}</span>
+                      <span className="forecast-icon">
+                        <WeatherIcon name={getWeatherIconFromNOAAUrl(period.icon)} size={48} />
+                      </span>
+                      <span className="forecast-temperature">
+                        {Math.round(period.temperature)}°
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
-          {data?.stationName && <div className="station-name">{data.stationName}</div>}
-        </>
-      )}
+            {hasNormals && (
+              <div className="climate-section">
+                <div className="forecast-title">Today in {climate.station.name}</div>
+                <dl className="climate-rows">
+                  {normalText && (
+                    <div>
+                      <dt>Normal</dt>
+                      <dd>{normalText}</dd>
+                    </div>
+                  )}
+                  {climate.recordHigh && (
+                    <div>
+                      <dt>Record high</dt>
+                      <dd>
+                        {climate.recordHigh.tempF}° ({climate.recordHigh.year})
+                      </dd>
+                    </div>
+                  )}
+                  {climate.recordLow && (
+                    <div>
+                      <dt>Record low</dt>
+                      <dd>
+                        {climate.recordLow.tempF}° ({climate.recordLow.year})
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            )}
 
-      <div className={`expand-indicator ${isExpanded ? 'expanded' : ''}`}>
-        <ChevronDown size={20} />
+            {data?.stationName && <div className="station-name">{data.stationName}</div>}
+          </>
+        )}
       </div>
     </div>
   );

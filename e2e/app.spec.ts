@@ -57,20 +57,51 @@ test.describe('app shell', () => {
 });
 
 test.describe('forecast', () => {
+  test('the weather card expands and collapses with native keyboard controls', async ({ page }) => {
+    await openApp(page);
+    const toggle = page.getByRole('button', { name: /^Weather forecast:/ });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText('Next 3 days')).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByText('Next 3 days')).toHaveCount(0);
+  });
+
+  test('weather imagery responds to theme and the actual mobile image size', async ({
+    page,
+    isMobile,
+  }) => {
+    await openApp(page);
+    const icon = page.locator('.current-weather .weather-icon img');
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveCSS('width', isMobile ? '28px' : '48px');
+    await expect(icon).toHaveCSS('filter', 'brightness(0.55)');
+    await openControls(page, isMobile);
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await expect(icon).toHaveCSS('filter', 'none');
+  });
+
   test('a day card opens that day hour by hour', async ({ page }) => {
     await openApp(page);
     await expect(page.locator('.current-weather.loading')).toHaveCount(0, { timeout: 15_000 });
     await page.locator('.current-weather .temp-value').click();
 
     // The hourly fixture covers the daily fixture's "Today", 9 AM to 6 PM
-    await page.getByRole('button', { name: /^Today: 25°, Snow Likely/ }).click();
+    const day = page.getByRole('button', { name: /^Today: 25°, Snow Likely/ });
+    await day.click();
+    const back = page.getByRole('button', { name: 'Back to the 3-day forecast' });
+    await expect(back).toBeFocused();
     await expect(page.getByText('Today, hour by hour')).toBeVisible();
     const hours = page.locator('.forecast-hours li');
     await expect(hours).toHaveCount(9);
     await expect(hours.first()).toContainText('9 AM');
 
-    await page.getByRole('button', { name: 'Back to the 3-day forecast' }).click();
+    await back.click();
     await expect(page.getByText('Next 3 days')).toBeVisible();
+    await expect(day).toBeFocused();
   });
 });
 
