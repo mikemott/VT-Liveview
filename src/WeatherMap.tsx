@@ -2133,6 +2133,14 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
       {/* Contact (VTL-74): forwards to the maintainer via Cloudflare Email Routing */}
       <footer className="panel-footer">
+        <nav className="panel-page-links" aria-label="Vermont conditions pages">
+          <a href="/roads">Road conditions</a>
+          <a href="/roads/seasonal">Seasonal closures</a>
+          <a href="/plows">Plow tracker</a>
+          <a href="/ski">Ski conditions</a>
+          <a href="/towns">Town weather</a>
+          <a href="/creemees">Creemee stands</a>
+        </nav>
         <a className="panel-contact" href="mailto:hello@vtliveview.com">
           <Mail size={13} aria-hidden="true" />
           <span>Contact: hello@vtliveview.com</span>
@@ -2154,8 +2162,9 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
       {loading && (
         <div className="loading-overlay">
-          <div className="loading-spinner" />
-          <p>Loading Vermont Weather Map...</p>
+          <div className="loading-spinner" aria-hidden="true" />
+          <p role="status">Loading Vermont Weather Map...</p>
+          <a href="/roads">View road conditions</a>
         </div>
       )}
 

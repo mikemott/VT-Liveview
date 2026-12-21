@@ -63,22 +63,28 @@
 
 .loading-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: min(90vw, 20rem);
+  padding: var(--space-4);
   background: var(--color-bg-primary);
+  border: 1px solid var(--color-border-divider);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  z-index: var(--z-popover);
+  gap: var(--space-2);
+  text-align: center;
+  z-index: var(--z-base);
+  pointer-events: none;
 }
 
 .loading-spinner {
-  width: 50px;
-  height: 50px;
-  border: 5px solid var(--color-vermont-cream);
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--color-border-divider);
   border-top-color: var(--color-accent-primary);
   border-radius: var(--radius-full);
   animation: spin 1s linear infinite;
@@ -90,11 +96,23 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    animation: none;
+  }
+}
+
 .loading-overlay p {
-  margin-top: var(--space-7);
   color: var(--color-text-primary);
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+}
+
+.loading-overlay a {
+  pointer-events: auto;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  text-decoration: underline;
 }
 
 .controls-panel {
@@ -918,4 +936,26 @@
   outline: 2px solid var(--color-vermont-green);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
+}
+
+/* Links to the lightweight, server-rendered conditions pages. */
+.panel-page-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.panel-page-links a {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.panel-page-links a:focus-visible,
+.loading-overlay a:focus-visible {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: 2px;
 }

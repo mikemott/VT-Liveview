@@ -46,6 +46,14 @@ export function queryToHash(search: string, hash: string): string | null {
   return query ? `#${query}` : null;
 }
 
+/** Remove only map state; keep campaign and other query parameters. */
+export function queryWithoutViewState(search: string): string {
+  const params = new URLSearchParams(search);
+  for (const key of STATE_PARAMS) params.delete(key);
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
 /** What a selection is, for preview titles and share text. */
 export function selectionLabel(selection: Selection): string {
   switch (selection.type) {

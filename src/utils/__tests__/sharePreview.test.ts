@@ -7,6 +7,7 @@ import {
   panelShareName,
   previewForQuery,
   queryToHash,
+  queryWithoutViewState,
   shareTargets,
   shareUrl,
 } from '../sharePreview';
@@ -31,6 +32,13 @@ describe('share links (VTL-70)', () => {
     expect(queryToHash('?sel=station:KBTV', '#map=8/44/-72.7')).toBeNull();
     expect(queryToHash('?utm_source=fpf', '')).toBeNull();
     expect(queryToHash('?sel=station:KBTV&utm_source=fpf', '')).toBe('#sel=station%3AKBTV');
+  });
+
+  it('preserves campaign parameters while moving map state into the hash', () => {
+    expect(queryWithoutViewState('?sel=station:KBTV&utm_source=fpf&utm_campaign=winter')).toBe(
+      '?utm_source=fpf&utm_campaign=winter',
+    );
+    expect(queryWithoutViewState('?map=8/44/-72.7&layers=cameras')).toBe('');
   });
 
   it('shares the plain site when there is no view state', () => {

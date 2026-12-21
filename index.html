@@ -6,7 +6,7 @@
     <title>VT LiveView — Live Vermont Roads, Weather &amp; Alerts</title>
     <meta
       name="description"
-      content="Free live map of Vermont: weather radar, NWS alerts, 511 road closures and collisions, traffic, river levels, ski conditions, camping, beaches and more."
+      content="Check live Vermont road conditions, traffic cameras, weather radar, closures, plows and ski conditions. Free, no account required."
     />
     <link rel="canonical" href="https://vtliveview.com/" />
 
@@ -44,12 +44,23 @@
     />
   </head>
   <body>
-    <noscript>
-      VT LiveView is an interactive map and needs JavaScript. Please enable JavaScript to see live
-      Vermont roads, weather and alerts. Without it, see
-      <a href="/roads">Vermont road conditions</a>.
-    </noscript>
-    <div id="root"></div>
+    <div id="root">
+      <main style="padding: 1rem; max-width: 46rem; margin: auto">
+        <h1>VT LiveView: Vermont roads, weather and alerts</h1>
+        <p>Check current Vermont road conditions, weather and outdoor conditions for free.</p>
+        <p>Explore the interactive map with JavaScript, or use these lightweight pages:</p>
+        <nav aria-label="Vermont conditions">
+          <ul>
+            <li><a href="/roads">Vermont road conditions</a></li>
+            <li><a href="/roads/seasonal">Seasonal road closures</a></li>
+            <li><a href="/plows">Vermont plow tracker</a></li>
+            <li><a href="/ski">Vermont ski conditions</a></li>
+            <li><a href="/towns">Vermont town weather</a></li>
+            <li><a href="/creemees">Vermont creemee stands</a></li>
+          </ul>
+        </nav>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
