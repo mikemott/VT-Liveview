@@ -14,9 +14,15 @@ interface WinterOutlookProps {
   lng: number;
   /** Extra class for where it sits (weather card, detail panel) */
   className?: string;
+  as?: 'div' | 'span';
 }
 
-export default function WinterOutlook({ lat, lng, className = '' }: WinterOutlookProps) {
+export default function WinterOutlook({
+  lat,
+  lng,
+  className = '',
+  as: Tag = 'div',
+}: WinterOutlookProps) {
   const { data } = useWinterOutlook(lat, lng);
   if (!data) return null;
   const text = describeWinterOutlook(data);
@@ -25,7 +31,7 @@ export default function WinterOutlook({ lat, lng, className = '' }: WinterOutloo
   const updated = getObservationAge(data.updatedAt);
   const lead = text.headline ?? 'Next 24 hours';
   return (
-    <div
+    <Tag
       className={`winter-outlook ${className}`}
       role="note"
       title={`National Weather Service forecast for the next ${data.hours} hours${
@@ -43,6 +49,6 @@ export default function WinterOutlook({ lat, lng, className = '' }: WinterOutloo
           </span>
         )}
       </span>
-    </div>
+    </Tag>
   );
 }

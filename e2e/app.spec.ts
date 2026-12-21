@@ -57,6 +57,32 @@ test.describe('app shell', () => {
 });
 
 test.describe('forecast', () => {
+  test('the weather card expands and collapses with native keyboard controls', async ({ page }) => {
+    await openApp(page);
+    const toggle = page.getByRole('button', { name: /^Weather forecast:/ });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText('Next 3 days')).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByText('Next 3 days')).toHaveCount(0);
+  });
+
+  test('weather imagery responds to theme and the actual mobile image size', async ({
+    page,
+    isMobile,
+  }) => {
+    await openApp(page);
+    const icon = page.locator('.current-weather .weather-icon img');
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveCSS('width', isMobile ? '28px' : '48px');
+    await expect(icon).toHaveCSS('filter', 'brightness(0.55)');
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await expect(icon).toHaveCSS('filter', 'none');
+  });
+
   test('a day card opens that day hour by hour', async ({ page }) => {
     await openApp(page);
     await expect(page.locator('.current-weather.loading')).toHaveCount(0, { timeout: 15_000 });

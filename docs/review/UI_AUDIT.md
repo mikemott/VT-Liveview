@@ -1,9 +1,8 @@
-# UI consistency and mobile polish audit (draft)
+# UI consistency and mobile polish audit
 
 Date: 2026-12-21. Baseline: production first polish pass (#187), with staging and
-homepage search identity (#188) approved separately. No UI implementation
-changes are included in this audit. Approval is needed before the Phase 4
-implementation in PROJECT.md.
+homepage search identity (#188) approved separately. Mike approved the priorities on 2026-12-21. The first implementation batch
+addresses the current-weather card only; the remaining items stay separate.
 
 ## Visual evidence and test scope
 
@@ -65,7 +64,7 @@ this review, so no performance scores or savings are claimed.
 - Physical iOS/Android check (including keyboard and browser toolbars).
 - Capture before/after screenshots; do not commit locally generated visual
   regression baseline PNGs (ADR 0002).
-- Approval of the findings/implementation order before changing UI code.
+- Findings and implementation order approved by Mike on 2026-12-21.
 
 No new features, analytics scripts, dependencies, state expansions or broad
 visual redesigns are proposed.
