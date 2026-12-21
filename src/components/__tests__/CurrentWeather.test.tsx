@@ -223,7 +223,24 @@ describe('CurrentWeather', () => {
     expect(screen.queryByText('Next 3 days')).toBeNull();
     expect(screen.queryByText('Tonight')).toBeNull();
   });
-  it.todo('the expandable card is keyboard operable (FINDINGS H15 / a11y)');
+  it('exposes a native forecast toggle and keeps the forecast outside the button', async () => {
+    renderWithClient(<CurrentWeather isMobile />);
+    const toggle = await screen.findByRole('button', { name: /^Weather forecast:/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle.tagName).toBe('BUTTON');
+    const details = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
+    expect(details).not.toBeVisible();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(details).toBeVisible();
+    const day = screen.getByRole('button', { name: /^Period 1:/ });
+    expect(toggle).not.toContainElement(day);
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(details).not.toBeVisible();
+  });
 
   describe('air quality (VTL-75)', () => {
     it('shows the nearest monitor reading with its category color', async () => {
