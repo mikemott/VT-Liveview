@@ -192,19 +192,6 @@ export default function CurrentWeather({
       {/* Hide description when mobile collapsed */}
       {!showMinimalView && <div className="weather-description">{weatherData.description}</div>}
 
-      {/* Air quality (VTL-75): nearest AirNow monitor */}
-      {!showMinimalView && aqNow && (
-        <div
-          className="weather-aqi"
-          title={`${pollutantLabel(aqNow.pollutant)} at the ${aqNow.name} monitor, ${Math.round(aqNow.distanceMi)} mi away (EPA AirNow)`}
-        >
-          <span className="weather-aqi-badge aqi-tone" style={aqiToneVars(aqNow.category)}>
-            AQI {aqNow.aqi}
-          </span>
-          <span className="weather-aqi-label">{aqiShortName(aqNow.category)}</span>
-        </div>
-      )}
-
       {/* Snow, ice, wind chill and gusts in the next 24 hours, when there are any */}
       {!showMinimalView && <WinterOutlook lat={qLat} lng={qLon} className="in-weather-card" />}
 
@@ -222,6 +209,19 @@ export default function CurrentWeather({
           >
             {vsNormal.text}
           </span>
+        </div>
+      )}
+
+      {/* Air quality (VTL-75): nearest AirNow monitor, last so it doesn't crowd the conditions */}
+      {!showMinimalView && aqNow && (
+        <div
+          className="weather-aqi"
+          title={`${pollutantLabel(aqNow.pollutant)} at the ${aqNow.name} monitor, ${Math.round(aqNow.distanceMi)} mi away (EPA AirNow)`}
+        >
+          <span className="weather-aqi-badge aqi-tone" style={aqiToneVars(aqNow.category)}>
+            AQI {aqNow.aqi}
+          </span>
+          <span className="weather-aqi-label">{aqiShortName(aqNow.category)}</span>
         </div>
       )}
 

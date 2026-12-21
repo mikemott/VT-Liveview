@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, openApp, openControls, test } from './fixtures';
 
 test.describe('app shell', () => {
@@ -73,10 +74,24 @@ test.describe('forecast', () => {
   });
 });
 
+/** Advisories and statements start as a pill on the map: open the popup */
+async function openAlerts(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^Show (the weather alert|\d+ weather alerts)$/ }).click();
+}
+
 test.describe('alerts', () => {
   // The alerts popup sits on the map, on phones too (VTL-85)
+  test('advisories start minimized to a pill', async ({ page }) => {
+    await openApp(page);
+    await expect(
+      page.getByRole('button', { name: /^Show (the weather alert|\d+ weather alerts)$/ }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Active alerts/ })).toHaveCount(0);
+  });
+
   test('lists merged NOAA alerts and supports keyboard activation', async ({ page }) => {
     await openApp(page);
+    await openAlerts(page);
 
     await expect(page.getByRole('heading', { name: /Active alerts \(\d+\)/ })).toBeVisible();
     const card = page.getByRole('button', {
@@ -93,6 +108,7 @@ test.describe('alerts', () => {
 
   test('shows the rest of the alerts on request', async ({ page }) => {
     await openApp(page);
+    await openAlerts(page);
     const statement = page.getByRole('button', {
       name: /^Show the area of Special Weather Statement/,
     });
@@ -106,6 +122,7 @@ test.describe('alerts', () => {
 
   test('dismissing an alert removes it from the list', async ({ page }) => {
     await openApp(page);
+    await openAlerts(page);
 
     const heading = page.getByRole('heading', { name: /Active alerts \(\d+\)/ });
     await expect(heading).toBeVisible();
@@ -285,6 +302,7 @@ test.describe('degraded backend', () => {
     // Radar comes straight from RainViewer, so it keeps working without the backend.
     await expect(page.getByRole('slider', { name: 'Radar timeline' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Active alerts/ })).toHaveCount(0);
+    await expect(page.locator('.alert-popup-pill')).toHaveCount(0);
     await expect(page.locator('.error-boundary')).toHaveCount(0);
   });
 });
