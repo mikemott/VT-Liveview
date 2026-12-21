@@ -11,6 +11,8 @@ primary_region = "ewr"
 [env]
   NODE_ENV = "production"
   PORT = "8080"
+  # Dedicated frontend preview; does not replace the ALLOWED_ORIGINS secret.
+  STAGING_ORIGIN = "https://staging.vt-liveview.pages.dev"
 
 [http_service]
   internal_port = 8080
