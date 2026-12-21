@@ -22,8 +22,6 @@
   margin: 0;
   font-size: var(--font-size-sm, 10px);
   font-weight: var(--font-weight-semibold, 600);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   color: var(--color-text-secondary, #374151);
 }
 
@@ -83,8 +81,6 @@
   font-size: var(--font-size-xs, 11px);
   font-weight: var(--font-weight-semibold, 600);
   color: var(--color-text-tertiary, #4b5563);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
 }
 
 .events-section h5 svg {

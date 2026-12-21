@@ -9,7 +9,7 @@ test.describe('app shell', () => {
 
     await expect(page.locator('.current-weather')).toBeVisible();
     await expect(page.locator('.current-weather.loading')).toHaveCount(0, { timeout: 15_000 });
-    await expect(page.getByRole('heading', { name: 'Weather Radar' })).toBeAttached();
+    await expect(page.getByRole('heading', { name: 'Weather radar' })).toBeAttached();
     await expect(page.locator('.error-boundary')).toHaveCount(0);
 
     expect(consoleErrors).toEqual([]);
@@ -69,7 +69,7 @@ test.describe('forecast', () => {
     await expect(hours.first()).toContainText('9 AM');
 
     await page.getByRole('button', { name: 'Back to the 3-day forecast' }).click();
-    await expect(page.getByText('Next 3 Days')).toBeVisible();
+    await expect(page.getByText('Next 3 days')).toBeVisible();
   });
 });
 
@@ -78,7 +78,7 @@ test.describe('alerts', () => {
   test('lists merged NOAA alerts and supports keyboard activation', async ({ page }) => {
     await openApp(page);
 
-    await expect(page.getByRole('heading', { name: /Active Alerts \(\d+\)/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Active alerts \(\d+\)/ })).toBeVisible();
     const card = page.getByRole('button', {
       name: /^Show the area of Winter Weather Advisory/,
     });
@@ -107,7 +107,7 @@ test.describe('alerts', () => {
   test('dismissing an alert removes it from the list', async ({ page }) => {
     await openApp(page);
 
-    const heading = page.getByRole('heading', { name: /Active Alerts \(\d+\)/ });
+    const heading = page.getByRole('heading', { name: /Active alerts \(\d+\)/ });
     await expect(heading).toBeVisible();
     const count = Number(/\((\d+)\)/.exec((await heading.textContent()) ?? '')?.[1]);
 
@@ -117,10 +117,10 @@ test.describe('alerts', () => {
     ).toHaveCount(0);
     if (count > 1) {
       await expect(
-        page.getByRole('heading', { name: `Active Alerts (${count - 1})` }),
+        page.getByRole('heading', { name: `Active alerts (${count - 1})` }),
       ).toBeVisible();
     } else {
-      await expect(page.getByRole('heading', { name: /Active Alerts/ })).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: /Active alerts/ })).toHaveCount(0);
     }
   });
 });
@@ -284,7 +284,7 @@ test.describe('degraded backend', () => {
 
     // Radar comes straight from RainViewer, so it keeps working without the backend.
     await expect(page.getByRole('slider', { name: 'Radar timeline' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Active Alerts/ })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /Active alerts/ })).toHaveCount(0);
     await expect(page.locator('.error-boundary')).toHaveCount(0);
   });
 });

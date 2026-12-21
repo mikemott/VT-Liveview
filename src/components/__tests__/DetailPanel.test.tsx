@@ -32,9 +32,9 @@ describe('DetailPanel', () => {
   });
 
   it.each<[string, DetailPanelContent, string]>([
-    ['alert', { type: 'alert', data: makeAlertFeature() }, 'Weather Alert'],
-    ['incident', { type: 'incident', data: makeVT511Incident() }, 'Traffic Incident'],
-    ['station', { type: 'station', data: makeStation() }, 'Weather Station'],
+    ['alert', { type: 'alert', data: makeAlertFeature() }, 'Weather alert'],
+    ['incident', { type: 'incident', data: makeVT511Incident() }, 'Traffic incident'],
+    ['station', { type: 'station', data: makeStation() }, 'Weather station'],
     ['location', { type: 'location', coordinates: { lat: 44.26, lng: -72.58 } }, "What's Here"],
   ])('renders the %s view with its title', async (_type, content, title) => {
     const { container } = render(<DetailPanel content={content} onClose={vi.fn()} isDark />);
@@ -190,7 +190,7 @@ describe('DetailPanel', () => {
       );
       const region = screen.getByRole('region', { name: 'Details' });
       expect(region).toHaveClass('bottom-sheet', 'detail-sheet', 'half');
-      expect(region.querySelector('.bottom-sheet-header h2')).toHaveTextContent('Weather Station');
+      expect(region.querySelector('.bottom-sheet-header h2')).toHaveTextContent('Weather station');
       expect(container.querySelector('.detail-panel-backdrop')).toBeNull();
       expect(document.body.style.overflow).toBe('');
 

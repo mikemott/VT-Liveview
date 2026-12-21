@@ -21,9 +21,7 @@
   color: var(--color-vermont-green);
   font-size: var(--font-size-xl);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-family: 'Montserrat', sans-serif;
+  font-family: var(--font-family);
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -92,8 +90,6 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   margin: 0;
   padding: 0 var(--space-2);
 }
@@ -113,8 +109,6 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .filter-offseason-toggle:hover {
@@ -660,7 +654,7 @@
   background: var(--color-warning-subtle);
   border: 1px solid var(--color-warning);
   border-radius: var(--radius-md);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   color: var(--color-text-secondary);
 }

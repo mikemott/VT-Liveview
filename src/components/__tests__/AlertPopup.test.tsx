@@ -49,7 +49,7 @@ describe('AlertPopup (VTL-85)', () => {
 
   it('shows the first alert, with the rest a click away', () => {
     renderPopup([WARNING, ADVISORY, STATEMENT]);
-    expect(screen.getByRole('heading', { name: 'Active Alerts (3)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Active alerts (3)' })).toBeInTheDocument();
     expect(card('Flash Flood Warning')).toBeInTheDocument();
     expect(card('Wind Advisory')).toBeNull();
 

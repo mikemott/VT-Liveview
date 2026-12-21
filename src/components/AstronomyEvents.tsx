@@ -41,7 +41,7 @@ export default function AstronomyEvents({ isDark = false }: AstronomyEventsProps
       <div className="section-header">
         <h4>
           <Sparkles size={14} className="section-icon" />
-          <span>Sky Events</span>
+          <span>Sky events</span>
           {activeShower && <span className="active-indicator" title="Active meteor shower!" />}
         </h4>
         <button

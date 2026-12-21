@@ -367,7 +367,7 @@ describe('TravelLayer', () => {
   it('swaps the incident list for the camping and stargazing panels', async () => {
     const { rerender } = render(<TravelLayer {...props} showCampingSites />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(screen.getByText('Camping & Outdoor Recreation')).toBeInTheDocument();
+    expect(screen.getByText('Camping & outdoor recreation')).toBeInTheDocument();
     expect(screen.queryByText('No travel incidents reported')).toBeNull();
 
     rerender(<TravelLayer {...props} showStargazing />);

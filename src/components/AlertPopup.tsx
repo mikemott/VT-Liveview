@@ -85,7 +85,7 @@ function AlertPopup({
     <div className="alert-popup-anchor">
       <section className={`alert-popup ${theme}`} aria-labelledby="alert-popup-title">
         <div className="alert-popup-header">
-          <h2 id="alert-popup-title">Active Alerts ({count})</h2>
+          <h2 id="alert-popup-title">Active alerts ({count})</h2>
           <button
             type="button"
             className="alert-popup-minimize"

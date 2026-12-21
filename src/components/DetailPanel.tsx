@@ -102,44 +102,44 @@ export default function DetailPanel({
 
     switch (content.type) {
       case 'alert':
-        return 'Weather Alert';
+        return 'Weather alert';
       case 'incident':
-        return 'Traffic Incident';
+        return 'Traffic incident';
       case 'station':
-        return 'Weather Station';
+        return 'Weather station';
       case 'camera':
-        return 'Traffic Camera';
+        return 'Traffic camera';
       case 'seasonalRoad':
-        return 'Seasonal Road';
+        return 'Seasonal road';
       case 'roadWeather':
-        return 'Road Weather';
+        return 'Road weather';
       case 'highwaySign':
-        return 'Highway Message';
+        return 'Highway message';
       case 'plow':
-        return 'Plow Truck';
+        return 'Plow truck';
       case 'corridorList':
       case 'corridor':
-        return 'Check a Road';
+        return 'Check a road';
       case 'airQuality':
-        return 'Air Quality';
+        return 'Air quality';
       case 'river':
-        return 'River Level';
+        return 'River level';
       case 'evCharger':
-        return 'EV Charger';
+        return 'EV charger';
       case 'fireDanger':
-        return 'Fire Danger';
+        return 'Fire danger';
       case 'ferry':
         return 'Ferry';
       case 'ski':
-        return 'Ski Area';
+        return 'Ski area';
       case 'beach':
         return 'Beach';
       case 'creemee':
-        return 'Creemee Stand';
+        return 'Creemee stand';
       case 'campground':
         return 'Campground';
       case 'campingArea':
-        return 'Backcountry Camping';
+        return 'Backcountry camping';
       case 'darkSky':
         return 'Stargazing';
       case 'location':

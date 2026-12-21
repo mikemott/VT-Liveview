@@ -75,12 +75,12 @@ describe('CampingContent', () => {
     fireEvent.click(backcountry);
     expect(props.onToggleCampgrounds).toHaveBeenCalledTimes(1);
     expect(props.onToggleBackcountrySites).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Backcountry Tips')).toBeNull();
+    expect(screen.queryByText('Backcountry tips')).toBeNull();
   });
 
   it('shows backcountry tips only when backcountry sites are shown and present', () => {
     render(<CampingContent {...props} showBackcountrySites backcountryCount={5} />);
-    expect(screen.getByText('Backcountry Tips')).toBeInTheDocument();
+    expect(screen.getByText('Backcountry tips')).toBeInTheDocument();
     expect(screen.getByText(/5 sites/)).toBeInTheDocument();
   });
 
