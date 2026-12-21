@@ -14,6 +14,8 @@ vi.mock('../../hooks/useWinterOutlook', () => ({ useWinterOutlook: () => ({ data
 // The camera strip has its own tests (NearbyCameras.test.tsx)
 vi.mock('../detail-views/NearbyCameras', () => ({ default: () => null }));
 vi.mock('../../hooks/useAirQuality', () => ({ useAirQuality: () => ({ data: undefined }) }));
+// "Conditions near me" has its own tests (NearMeDetail.test.tsx)
+vi.mock('../detail-views/NearMeDetail', () => ({ default: () => null }));
 vi.mock('../../hooks/useForecast', () => ({
   useForecast: () => ({ data: undefined, isLoading: true, error: null }),
 }));
@@ -35,7 +37,7 @@ describe('DetailPanel', () => {
     ['alert', { type: 'alert', data: makeAlertFeature() }, 'Weather alert'],
     ['incident', { type: 'incident', data: makeVT511Incident() }, 'Traffic incident'],
     ['station', { type: 'station', data: makeStation() }, 'Weather station'],
-    ['location', { type: 'location', coordinates: { lat: 44.26, lng: -72.58 } }, "What's Here"],
+    ['location', { type: 'location', coordinates: { lat: 44.26, lng: -72.58 } }, "What's here"],
   ])('renders the %s view with its title', async (_type, content, title) => {
     const { container } = render(<DetailPanel content={content} onClose={vi.fn()} isDark />);
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
@@ -82,6 +84,17 @@ describe('DetailPanel', () => {
     rerender(
       <DetailPanel
         content={{ type: 'incident', data: makeVT511Incident() }}
+        onClose={vi.fn()}
+        getShare={getShare}
+        isDark={false}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Share a link to this' })).toBeNull();
+
+    // A link from "Conditions near me" would give away where the person is
+    rerender(
+      <DetailPanel
+        content={{ type: 'nearMe', coordinates: { lat: 44.26, lng: -72.58 } }}
         onClose={vi.fn()}
         getShare={getShare}
         isDark={false}

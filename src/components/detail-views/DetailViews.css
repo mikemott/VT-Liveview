@@ -1227,3 +1227,17 @@
 .dark .camera-map-link {
   color: var(--color-accent-primary);
 }
+
+/* "Conditions near me" */
+.near-me-weather {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-lg);
+  color: var(--color-text-primary);
+}
+
+.near-me-temp {
+  font-family: 'Space Mono', monospace;
+  font-size: var(--font-size-3xl);
+  font-weight: 700;
+  margin-right: var(--space-2);
+}

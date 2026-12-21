@@ -32,6 +32,7 @@ export function panelPoint(content: DetailPanelContent): LngLat | null {
     case 'seasonalRoad':
     case 'ferry':
       return null;
+    case 'nearMe':
     case 'location':
       return [content.coordinates.lng, content.coordinates.lat];
     default:

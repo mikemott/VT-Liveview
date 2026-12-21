@@ -142,8 +142,10 @@ export default function DetailPanel({
         return 'Backcountry camping';
       case 'darkSky':
         return 'Stargazing';
+      case 'nearMe':
+        return 'Conditions near you';
       case 'location':
-        return "What's Here";
+        return "What's here";
       default:
         return 'Details';
     }
@@ -154,14 +156,18 @@ export default function DetailPanel({
       <h2>{getTitle()}</h2>
       {/* Incidents aren't in the shareable URL yet, and a plow won't be where a link
           says by the time it's opened, so no share button for them */}
-      {getShare && content?.type !== 'incident' && content?.type !== 'plow' && (
-        <ShareMenu
-          getShare={getShare}
-          isDark={isDark}
-          variant="panel"
-          label="Share a link to this"
-        />
-      )}
+      {/* "Near me" isn't shared either: the map is centred on the person's location */}
+      {getShare &&
+        content?.type !== 'incident' &&
+        content?.type !== 'plow' &&
+        content?.type !== 'nearMe' && (
+          <ShareMenu
+            getShare={getShare}
+            isDark={isDark}
+            variant="panel"
+            label="Share a link to this"
+          />
+        )}
       <button className="detail-panel-close" onClick={onClose} aria-label="Close detail panel">
         <X size={20} />
       </button>
