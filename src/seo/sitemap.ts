@@ -6,6 +6,7 @@ import { SITE_URL } from './page';
 import { ROAD_PAGE_PATHS } from './roadPages';
 import { SEASONAL_PAGE_PATHS } from './seasonalPages';
 import { SKI_PAGE_PATHS } from './skiPages';
+import { TOWN_PAGE_PATHS } from './townPages';
 
 export const SITE_PAGE_PATHS = [
   '/',
@@ -14,6 +15,7 @@ export const SITE_PAGE_PATHS = [
   '/plows',
   ...SKI_PAGE_PATHS,
   '/creemees',
+  ...TOWN_PAGE_PATHS,
 ];
 
 export function renderSitemap(): string {

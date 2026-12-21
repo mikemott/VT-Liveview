@@ -11,7 +11,11 @@ import type { HighwaySign } from '../services/highwaySignApi';
 import type { RiverGauge } from '../services/riverApi';
 import type { TravelIncident } from '../services/travelApi';
 import type { VT511ParsedIncident } from '../services/vt511Api';
-import type { MergedAlertData } from '../services/graphqlClient';
+import type {
+  CurrentWeatherData,
+  MergedAlertData,
+  WinterOutlookData,
+} from '../services/graphqlClient';
 import type { PlowTruck } from '../services/plowApi';
 import type { SkiResort } from '../services/skiApi';
 import type { CreemeeStand } from '../services/creemeeApi';
@@ -32,15 +36,19 @@ async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+/**
+ * GraphQL over GET, so the edge can cache it like the REST calls (Cloudflare
+ * caches GET only). The header satisfies Apollo's CSRF check for GET.
+ */
 async function graphql<T>(
   api: string,
   query: string,
   variables: Record<string, unknown> = {},
 ): Promise<T> {
-  const body = await getJson<{ data?: T }>(`${api}/graphql`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ query, variables }),
+  const params = new URLSearchParams({ query: query.replace(/\s+/g, ' ').trim() });
+  if (Object.keys(variables).length) params.set('variables', JSON.stringify(variables));
+  const body = await getJson<{ data?: T }>(`${api}/graphql?${params.toString()}`, {
+    headers: { 'apollo-require-preflight': 'true' },
   });
   if (!body.data) throw new Error('GraphQL returned no data');
   return body.data;
@@ -198,6 +206,73 @@ const CREEMEES = `query SeoCreemees { creemeeStands { id name town latitude long
 export async function loadCreemeeStands(api: string = DEFAULT_API): Promise<CreemeeStand[] | null> {
   try {
     return (await graphql<{ creemeeStands: CreemeeStand[] }>(api, CREEMEES)).creemeeStands;
+  } catch {
+    return null;
+  }
+}
+
+const round4 = (n: number): number => Math.round(n * 1e4) / 1e4;
+
+/** Latest NWS observation near a point, or null */
+export async function loadCurrentWeather(
+  lat: number,
+  lng: number,
+  api: string = DEFAULT_API,
+): Promise<CurrentWeatherData | null> {
+  try {
+    const data = await graphql<{ currentWeather: CurrentWeatherData | null }>(
+      api,
+      `
+        query SeoCurrent($lat: Float!, $lon: Float!) {
+          currentWeather(lat: $lat, lon: $lon) {
+            temperature
+            temperatureUnit
+            description
+            windSpeed
+            windDirection
+            humidity
+            timestamp
+            stationName
+            icon
+          }
+        }
+      `,
+      { lat: round4(lat), lon: round4(lng) },
+    );
+    return data.currentWeather;
+  } catch {
+    return null;
+  }
+}
+
+/** Snow, ice, wind chill and gusts expected over the next day, or null */
+export async function loadWinterOutlook(
+  lat: number,
+  lng: number,
+  api: string = DEFAULT_API,
+): Promise<WinterOutlookData | null> {
+  try {
+    const data = await graphql<{ winterOutlook: WinterOutlookData }>(
+      api,
+      `
+        query SeoWinter($lat: Float!, $lon: Float!) {
+          winterOutlook(lat: $lat, lon: $lon) {
+            hours
+            snowIn
+            iceIn
+            snowStart
+            snowEnd
+            heaviestStart
+            heaviestEnd
+            minWindChillF
+            maxGustMph
+            updatedAt
+          }
+        }
+      `,
+      { lat: round4(lat), lon: round4(lng) },
+    );
+    return data.winterOutlook;
   } catch {
     return null;
   }

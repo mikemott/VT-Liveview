@@ -251,6 +251,20 @@ describe('rate limiting', () => {
     }
   });
 
+  it('exempts GET /graphql with a query string, as the search pages send it', async () => {
+    const app = await loadApp({ RATE_LIMIT_MAX: '1' });
+    const url = `/graphql?query=${encodeURIComponent('{ __typename }')}`;
+    for (let i = 0; i < 3; i++) {
+      const res = await app.inject({
+        method: 'GET',
+        url,
+        headers: { 'apollo-require-preflight': 'true' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ data: { __typename: 'Query' } });
+    }
+  });
+
   it.todo('rate-limits POST /graphql with its own bucket (FINDINGS H3)');
   it('keys the rate limit on fly-client-ip behind the Fly proxy (FINDINGS H3)', async () => {
     server.use(http.get(VT511, () => HttpResponse.text('<ok/>')));
