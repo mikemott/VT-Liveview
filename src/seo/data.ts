@@ -14,6 +14,7 @@ import type { VT511ParsedIncident } from '../services/vt511Api';
 import type { MergedAlertData } from '../services/graphqlClient';
 import type { PlowTruck } from '../services/plowApi';
 import type { SkiResort } from '../services/skiApi';
+import type { CreemeeStand } from '../services/creemeeApi';
 import { toFloodIncident } from '../utils/floodIncidents';
 
 export const DEFAULT_API = 'https://vt-liveview-api.fly.dev';
@@ -185,6 +186,18 @@ const SKI = `query SeoSkiResorts { skiResorts { id name latitude longitude snowf
 export async function loadSkiResorts(api: string = DEFAULT_API): Promise<SkiResort[] | null> {
   try {
     return (await graphql<{ skiResorts: SkiResort[] }>(api, SKI)).skiResorts;
+  } catch {
+    return null;
+  }
+}
+
+const CREEMEES = `query SeoCreemees { creemeeStands { id name town latitude longitude
+  description specialties featured } }`;
+
+/** The curated creemee stand list, or null if the backend is down */
+export async function loadCreemeeStands(api: string = DEFAULT_API): Promise<CreemeeStand[] | null> {
+  try {
+    return (await graphql<{ creemeeStands: CreemeeStand[] }>(api, CREEMEES)).creemeeStands;
   } catch {
     return null;
   }
