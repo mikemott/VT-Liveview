@@ -28,6 +28,13 @@ describe('RightNow', () => {
       />,
     );
     expect(screen.getByRole('region', { name: 'Right now' })).toBeInTheDocument();
+    // Starts collapsed: a button with the count
+    const toggle = screen.getByRole('button', { name: /Right now/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent('2');
+    expect(screen.queryByRole('button', { name: /Minor flooding/ })).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(screen.getByRole('button', { name: /Minor flooding/ }));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'b' }));
   });
