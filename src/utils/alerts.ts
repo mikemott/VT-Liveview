@@ -70,3 +70,13 @@ export function alertBounds(
     [east, north],
   ];
 }
+
+/**
+ * Worth opening the alerts popup for: a Warning or Emergency, or anything NWS
+ * rates Extreme. Goes by the event name first, since NWS sometimes rates an
+ * advisory Severe and advisories are, by definition, a step below warnings.
+ */
+export function isUrgentAlert(alert: AlertFeature): boolean {
+  const { event, severity } = alert.properties;
+  return /\b(warning|emergency)\b/i.test(event) || severity === 'Extreme';
+}
