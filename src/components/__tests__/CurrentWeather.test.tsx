@@ -151,6 +151,7 @@ describe('CurrentWeather', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /^Period 1: 40°, Rain/ }));
       expect(await screen.findByText('Period 1, hour by hour')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Back to the 3-day forecast' })).toHaveFocus();
       expect(hourlyMock).toHaveBeenCalledWith(44.5, -73.2);
       const hours = await screen.findAllByRole('listitem');
       expect(hours).toHaveLength(12);
@@ -164,6 +165,7 @@ describe('CurrentWeather', () => {
       fireEvent.click(hours[0]!);
       fireEvent.click(screen.getByRole('button', { name: 'Back to the 3-day forecast' }));
       expect(screen.getByText('Next 3 days')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Period 1: 40°, Rain/ })).toHaveFocus();
       expect(document.querySelector('.current-weather.expanded')).not.toBeNull();
     });
 
