@@ -276,7 +276,7 @@ export default function CurrentWeather({
           {/* 3-Day Forecast: each card opens its hours */}
           {!hourlyPeriod && forecast.length > 0 && (
             <div className="forecast-section">
-              <div className="forecast-title">Next 3 Days</div>
+              <div className="forecast-title">Next 3 days</div>
               <div className="forecast-cards">
                 {forecast.map((period) => (
                   <button

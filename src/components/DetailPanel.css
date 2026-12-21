@@ -75,9 +75,7 @@
   margin: 0;
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
-  text-transform: uppercase;
   color: var(--color-vermont-green);
-  letter-spacing: var(--letter-spacing-wider);
 }
 
 .detail-panel-close {

@@ -146,7 +146,7 @@ describe('plow card', () => {
         getShare={() => ({ url: 'https://example.test', text: 'x' })}
       />,
     );
-    expect(await screen.findByText('Plow Truck')).toBeInTheDocument();
+    expect(await screen.findByText('Plow truck')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Share/ })).toBeNull();
   });
 });

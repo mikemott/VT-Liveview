@@ -102,7 +102,7 @@ describe('StargazingLayer', () => {
     const { container } = render(<StargazingLayer map={fake.asMap()} cloudCoverPercent={100} />);
     expect(screen.getByText('Tonight')).toBeInTheDocument();
     expect(container.querySelector('.moon-phase-name')?.textContent).toBeTruthy();
-    expect(screen.getByText('Sky Events')).toBeInTheDocument();
+    expect(screen.getByText('Sky events')).toBeInTheDocument();
 
     const segment = screen.getByText('2').closest('.legend-segment')!;
     fireEvent.mouseEnter(segment);

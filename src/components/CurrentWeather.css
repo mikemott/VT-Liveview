@@ -170,8 +170,6 @@
   font-weight: var(--font-weight-semibold);
   color: var(--color-vermont-green);
   margin-bottom: var(--space-3);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
   font-family: 'Space Mono', monospace;
 }
 

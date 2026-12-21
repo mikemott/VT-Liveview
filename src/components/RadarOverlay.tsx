@@ -191,7 +191,7 @@ export default function RadarOverlay({
     return (
       <div className={`radar-overlay ${isDark ? 'dark' : ''} collapsed`}>
         <div className="radar-header collapsed">
-          <h3>Weather Radar</h3>
+          <h3>Weather radar</h3>
           <span className="collapsed-hint">Hidden for stargazing</span>
         </div>
       </div>
@@ -201,7 +201,7 @@ export default function RadarOverlay({
   return (
     <div className={`radar-overlay ${isDark ? 'dark' : ''}`}>
       <div className="radar-header">
-        <h3>Weather Radar</h3>
+        <h3>Weather radar</h3>
         <button
           className="visibility-toggle"
           onClick={() => setVisible(!visible)}

@@ -24,7 +24,7 @@ function CampingContent({
       <div className="camping-content-inner">
         {/* Layer Toggles */}
         <div className="camping-layer-toggles">
-          <h4 className="camping-section-title">Camping & Outdoor Recreation</h4>
+          <h4 className="camping-section-title">Camping & outdoor recreation</h4>
 
           {/* Campgrounds */}
           <label className="camping-layer-toggle">
@@ -77,7 +77,7 @@ function CampingContent({
 
           {showBackcountrySites && backcountryCount > 0 && (
             <div className="info-section">
-              <h5>Backcountry Tips</h5>
+              <h5>Backcountry tips</h5>
               <ul className="tips-list">
                 <li>Clustered markers show multiple nearby sites</li>
                 <li>Click clusters to zoom in and reveal individual sites</li>

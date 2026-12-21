@@ -59,7 +59,7 @@ export default function AlertDetail({ alert, isDark }: AlertDetailProps) {
 
       {/* Area affected */}
       <div className="alert-section">
-        <div className="section-label">Areas Affected</div>
+        <div className="section-label">Areas affected</div>
         <div className="section-value">{areaDesc}</div>
       </div>
 

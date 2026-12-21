@@ -119,7 +119,7 @@ describe('CurrentWeather', () => {
   it('expands to a six-period forecast and the station name', async () => {
     renderWithClient(<CurrentWeather lat={44.5} lon={-73.2} />);
     fireEvent.click(await screen.findByText('Light Rain'));
-    expect(await screen.findByText('Next 3 Days')).toBeInTheDocument();
+    expect(await screen.findByText('Next 3 days')).toBeInTheDocument();
     expect(screen.getByText('Period 1')).toBeInTheDocument();
     expect(screen.getByText('Period 6')).toBeInTheDocument();
     expect(screen.queryByText('Period 7')).toBeNull();
@@ -158,12 +158,12 @@ describe('CurrentWeather', () => {
       expect(hours[11]).toHaveTextContent('1 AM41°');
       // A small chance gets no number
       expect(hours[11]).not.toHaveTextContent('%');
-      expect(screen.queryByText('Next 3 Days')).toBeNull();
+      expect(screen.queryByText('Next 3 days')).toBeNull();
 
       // Still expanded: clicks inside the hourly view don't collapse the card
       fireEvent.click(hours[0]!);
       fireEvent.click(screen.getByRole('button', { name: 'Back to the 3-day forecast' }));
-      expect(screen.getByText('Next 3 Days')).toBeInTheDocument();
+      expect(screen.getByText('Next 3 days')).toBeInTheDocument();
       expect(document.querySelector('.current-weather.expanded')).not.toBeNull();
     });
 
@@ -175,7 +175,7 @@ describe('CurrentWeather', () => {
       expect(await screen.findByText('Period 2, hour by hour')).toBeInTheDocument();
       fireEvent.click(screen.getByText('Light Rain'));
       fireEvent.click(screen.getByText('Light Rain'));
-      expect(screen.getByText('Next 3 Days')).toBeInTheDocument();
+      expect(screen.getByText('Next 3 days')).toBeInTheDocument();
     });
 
     it('says so when the hourly forecast is unavailable', async () => {
@@ -220,7 +220,7 @@ describe('CurrentWeather', () => {
     // The component retries twice before giving up
     await waitFor(() => expect(forecastMock).toHaveBeenCalledTimes(3), { timeout: 6000 });
     fireEvent.click(await screen.findByText('Light Rain'));
-    expect(screen.queryByText('Next 3 Days')).toBeNull();
+    expect(screen.queryByText('Next 3 days')).toBeNull();
     expect(screen.queryByText('Tonight')).toBeNull();
   });
   it.todo('the expandable card is keyboard operable (FINDINGS H15 / a11y)');

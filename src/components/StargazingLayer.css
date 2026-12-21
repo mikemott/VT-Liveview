@@ -310,8 +310,6 @@
   color: var(--color-text-tertiary);
   text-align: center;
   margin-bottom: var(--space-3);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   font-weight: var(--font-weight-medium);
 }
 

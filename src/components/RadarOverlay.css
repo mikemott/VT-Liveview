@@ -19,10 +19,8 @@
   margin: 0;
   font-size: var(--font-size-xl);
   font-weight: 700;
-  text-transform: uppercase;
   color: var(--color-vermont-green);
-  letter-spacing: 0.08em;
-  font-family: 'Montserrat', sans-serif;
+  font-family: var(--font-family);
   position: relative;
   padding-bottom: var(--space-3);
 }

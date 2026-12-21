@@ -578,7 +578,7 @@ function TravelLayer({
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
       <div className="section-header" onClick={() => setExpanded(!expanded)}>
         <h3>
-          Map Features
+          Map features
           {totalCount > 0 && <span className="incident-badge">{totalCount}</span>}
         </h3>
         <button
