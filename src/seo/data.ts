@@ -13,6 +13,7 @@ import type { TravelIncident } from '../services/travelApi';
 import type { VT511ParsedIncident } from '../services/vt511Api';
 import type { MergedAlertData } from '../services/graphqlClient';
 import type { PlowTruck } from '../services/plowApi';
+import type { SkiResort } from '../services/skiApi';
 import { toFloodIncident } from '../utils/floodIncidents';
 
 export const DEFAULT_API = 'https://vt-liveview-api.fly.dev';
@@ -171,6 +172,19 @@ export async function loadPlowTrucks(api: string = DEFAULT_API): Promise<PlowTru
   try {
     const body = await getJson<{ trucks?: PlowTruck[] }>(`${api}/api/plow-trucks`);
     return body.trucks ?? [];
+  } catch {
+    return null;
+  }
+}
+
+const SKI = `query SeoSkiResorts { skiResorts { id name latitude longitude snowfall24hr
+  snowfallCumulative lastSnowfall liftsOpen liftsTotal trailsOpen trailsTotal tempCurrent
+  tempHigh tempLow baseDepth lastUpdated status color logoUrl } }`;
+
+/** Ski conditions from skivermont.com via the backend, or null if they're down */
+export async function loadSkiResorts(api: string = DEFAULT_API): Promise<SkiResort[] | null> {
+  try {
+    return (await graphql<{ skiResorts: SkiResort[] }>(api, SKI)).skiResorts;
   } catch {
     return null;
   }
