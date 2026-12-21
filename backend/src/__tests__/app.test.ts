@@ -175,6 +175,42 @@ describe('CORS', () => {
     expect(res.body).not.toContain('"status":"ok"');
   });
 
+  it('production: permits only the configured staging origin alongside existing origins', async () => {
+    const staging = 'https://staging.vt-liveview.pages.dev';
+    const app = await loadApp({ ...prodEnv, STAGING_ORIGIN: staging });
+
+    for (const origin of [staging, 'https://example.org']) {
+      const res = await app.inject({
+        method: 'OPTIONS',
+        url: '/graphql',
+        headers: { origin, 'access-control-request-method': 'POST' },
+      });
+      expect(res.statusCode).toBe(204);
+      expect(res.headers['access-control-allow-origin']).toBe(origin);
+    }
+
+    for (const origin of [
+      'https://other-branch.vt-liveview.pages.dev',
+      'https://staging.vt-liveview.pages.dev.evil.example',
+      'http://staging.vt-liveview.pages.dev',
+    ]) {
+      const res = await app.inject({ method: 'GET', url: '/health', headers: { origin } });
+      expect(res.statusCode).toBeGreaterThanOrEqual(400);
+      expect(res.headers['access-control-allow-origin']).toBeUndefined();
+    }
+  });
+
+  it('production: staging is blocked if it is not configured', async () => {
+    const app = await loadApp({ ...prodEnv, STAGING_ORIGIN: undefined });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/health',
+      headers: { origin: 'https://staging.vt-liveview.pages.dev' },
+    });
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
   it('production: allows requests without an Origin header', async () => {
     const app = await loadApp(prodEnv);
 

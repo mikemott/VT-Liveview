@@ -122,6 +122,10 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
       .filter(Boolean),
   );
 
+  // Keep the existing production allowlist intact. Only the configured stable
+  // staging origin is added; other branch and hash previews are not trusted.
+  if (env.STAGING_ORIGIN) allowedOrigins.add(env.STAGING_ORIGIN);
+
   // Enable CORS with origin validation callback
   await fastify.register(cors, {
     origin: isProd()

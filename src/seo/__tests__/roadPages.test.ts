@@ -62,6 +62,21 @@ const data = (over: Partial<RoadData['sources']> = {}, unavailable: string[] = [
   fetchedAt: NOW,
 });
 
+describe('homepage search identity', () => {
+  it('publishes the same website identity as the canonical home URL', () => {
+    const html = readFileSync(join(__dirname, '../../../index.html'), 'utf8');
+    const jsonLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    expect(jsonLd).not.toBeNull();
+    expect(JSON.parse(jsonLd![1])).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'VT LiveView',
+      url: 'https://vtliveview.com/',
+    });
+    expect(html).toContain('<link rel="canonical" href="https://vtliveview.com/" />');
+  });
+});
+
 describe('road page slugs', () => {
   it('makes readable, unique slugs that round-trip', () => {
     expect(corridorSlug(i89)).toBe('i-89-burlington-montpelier');

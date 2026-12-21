@@ -17,6 +17,8 @@ const envSchema = z.object({
 
   // CORS configuration (production only)
   ALLOWED_ORIGINS: z.string().optional(),
+  // Optional exact origin for the stable staging frontend, not all previews.
+  STAGING_ORIGIN: z.string().url().optional(),
 
   // REST rate limit per client IP per minute (GraphQL and /health are exempt).
   // A page load makes ~9 REST calls. The E2E server raises it: parallel test
