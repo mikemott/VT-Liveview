@@ -1,0 +1,17 @@
+{
+  "results": [
+    {
+      "layerId": 2,
+      "layerName": "Footprint",
+      "attributes": {
+        "name": "zz_ssmv11036tS__T0001_latest.grib2",
+        "idp_validtime": "12/21/2026 12:00:00 PM"
+      }
+    },
+    {
+      "layerId": 3,
+      "layerName": "Image",
+      "attributes": { "Service Pixel Value": "0.17", "Classify.Pixel Value": "0.170000" }
+    }
+  ]
+}

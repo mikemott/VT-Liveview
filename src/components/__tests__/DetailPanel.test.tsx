@@ -13,6 +13,10 @@ import {
 vi.mock('../../hooks/useWinterOutlook', () => ({ useWinterOutlook: () => ({ data: undefined }) }));
 // The camera strip has its own tests (NearbyCameras.test.tsx)
 vi.mock('../detail-views/NearbyCameras', () => ({ default: () => null }));
+// Weather now and snow have their own tests (CurrentHere/SnowHere tests)
+vi.mock('../detail-views/CurrentHere', () => ({ default: () => null }));
+vi.mock('../detail-views/SnowHere', () => ({ default: () => null }));
+
 vi.mock('../../hooks/useAirQuality', () => ({ useAirQuality: () => ({ data: undefined }) }));
 // "Conditions near me" has its own tests (NearMeDetail.test.tsx)
 vi.mock('../detail-views/NearMeDetail', () => ({ default: () => null }));

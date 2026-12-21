@@ -13,6 +13,7 @@ import {
 } from '../services/__tests__/arcgisFixtures.js';
 import { VTRANS_511_LOOKUP } from '../services/cameraLocations.js';
 import { PLOW_URL } from '../services/plowTrucks.js';
+import { DEPTH_URL } from '../services/snow.js';
 
 const NOAA = 'https://api.weather.gov';
 const VT_511 = 'https://nec-por.ne-compass.com/NEC.XmlDataPortal/api/c2c';
@@ -109,6 +110,21 @@ export const upstreamHandlers = [
     HttpResponse.json(loadJson('noaa/observation-latest.json')),
   ),
   http.get(`${NOAA}/alerts/active`, () => HttpResponse.json(loadJson('noaa/alerts-vt.json'))),
+  // Snowfall reports (PNS) and NOHRSC snow depth
+  http.get(`${NOAA}/products/types/PNS/locations/:office`, ({ params }) =>
+    HttpResponse.json(
+      loadJson(params.office === 'ALY' ? 'noaa/pns/list-aly.json' : 'noaa/pns/list-btv.json'),
+    ),
+  ),
+  http.get(`${NOAA}/products/:id`, ({ params }) => {
+    const file = { 'pns-btv-2': 'btv-2', 'pns-btv-1': 'btv-1', 'pns-aly-1': 'aly-1' }[
+      String(params.id)
+    ];
+    return file
+      ? HttpResponse.json({ productText: loadText(`noaa/pns/${file}.txt`) })
+      : new HttpResponse(null, { status: 404 });
+  }),
+  http.get(DEPTH_URL, () => HttpResponse.json(loadJson('nohrsc/identify.json'))),
   http.get(`${NOAA}/zones/forecast/:zoneId`, ({ params }) =>
     HttpResponse.json(zoneFixture(String(params.zoneId))),
   ),

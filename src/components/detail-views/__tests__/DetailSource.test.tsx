@@ -29,6 +29,8 @@ import {
 
 // The camera strip has its own tests (NearbyCameras.test.tsx)
 vi.mock('../NearbyCameras', () => ({ default: () => null }));
+vi.mock('../CurrentHere', () => ({ default: () => null }));
+vi.mock('../SnowHere', () => ({ default: () => null }));
 vi.mock('../../../hooks/useForecast', () => ({
   useForecast: () => ({ data: undefined, isLoading: false, error: null }),
 }));

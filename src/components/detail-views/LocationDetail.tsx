@@ -2,11 +2,10 @@
  * LocationDetail - "What's here?" for a point on the map (VTL-65)
  *
  * Answers "what's it like there?": the town it's in, alerts covering it, the
- * forecast for that spot, the nearest road temperature and camera, closures
+ * weather now, snow (coming, on the ground, measured nearby), the forecast, the nearest road temperature and camera, closures
  * and accidents close by, and sunrise/sunset.
  */
 import { AlertTriangle, Sunrise, Sunset } from 'lucide-react';
-import WinterOutlook from '../WinterOutlook';
 import { useForecast } from '../../hooks/useForecast';
 import { useAirQuality } from '../../hooks/useAirQuality';
 import { aqiCategory, aqiShortName, pollutantLabel, upcomingAirDays } from '../../utils/aqi';
@@ -19,6 +18,8 @@ import type { DetailPanelContent, LocationContext, NearbyItem } from '../../type
 import { nwsPointForecastUrl, SOURCES } from '../../utils/sourceLinks';
 import { DetailHeader, DetailSource } from './DetailParts';
 import NearbyCameras from './NearbyCameras';
+import CurrentHere from './CurrentHere';
+import SnowHere from './SnowHere';
 import AqiBadge, { AqiForecastList } from './AqiBadge';
 import './DetailViews.css';
 
@@ -120,12 +121,18 @@ export default function LocationDetail({
       )}
 
       <div className="detail-section">
+        <div className="section-label">Weather now</div>
+        <CurrentHere lat={lat} lng={lng} />
+      </div>
+
+      <SnowHere lat={lat} lng={lng} />
+
+      <div className="detail-section">
         <div className="section-label">Forecast</div>
         {isLoading && <p className="detail-note">Loading forecast…</p>}
         {error && !isLoading && (
           <p className="detail-note">Couldn't load the forecast for this spot right now.</p>
         )}
-        <WinterOutlook lat={lat} lng={lng} className="location-winter-outlook" />
         {periods.length > 0 && (
           <ul className="location-forecast">
             {periods.map((p) => (

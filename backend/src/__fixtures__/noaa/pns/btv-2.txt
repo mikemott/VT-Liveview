@@ -1,0 +1,30 @@
+NOUS41 KBTV 211640
+PNSBTV
+
+Public Information Statement
+National Weather Service Burlington VT
+1139 AM EST Mon Dec 21 2026
+
+...SNOWFALL REPORTS...
+
+...Vermont...
+
+...Chittenden County...
+1 NW Westford                3.6 Inch   0842 AM 12/21  NWS Employee
+Williston                    2.3 Inch   0700 AM 12/21  COCORAHS
+
+...Lamoille County...
+Smugglers Notch              4.4 Inch   0949 AM 12/21  NWS Employee
+
+&&
+
+**METADATA**
+12/21/2026, 0842 AM, VT, Chittenden, , , , 44.627457281867, -73.041377390288, SNOW, 3.6, Inch, NWS Employee, Storm total snowfall,
+12/21/2026, 0700 AM, VT, Chittenden, Williston, , , 44.4367, -73.07155, SNOW_24, 2.3, Inch, COCORAHS, 24 hour snowfall,
+12/21/2026, 0949 AM, VT, Lamoille, , , , 44.5553236, -72.7956769, SNOW, 4.4, Inch, NWS Employee, Storm total snowfall,
+12/21/2026, 0700 AM, VT, Lamoille, Stowe, , , 44.46399, -72.69071, SNOWDEPTH, 6, Inch, COCORAHS, Snow depth,
+12/21/2026, 0705 AM, NY, Franklin, 1 NNE Harrietstown, , , 44.41359, -74.15211, SNOW_24, 4.8, Inch, COCORAHS, 24 hour snowfall,
+
+Observations are collected from a variety of sources with varying
+equipment and exposures.
+$$

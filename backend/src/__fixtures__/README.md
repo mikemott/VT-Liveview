@@ -55,3 +55,11 @@ valid sites. The tests pad these fixtures by cloning the first record
 Other directories (for example `collectors/`) belong to other test suites.
 
 To capture real responses for comparison, run `scripts/record-fixtures.sh` from the repo root (writes to the gitignored `fixtures-recorded/`).
+
+## Snow fixtures
+
+| Fixture | Stands in for |
+|---|---|
+| `noaa/pns/list-btv.json`, `noaa/pns/list-aly.json` | `https://api.weather.gov/products/types/PNS/locations/{BTV,ALY}` (two recent BTV statements and one from four days earlier; one ALY statement) |
+| `noaa/pns/btv-1.txt`, `btv-2.txt`, `aly-1.txt` | `productText` of each statement: METADATA lines with a repeated report, a report with no place name, a snow depth line (ignored), an unreadable amount, an Adirondack report outside the area and a Connecticut one |
+| `nohrsc/identify.json` | `https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer/identify` at Mount Mansfield (0.17 m of snow, valid 12Z) |
