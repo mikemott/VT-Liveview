@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   fetchCurrentWeather,
@@ -45,6 +45,20 @@ export default function CurrentWeather({
   const detailsId = useId();
   // The forecast card showing its hours, by start time: the periods shift as the forecast refreshes
   const [hourlyStart, setHourlyStart] = useState<string | null>(null);
+  const summaryRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const dayRefs = useRef(new Map<string, HTMLButtonElement>());
+  const pendingFocus = useRef<{ day: string } | 'back' | null>(null);
+
+  // Switching views removes the activating button. Move focus to the new control
+  // and restore it to the originating period when returning to the day cards.
+  useLayoutEffect(() => {
+    const target = pendingFocus.current;
+    pendingFocus.current = null;
+    if (!isExpanded || !target) return;
+    const button = target === 'back' ? backRef.current : dayRefs.current.get(target.day);
+    (button ?? summaryRef.current)?.focus();
+  }, [hourlyStart, isExpanded]);
 
   // About 1 km: a small pan doesn't refetch, and the backend's per-point cache gets hits (VTL-86)
   const qLat = roundWeatherCoord(lat);
@@ -146,6 +160,7 @@ export default function CurrentWeather({
     >
       <button
         type="button"
+        ref={summaryRef}
         className="weather-summary"
         aria-expanded={isExpanded}
         aria-controls={detailsId}
@@ -246,8 +261,12 @@ export default function CurrentWeather({
                 <div className="forecast-hourly-header">
                   <button
                     type="button"
+                    ref={backRef}
                     className="forecast-back"
-                    onClick={() => setHourlyStart(null)}
+                    onClick={() => {
+                      pendingFocus.current = { day: hourlyPeriod.startTime };
+                      setHourlyStart(null);
+                    }}
                     aria-label="Back to the 3-day forecast"
                   >
                     <ChevronLeft size={16} />
@@ -294,7 +313,14 @@ export default function CurrentWeather({
                       type="button"
                       key={period.startTime}
                       className="forecast-card"
-                      onClick={() => setHourlyStart(period.startTime)}
+                      ref={(node) => {
+                        if (node) dayRefs.current.set(period.startTime, node);
+                        else dayRefs.current.delete(period.startTime);
+                      }}
+                      onClick={() => {
+                        pendingFocus.current = 'back';
+                        setHourlyStart(period.startTime);
+                      }}
                       aria-label={`${period.name}: ${Math.round(period.temperature)}°, ${period.shortForecast}. Show hour by hour`}
                     >
                       <span className="forecast-period-label">{period.name}</span>
