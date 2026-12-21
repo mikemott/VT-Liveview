@@ -124,7 +124,13 @@ ${p.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" 
 <meta property="og:description" content="${esc(p.description)}">
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${SITE_URL}/og-image.jpg">
+<meta property="og:image:alt" content="VT LiveView: live Vermont roads, weather and alerts">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(p.title)}">
+<meta name="twitter:description" content="${esc(p.description)}">
+<meta name="twitter:image" content="${SITE_URL}/og-image.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="application/ld+json">${scriptJson(jsonLd)}</script>
@@ -138,7 +144,7 @@ ${p.body}
 </main>
 <footer class="site">
 <p>${SITE_NAME} is a free, live map of Vermont built from public data: VTrans road weather stations, cameras and highway message signs, VT 511, and the National Weather Service. Always check conditions before you travel, and follow posted signs and closures.</p>
-<p><a href="/roads">Road conditions</a> · <a href="/roads/seasonal">Seasonal road closures</a> · <a href="/plows">Plow tracker</a> · <a href="/ski">Ski conditions</a> · <a href="/creemees">Creemee stands</a> · <a href="/towns">Towns</a> · <a href="/">Live map</a></p>
+<nav aria-label="Vermont conditions"><a href="/roads">Road conditions</a> · <a href="/roads/seasonal">Seasonal road closures</a> · <a href="/plows">Plow tracker</a> · <a href="/ski">Ski conditions</a> · <a href="/creemees">Creemee stands</a> · <a href="/towns">Towns</a> · <a href="/">Live map</a></nav>
 </footer>
 </body>
 </html>`;

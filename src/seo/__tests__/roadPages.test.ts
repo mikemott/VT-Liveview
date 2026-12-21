@@ -119,7 +119,8 @@ describe('renderCorridorPage', () => {
 
   it('says plainly when a stretch has nothing reported or a feed is down', () => {
     const html = renderCorridorPage(i89, data({}, ['VT 511 reports']), []);
-    expect(html).toContain('No problems reported right now');
+    expect(html).toContain('Limited information — some reports are unavailable');
+    expect(html).not.toContain('No problems reported right now');
     expect(html).not.toContain('No VT 511 reports on I-89');
     expect(html).toContain('VT 511 reports are unavailable right now');
     expect(html).toContain('Not available right now: VT 511 reports.');
@@ -177,6 +178,8 @@ describe('road page functions', () => {
 
   it('does not call a 511 outage a quiet day on /roads', () => {
     const html = renderRoadsIndex(data({}, ['VT 511 reports']));
+    expect(html).toContain('class="tone warn">Limited');
+    expect(html).not.toContain('class="tone ok">');
     expect(html).not.toContain('0 crash');
     expect(html).not.toContain('None reported on VT 511');
     expect(html).toContain('VT 511 reports are unavailable right now');

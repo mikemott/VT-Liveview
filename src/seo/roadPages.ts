@@ -44,7 +44,11 @@ export function forecastPointFor(c: Corridor): { lat: number; lng: number } {
 export const mapLink = (sel: string): string =>
   `/#sel=${encodeURIComponent(sel).replace('%3A', ':')}`;
 
-const TONE_WORD: Record<CorridorTone, string> = { bad: 'Problem', warn: 'Caution', ok: 'Clear' };
+const TONE_WORD: Record<CorridorTone, string> = {
+  bad: 'Problem',
+  warn: 'Caution',
+  ok: 'Nothing reported',
+};
 
 export function updatedLine(at: Date): string {
   return `<p class="updated">Updated ${esc(vermontTime(at))} on ${esc(vermontDate(at))}. Conditions change quickly; reload for the latest.</p>`;
@@ -56,8 +60,18 @@ function unavailableLine(unavailable: string[]): string {
     : '';
 }
 
-function statusBox(r: CorridorReport): string {
-  const { tone, headline, reasons } = r.status;
+/** Don't treat a failed feed as evidence that no problems exist. */
+function pageStatus(r: CorridorReport, data: RoadData): CorridorReport['status'] {
+  if (r.status.tone !== 'ok' || !data.unavailable.length) return r.status;
+  return {
+    tone: 'warn',
+    headline: 'Limited information — some reports are unavailable',
+    reasons: r.status.reasons,
+  };
+}
+
+function statusBox(r: CorridorReport, data: RoadData): string {
+  const { tone, headline, reasons } = pageStatus(r, data);
   const list = reasons.length
     ? `<ul>${reasons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
     : '';
@@ -188,7 +202,7 @@ export function renderCorridorPage(
   const body = `<h1>${esc(corridor.route)} road conditions: ${esc(corridor.name)}</h1>
 ${updatedLine(data.fetchedAt)}
 <p>Live conditions on the ${esc(corridor.route)} ${kind} between ${esc(corridor.name)}${esc(via)}: pavement temperatures, crashes and closures, highway messages, cameras and weather alerts.</p>
-${statusBox(r)}
+${statusBox(r, data)}
 <a class="cta" href="${mapLink(`corridor:${corridor.id}`)}">See ${esc(corridor.route)} on the live map</a>
 ${unavailableLine(data.unavailable)}
 ${sections.join('\n')}
@@ -196,7 +210,7 @@ ${otherRoads(corridor)}`;
 
   return renderPage({
     title: `${title(corridor)} road conditions now | VT LiveView`,
-    description: `Live ${title(corridor)} conditions: ${r.status.headline}. Pavement temperatures, VT 511 reports, highway messages and cameras, updated every few minutes.`,
+    description: `Check live ${title(corridor)} road conditions in Vermont: pavement temperatures, crashes, closures, highway messages, traffic cameras and weather alerts.`,
     path: corridorPath(corridor),
     crumbs: [
       { name: 'Road conditions', path: '/roads' },
@@ -215,16 +229,17 @@ function notableIncidents(incidents: readonly TravelIncident[]): TravelIncident[
 export function renderRoadsIndex(data: RoadData): string {
   const reports = CORRIDORS.map((c) => buildCorridorReport(c, data.sources));
   const rows = reports
-    .map(
-      (r) =>
-        `<li><span class="tone ${r.status.tone}">${TONE_WORD[r.status.tone]}</span> <a href="${corridorPath(r.corridor)}">${esc(title(r.corridor))}</a><br><span class="small">${esc(r.status.headline)}</span></li>`,
-    )
+    .map((r) => {
+      const status = pageStatus(r, data);
+      const label =
+        r.status.tone === 'ok' && data.unavailable.length ? 'Limited' : TONE_WORD[status.tone];
+      return `<li><span class="tone ${status.tone}">${label}</span> <a href="${corridorPath(r.corridor)}">${esc(title(r.corridor))}</a><br><span class="small">${esc(status.headline)}</span></li>`;
+    })
     .join('');
   const notable = notableIncidents(data.sources.incidents);
   const roadwork = data.sources.incidents.length - notable.length;
   const stations = data.sources.roadWeather.filter((s) => s.pavementTempC !== null);
   const freezing = stations.filter((s) => s.pavementTempC! <= 0).length;
-  const problems = reports.filter((r) => r.status.tone !== 'ok').length;
 
   const summary = [
     stations.length
@@ -253,7 +268,8 @@ ${notable.length ? incidentList(notable) : no511(data) ? `<p>${NO_511}</p>` : '<
 
   return renderPage({
     title: 'Vermont road conditions now: closures, ice and cameras | VT LiveView',
-    description: `Live Vermont road conditions: ${problems} of ${reports.length} main roads and passes with something reported. Pavement temperatures, VT 511 crashes and closures, highway messages and cameras.`,
+    description:
+      'Check live Vermont road conditions on I-89, I-91, major highways and mountain passes. Pavement temperatures, crashes, closures, highway messages and traffic cameras.',
     path: '/roads',
     crumbs: [{ name: 'Road conditions', path: '/roads' }],
     body,
