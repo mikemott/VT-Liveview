@@ -67,7 +67,7 @@ describe('homepage search identity', () => {
     const html = readFileSync(join(__dirname, '../../../index.html'), 'utf8');
     const jsonLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     expect(jsonLd).not.toBeNull();
-    expect(JSON.parse(jsonLd![1])).toEqual({
+    expect(JSON.parse(jsonLd?.[1] ?? '')).toEqual({
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       name: 'VT LiveView',
