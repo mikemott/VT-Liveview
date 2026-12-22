@@ -3,7 +3,15 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { getMapStyle, isDarkMode, onThemeChange, vermontBorderSource } from '../mapStyles';
+import {
+  getMapStyle,
+  isDarkMode,
+  onThemeChange,
+  readSavedTheme,
+  saveTheme,
+  vermontBorderSource,
+} from '../mapStyles';
+import { getMapSeason, MAP_SEASONS, parseSeasonOverride } from '../../config/seasons';
 import { VERMONT_OUTLINE } from '../../data/vermontOutline';
 import { pointInGeometry } from '../geo';
 
@@ -51,6 +59,48 @@ describe('getMapStyle', () => {
   it('should have multiple layers for a complete map', () => {
     const style = getMapStyle(false);
     expect(style.layers.length).toBeGreaterThan(10);
+  });
+
+  it('produces distinct seasonal land and water palettes in both light and dark modes', () => {
+    const paintOf = (isDark: boolean, season: (typeof MAP_SEASONS)[number], id: string) => {
+      const layer = getMapStyle(isDark, season).layers.find((l) => l.id === id);
+      return layer && 'paint' in layer ? JSON.stringify(layer.paint) : '';
+    };
+    const lightEarths = new Set(MAP_SEASONS.map((s) => paintOf(false, s, 'earth')));
+    const lightWaters = new Set(MAP_SEASONS.map((s) => paintOf(false, s, 'water')));
+    const darkEarths = new Set(MAP_SEASONS.map((s) => paintOf(true, s, 'earth')));
+    expect(lightEarths.size).toBe(4);
+    expect(lightWaters.size).toBe(4);
+    expect(darkEarths.size).toBe(4);
+  });
+});
+
+describe('seasonal calendar and theme persistence', () => {
+  it('maps months to Vermont seasons', () => {
+    expect(getMapSeason(new Date('2026-01-15T12:00:00'))).toBe('winter');
+    expect(getMapSeason(new Date('2026-03-15T12:00:00'))).toBe('winter');
+    expect(getMapSeason(new Date('2026-12-22T12:00:00'))).toBe('winter');
+    expect(getMapSeason(new Date('2026-04-15T12:00:00'))).toBe('spring');
+    expect(getMapSeason(new Date('2026-05-15T12:00:00'))).toBe('spring');
+    expect(getMapSeason(new Date('2026-07-15T12:00:00'))).toBe('summer');
+    expect(getMapSeason(new Date('2026-10-15T12:00:00'))).toBe('fall');
+  });
+
+  it('parses valid ?season overrides and ignores unknown values', () => {
+    expect(parseSeasonOverride('?season=fall')).toBe('fall');
+    expect(parseSeasonOverride('?season=WINTER')).toBe('winter');
+    expect(parseSeasonOverride('?season=monsoon')).toBeNull();
+    expect(parseSeasonOverride('')).toBeNull();
+  });
+
+  it('persists manual theme choices in localStorage', () => {
+    localStorage.clear();
+    expect(readSavedTheme()).toBeNull();
+    saveTheme(true);
+    expect(readSavedTheme()).toBe(true);
+    saveTheme(false);
+    expect(readSavedTheme()).toBe(false);
+    localStorage.clear();
   });
 });
 

@@ -33,6 +33,12 @@ const reporting = (r: SkiResort | null): r is SkiResort => r !== null && isSkiRe
 const inches = (v: number | null): string => (v === null ? '–' : `${v}"`);
 const counts = (open: number, total: number): string =>
   total > 1 || open > 0 ? `${open} of ${total}` : '–';
+const compactCounts = (open: number, total: number): string =>
+  total > 1 || open > 0 ? `${open}/${total}` : '–';
+const seasonSnowfall = (r: SkiResort): number | null =>
+  r.snowfallCumulative === 0 && ((r.lastSnowfall ?? 0) > 0 || (r.snowfall24hr ?? 0) > 0)
+    ? null
+    : r.snowfallCumulative;
 
 const TONE = { green: 'ok', yellow: 'warn', red: 'bad' } as const;
 const toneOf = (r: SkiResort): 'ok' | 'warn' | 'bad' => TONE[r.color as keyof typeof TONE] ?? 'bad';
@@ -84,11 +90,13 @@ export function renderSkiIndex(data: SkiData): string {
             : ' No new snow reported in the last 24 hours.'
         }`;
 
-  const table = `<table><thead><tr><th>Ski area</th><th>New snow (24 h)</th><th>Base</th><th>Trails open</th><th>Lifts open</th></tr></thead><tbody>${rows
+  const showBase = open.some(({ r }) => r?.baseDepth !== null);
+  const colSpan = showBase ? 4 : 3;
+  const table = `<table><thead><tr><th>Ski area</th><th class="num">24 h snow</th>${showBase ? '<th class="num">Base</th>' : ''}<th class="num">Trails</th><th class="num">Lifts</th></tr></thead><tbody>${rows
     .map(({ a, r }) =>
       reporting(r)
-        ? `<tr><td><a href="${skiPath(a)}">${esc(a.name)}</a></td><td>${inches(r.snowfall24hr)}</td><td>${inches(r.baseDepth)}</td><td>${counts(r.trailsOpen, r.trailsTotal)}</td><td>${counts(r.liftsOpen, r.liftsTotal)}</td></tr>`
-        : `<tr><td><a href="${skiPath(a)}">${esc(a.name)}</a></td><td colspan="4" class="small">Not reporting conditions</td></tr>`,
+        ? `<tr><td><a href="${skiPath(a)}">${esc(a.name)}</a></td><td class="num">${inches(r.snowfall24hr)}</td>${showBase ? `<td class="num">${inches(r.baseDepth)}</td>` : ''}<td class="num">${compactCounts(r.trailsOpen, r.trailsTotal)}</td><td class="num">${compactCounts(r.liftsOpen, r.liftsTotal)}</td></tr>`
+        : `<tr><td><a href="${skiPath(a)}">${esc(a.name)}</a></td><td colspan="${colSpan}" class="small">Not reporting conditions</td></tr>`,
     )
     .join('')}</tbody></table>`;
 
@@ -126,7 +134,7 @@ export function renderSkiArea(area: SkiArea, data: SkiData, forecast: ForecastPe
 <tr><th>New snow (24 h)</th><td>${inches(r.snowfall24hr)}</td></tr>
 <tr><th>Base depth</th><td>${inches(r.baseDepth)}</td></tr>
 <tr><th>Last snowfall</th><td>${inches(r.lastSnowfall)}</td></tr>
-<tr><th>Season snowfall</th><td>${inches(r.snowfallCumulative)}</td></tr>
+<tr><th>Season snowfall</th><td>${inches(seasonSnowfall(r))}</td></tr>
 <tr><th>Trails open</th><td>${counts(r.trailsOpen, r.trailsTotal)}</td></tr>
 <tr><th>Lifts open</th><td>${counts(r.liftsOpen, r.liftsTotal)}</td></tr>
 <tr><th>Temperature</th><td>${r.tempCurrent === null ? '–' : `${r.tempCurrent}°F`}</td></tr>

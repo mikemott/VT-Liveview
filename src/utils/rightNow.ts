@@ -102,15 +102,50 @@ export function rightNowItems(
       severity: roadWeatherSeverity(s),
     });
   }
-  for (const s of src.signs) {
-    add({
-      kind: 'sign',
-      id: s.id,
-      layer: 'highwaySigns',
-      title: signRoad(s) || s.name,
-      detail: `Highway message: ${signMessage(s)}`,
-      severity: signSeverity(s),
-    });
+  // Group identical highway messages (e.g. a pass closure posted on six signs) into one row
+  if (!isLayerOn('highwaySigns')) {
+    const signGroups = new Map<
+      string,
+      { first: HighwaySign; severity: number; roads: Set<string>; count: number }
+    >();
+    for (const s of src.signs) {
+      const severity = signSeverity(s);
+      if (severity < RIGHT_NOW_SEVERITY) continue;
+      const msg = signMessage(s);
+      const key = msg.trim().toLowerCase();
+      const road = s.roadway?.trim() || signRoad(s) || s.name;
+      const existing = signGroups.get(key);
+      if (existing) {
+        existing.count += 1;
+        existing.roads.add(road);
+        if (severity > existing.severity) {
+          existing.severity = severity;
+          existing.first = s;
+        }
+      } else {
+        signGroups.set(key, {
+          first: s,
+          severity,
+          roads: new Set([road]),
+          count: 1,
+        });
+      }
+    }
+    for (const group of signGroups.values()) {
+      const s = group.first;
+      const title =
+        group.count === 1
+          ? signRoad(s) || s.name
+          : `${[...group.roads].join(', ')} · ${group.count} signs`;
+      add({
+        kind: 'sign',
+        id: s.id,
+        layer: 'highwaySigns',
+        title,
+        detail: `Highway message: ${signMessage(s)}`,
+        severity: group.severity,
+      });
+    }
   }
 
   return items.sort((a, b) => b.severity - a.severity || a.title.localeCompare(b.title));

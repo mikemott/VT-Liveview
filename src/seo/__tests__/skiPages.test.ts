@@ -118,6 +118,17 @@ describe('renderSkiIndex', () => {
     );
     expect(html).toContain('Not reporting conditions');
   });
+
+  it('hides the Base column when no reporting area has a base depth, and includes theme toggle', () => {
+    const html = renderSkiIndex({
+      resorts: [resort({ baseDepth: null })],
+      fetchedAt: NOW,
+    });
+    expect(html).not.toContain('<th class="num">Base</th>');
+    expect(html).toContain('98/155');
+    expect(html).toContain('id="theme-toggle"');
+    expect(html).toContain('mailto:hello@vtliveview.com');
+  });
 });
 
 describe('ski functions', () => {

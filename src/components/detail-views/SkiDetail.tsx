@@ -2,6 +2,11 @@
  * SkiDetail - a ski area's conditions from skivermont.com (VTL-64), with its
  * base-area camera (VTL-87)
  */
+import { Route } from 'lucide-react';
+import { layerColorVars } from '../../config/layers';
+import { CORRIDORS } from '../../data/corridors';
+import { SKI_AREAS } from '../../data/skiAreas';
+import type { DetailPanelContent } from '../../types/detailPanel';
 import type { SkiResort } from '../../services/skiApi';
 import Temp from '../Temp';
 import LayerBadge from './LayerBadge';
@@ -15,18 +20,33 @@ import './DetailViews.css';
 
 interface SkiDetailProps {
   resort: SkiResort;
+  onNavigate?: ((content: DetailPanelContent) => void) | undefined;
   isDark: boolean;
 }
 
 const inches = (v: number | null): string | null => (v === null ? null : `${v}"`);
 
-export default function SkiDetail({ resort, isDark }: SkiDetailProps) {
+/** Upstream occasionally reports 0" season total even when recent snowfall is > 0" */
+function seasonSnowfall(resort: SkiResort): number | null {
+  if (resort.snowfallCumulative === null) return null;
+  if (
+    resort.snowfallCumulative === 0 &&
+    ((resort.lastSnowfall ?? 0) > 0 || (resort.snowfall24hr ?? 0) > 0)
+  ) {
+    return null;
+  }
+  return resort.snowfallCumulative;
+}
+
+export default function SkiDetail({ resort, onNavigate, isDark }: SkiDetailProps) {
   const reporting = isSkiReporting(resort);
   const tone = resort.color === 'green' ? 'good' : resort.color === 'yellow' ? 'warn' : 'bad';
   const updated = formatDateTime(resort.lastUpdated);
   // Shared query with SkiWebcam: credit the resort's camera page when there is one
   const { data: webcams } = useSkiWebcams();
   const camPage = safeHttpsUrl(webcams?.resorts[resort.id]?.page);
+  const area = SKI_AREAS.find((a) => a.id === resort.id);
+  const road = area?.road ? CORRIDORS.find((c) => c.id === area.road) : undefined;
 
   return (
     <div className={`detail-view ski-detail ${isDark ? 'dark' : ''}`}>
@@ -51,7 +71,7 @@ export default function SkiDetail({ resort, isDark }: SkiDetailProps) {
               ['Fresh snow (24 h)', inches(resort.snowfall24hr)],
               ['Base depth', inches(resort.baseDepth)],
               ['Last snowfall', inches(resort.lastSnowfall)],
-              ['Season snowfall', inches(resort.snowfallCumulative)],
+              ['Season snowfall', inches(seasonSnowfall(resort))],
               [
                 'Trails open',
                 resort.trailsTotal > 1 || resort.trailsOpen > 0
@@ -76,6 +96,28 @@ export default function SkiDetail({ resort, isDark }: SkiDetailProps) {
           Not reporting conditions yet
           <span className="detail-status-note">Check the resort's website for opening dates.</span>
         </DetailStatus>
+      )}
+
+      {road && onNavigate && (
+        <section className="detail-section" aria-label="Road to the mountain">
+          <div className="section-label">Getting there</div>
+          <button
+            type="button"
+            className="location-nearby-item"
+            style={layerColorVars('roadWeather')}
+            onClick={() => onNavigate({ type: 'corridor', id: road.id })}
+          >
+            <Route size={16} aria-hidden="true" className="location-nearby-icon" />
+            <span className="location-nearby-text">
+              <span className="location-nearby-title">
+                {road.route} {road.name}
+              </span>
+              <span className="location-nearby-detail">
+                Road temps, alerts and traffic cameras along the way
+              </span>
+            </span>
+          </button>
+        </section>
       )}
 
       <DetailSource

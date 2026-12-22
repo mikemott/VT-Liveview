@@ -355,7 +355,7 @@ describe('TravelLayer', () => {
       />,
     );
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole('button', { name: /Ski Resorts/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Ski areas/ }));
     fireEvent.click(screen.getByRole('button', { name: /Traffic/ }));
     expect(onToggleSkiResorts).toHaveBeenCalledTimes(1);
     expect(onToggleTrafficFlow).toHaveBeenCalledTimes(1);
@@ -419,7 +419,7 @@ describe('TravelLayer', () => {
     render(<TravelLayer {...props} onToggleFireDanger={vi.fn()} />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     // December: creemee, camping, beaches and fire danger wait; ski stays out
-    expect(screen.getByRole('button', { name: /Ski Resorts/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ski areas/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Creemee/ })).toBeNull();
     const toggle = screen.getByRole('button', { name: 'Out of season (4)' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -443,7 +443,7 @@ describe('TravelLayer', () => {
     vi.setSystemTime(new Date('2026-07-04T12:00:00'));
     render(<TravelLayer {...props} />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(screen.queryByRole('button', { name: /Ski Resorts/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ski areas/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Creemee/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Out of season (1)' })).toBeInTheDocument();
   });

@@ -48,40 +48,80 @@ export function vermontDate(d: Date): string {
 /** JSON for a <script> block: no "</script>" can close it early */
 const scriptJson = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
 
+const THEME_KEY = 'vtl:theme';
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');if(t==='dark'||t==='light')document.documentElement.classList.add(t);}catch(e){}})();`;
+
+const THEME_TOGGLE_SCRIPT = `(function(){var btn=document.getElementById('theme-toggle');if(!btn)return;var root=document.documentElement;var darkMedia=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)');function isDark(){return root.classList.contains('dark')||(!root.classList.contains('light')&&darkMedia&&darkMedia.matches);}function sync(){var d=isDark();btn.textContent=d?'Light':'Dark';btn.setAttribute('aria-pressed',String(d));btn.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');}sync();btn.addEventListener('click',function(){var next=isDark()?'light':'dark';root.classList.remove('light','dark');root.classList.add(next);try{localStorage.setItem('${THEME_KEY}',next);}catch(e){}sync();});if(darkMedia&&darkMedia.addEventListener)darkMedia.addEventListener('change',sync);})();`;
+
 const STYLE = `
-:root{color-scheme:light dark;--bg:#f8faf0;--surface:#fbfdf4;--text:#1a1a1a;--muted:#4b5563;
---border:rgba(0,0,0,.12);--green:#5d7c5a;--link:#3f6f92;--bad:#b91c1c;--warn:#b45309;--ok:#3f6f92}
-@media (prefers-color-scheme:dark){:root{--bg:#16181a;--surface:#1f2225;--text:#f1f3ee;--muted:#b4bac2;
---border:rgba(255,255,255,.14);--green:#9dbb98;--link:#8fbbe0;--bad:#f2a49c;--warn:#f0b866;--ok:#8fbbe0}}
+:root{color-scheme:light dark;--bg:#f8faf0;--surface:#fbfdf4;--surface-2:#f2f5e8;--text:#1a1a1a;--muted:#4b5563;
+--border:rgba(93,124,90,.18);--border-subtle:rgba(0,0,0,.08);--green:#5d7c5a;--green-soft:rgba(93,124,90,.12);
+--link:#3f6f92;--bad:#b91c1c;--bad-bg:rgba(220,38,38,.09);--warn:#b45309;--warn-bg:rgba(217,119,6,.1);
+--ok:#3f6f92;--ok-bg:rgba(63,111,146,.1)}
+@media (prefers-color-scheme:dark){:root:not(.light){--bg:#161a1e;--surface:#1e2328;--surface-2:#252c32;--text:#d4cfc4;--muted:#a5adb5;
+--border:rgba(137,165,124,.22);--border-subtle:rgba(255,255,255,.1);--green:#b8cdb0;--green-soft:rgba(137,165,124,.16);
+--link:#8fbbe0;--bad:#fca5a5;--bad-bg:rgba(220,38,38,.18);--warn:#f5d580;--warn-bg:rgba(245,213,128,.16);
+--ok:#93c5fd;--ok-bg:rgba(147,197,253,.14)}}
+:root.dark{color-scheme:dark;--bg:#161a1e;--surface:#1e2328;--surface-2:#252c32;--text:#d4cfc4;--muted:#a5adb5;
+--border:rgba(137,165,124,.22);--border-subtle:rgba(255,255,255,.1);--green:#b8cdb0;--green-soft:rgba(137,165,124,.16);
+--link:#8fbbe0;--bad:#fca5a5;--bad-bg:rgba(220,38,38,.18);--warn:#f5d580;--warn-bg:rgba(245,213,128,.16);
+--ok:#93c5fd;--ok-bg:rgba(147,197,253,.14)}
+:root.light{color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:var(--link)}
-header.site,footer.site,main{max-width:46rem;margin:0 auto;padding:0 1rem}
-header.site{display:flex;justify-content:space-between;align-items:center;padding-top:.9rem;padding-bottom:.9rem;border-bottom:1px solid var(--border)}
-header.site a.brand{font-weight:700;color:var(--green);text-decoration:none;letter-spacing:.02em}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--link);text-underline-offset:2px}
+header.site,footer.site,main{max-width:48rem;margin:0 auto;padding:0 1rem}
+header.site{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem 1rem;padding-top:.85rem;padding-bottom:.85rem;border-bottom:1px solid var(--border)}
+header.site a.brand{font-weight:700;font-size:1.05rem;color:var(--green);text-decoration:none;letter-spacing:.01em}
+header.site .site-nav{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .85rem;font-size:.9rem}
+header.site .site-nav a{color:var(--text);text-decoration:none;padding:.2rem 0}
+header.site .site-nav a:hover{color:var(--green);text-decoration:underline}
+header.site .site-nav a[aria-current="page"]{color:var(--green);font-weight:600}
+header.site .site-actions{display:flex;align-items:center;gap:.5rem;margin-left:auto}
+header.site a.map-pill{display:inline-flex;align-items:center;padding:.35rem .8rem;border-radius:999px;background:var(--green-soft);border:1px solid var(--border);color:var(--green);font-size:.86rem;font-weight:600;text-decoration:none}
+header.site a.map-pill:hover{filter:brightness(.96)}
+.theme-btn{padding:.35rem .65rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+.theme-btn:hover{color:var(--text);border-color:var(--green)}
+.theme-btn:focus-visible,header.site a:focus-visible,footer.site a:focus-visible,.cta:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 nav.crumbs{font-size:.85rem;color:var(--muted);margin:1rem 0 0}
 nav.crumbs a{color:var(--muted)}
-h1{font-size:1.6rem;line-height:1.25;margin:.4rem 0 .3rem}
-h3{font-size:1rem;margin:1.2rem 0 .4rem}
-h2{font-size:1.15rem;margin:1.8rem 0 .5rem;padding-bottom:.25rem;border-bottom:1px solid var(--border)}
+h1{font-size:1.6rem;line-height:1.25;margin:.4rem 0 .3rem;color:var(--text)}
+h3{font-size:1rem;margin:1.2rem 0 .4rem;color:var(--green)}
+h2{font-size:1.15rem;margin:1.8rem 0 .6rem;padding-bottom:.3rem;border-bottom:1px solid var(--border);color:var(--green)}
 .updated{color:var(--muted);font-size:.9rem;margin:0 0 1rem}
-.status{border:1px solid var(--border);border-left:5px solid var(--ok);background:var(--surface);border-radius:8px;padding:.8rem 1rem;margin:1rem 0}
+.status{border:1px solid var(--border);border-left:5px solid var(--ok);background:var(--surface);border-radius:10px;padding:.85rem 1rem;margin:1rem 0}
 .status.bad{border-left-color:var(--bad)}.status.warn{border-left-color:var(--warn)}
 .status strong{display:block;font-size:1.05rem}
 .status ul{margin:.4rem 0 0;padding-left:1.2rem}
-.cta{display:inline-block;margin:.4rem 0;padding:.55rem 1rem;border-radius:999px;background:var(--green);color:#fff;text-decoration:none;font-weight:600}
-@media (prefers-color-scheme:dark){.cta{color:#111}}
-table{width:100%;border-collapse:collapse;font-size:.93rem}
-th,td{text-align:left;padding:.4rem .5rem;border-bottom:1px solid var(--border);vertical-align:top}
-th{font-weight:600;color:var(--muted)}
+.cta{display:inline-block;margin:.4rem 0;padding:.55rem 1.05rem;border-radius:999px;background:var(--green);color:#fff;text-decoration:none;font-weight:600}
+@media (prefers-color-scheme:dark){:root:not(.light) .cta{color:#161a1e}}
+:root.dark .cta{color:#161a1e}
+table{width:100%;border-collapse:collapse;font-size:.93rem;font-variant-numeric:tabular-nums;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:.5rem .65rem;border-bottom:1px solid var(--border-subtle);vertical-align:top}
+tr:last-child td,tr:last-child th{border-bottom:none}
+th{font-weight:600;color:var(--muted);background:var(--surface-2)}
+td.num,th.num{white-space:nowrap}
 ul.items{list-style:none;padding:0;margin:0}
-ul.items li{padding:.55rem 0;border-bottom:1px solid var(--border)}
+ul.items li{padding:.65rem 0;border-bottom:1px solid var(--border-subtle)}
 .small{font-size:.88rem;color:var(--muted)}
-.tone{display:inline-block;min-width:4.5rem;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.tone.bad{color:var(--bad)}.tone.warn{color:var(--warn)}.tone.ok{color:var(--ok)}
+.tone{display:inline-block;min-width:5.2rem;padding:.12rem .5rem;margin-right:.35rem;border-radius:999px;font-size:.72rem;font-weight:700;text-align:center;text-transform:uppercase;letter-spacing:.04em}
+.tone.bad{color:var(--bad);background:var(--bad-bg)}
+.tone.warn{color:var(--warn);background:var(--warn-bg)}
+.tone.ok{color:var(--ok);background:var(--ok-bg)}
 .sign{font-family:ui-monospace,Menlo,monospace;text-transform:uppercase;font-size:.88rem}
-footer.site{margin-top:2.5rem;padding-top:1rem;padding-bottom:2rem;border-top:1px solid var(--border);font-size:.85rem;color:var(--muted)}
+footer.site{margin-top:2.5rem;padding-top:1.1rem;padding-bottom:2rem;border-top:1px solid var(--border);font-size:.85rem;color:var(--muted)}
+footer.site nav{display:flex;flex-wrap:wrap;gap:.35rem .75rem;margin:.75rem 0}
+footer.site .contact{margin:.5rem 0 0}
+@media (max-width:600px){header.site .site-nav{order:3;width:100%;padding-top:.35rem;border-top:1px solid var(--border-subtle)}th,td{padding:.42rem .45rem;font-size:.88rem}}
 `;
+
+const HEADER_LINKS = [
+  { href: '/roads', label: 'Roads' },
+  { href: '/ski', label: 'Ski' },
+  { href: '/plows', label: 'Plows' },
+  { href: '/towns', label: 'Towns' },
+] as const;
 
 export function renderPage(p: PageInput): string {
   const url = `${SITE_URL}${p.path}`;
@@ -109,6 +149,10 @@ export function renderPage(p: PageInput): string {
       i === trail.length - 1 ? esc(c.name) : `<a href="${esc(c.path)}">${esc(c.name)}</a>`,
     )
     .join(' › ');
+  const headerNav = HEADER_LINKS.map(({ href, label }) => {
+    const active = p.path === href || p.path.startsWith(`${href}/`);
+    return `<a href="${href}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
+  }).join('');
 
   return `<!doctype html>
 <html lang="en">
@@ -134,18 +178,21 @@ ${p.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" 
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="application/ld+json">${scriptJson(jsonLd)}</script>
+<script>${THEME_INIT_SCRIPT}</script>
 <style>${STYLE}</style>
 </head>
 <body>
-<header class="site"><a class="brand" href="/">${SITE_NAME}</a><a href="/">Open the live map</a></header>
+<header class="site"><a class="brand" href="/">${SITE_NAME}</a><nav class="site-nav" aria-label="Sections">${headerNav}</nav><div class="site-actions"><a class="map-pill" href="/">Open the live map</a><button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle color theme">Theme</button></div></header>
 <main>
 <nav class="crumbs" aria-label="Breadcrumb">${crumbs}</nav>
 ${p.body}
 </main>
 <footer class="site">
 <p>${SITE_NAME} is a free, live map of Vermont built from public data: VTrans road weather stations, cameras and highway message signs, VT 511, and the National Weather Service. Always check conditions before you travel, and follow posted signs and closures.</p>
-<nav aria-label="Vermont conditions"><a href="/roads">Road conditions</a> · <a href="/roads/seasonal">Seasonal road closures</a> · <a href="/plows">Plow tracker</a> · <a href="/ski">Ski conditions</a> · <a href="/creemees">Creemee stands</a> · <a href="/towns">Towns</a> · <a href="/">Live map</a></nav>
+<nav aria-label="Vermont conditions"><a href="/roads">Road conditions</a><a href="/roads/seasonal">Seasonal closures</a><a href="/plows">Plow tracker</a><a href="/ski">Ski conditions</a><a href="/towns">Town weather</a><a href="/creemees">Creemee stands</a><a href="/">Live map</a></nav>
+<p class="contact">Contact: <a href="mailto:hello@vtliveview.com">hello@vtliveview.com</a></p>
 </footer>
+<script>${THEME_TOGGLE_SCRIPT}</script>
 </body>
 </html>`;
 }

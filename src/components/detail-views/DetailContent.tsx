@@ -80,7 +80,7 @@ export default function DetailContent({ content, onNavigate, isDark }: DetailCon
     case 'ferry':
       return <FerryDetail ferry={content.data} status={content.status} isDark={isDark} />;
     case 'ski':
-      return <SkiDetail resort={content.data} isDark={isDark} />;
+      return <SkiDetail resort={content.data} onNavigate={onNavigate} isDark={isDark} />;
     case 'beach':
       return <BeachDetail beach={content.data} isDark={isDark} />;
     case 'creemee':

@@ -136,6 +136,12 @@
     0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
+/* Water temperature stations (USGS buoys): teal so lake temp never reads like air temp */
+.weather-station-marker.water {
+  --layer-color: #0d9488;
+  --layer-color-dark: #2dd4bf;
+}
+
 .map-marker:hover .map-marker-body,
 .map-marker:focus-visible .map-marker-body {
   transform: scale(1.12);
