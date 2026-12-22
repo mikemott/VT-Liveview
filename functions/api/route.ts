@@ -24,12 +24,18 @@ interface Context {
 const REQUEST_TIMEOUT_MS = 10_000;
 const EDGE_CACHE_S = 300;
 
-function json(body: unknown, status = 200, cacheControl = 'no-store'): Response {
+function json(
+  body: unknown,
+  status = 200,
+  cacheControl = 'no-store',
+  extraHeaders?: Record<string, string>,
+): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': cacheControl,
+      ...extraHeaders,
     },
   });
 }
@@ -64,6 +70,10 @@ export async function onRequestGet({ request, env }: Context): Promise<Response>
 
   try {
     const res = await fetch(upstream.toString(), {
+      headers: {
+        Referer: 'https://vtliveview.com/',
+        Origin: 'https://vtliveview.com',
+      },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       cf: { cacheTtl: EDGE_CACHE_S, cacheEverything: true },
     } as RequestInit);
@@ -72,7 +82,9 @@ export async function onRequestGet({ request, env }: Context): Promise<Response>
       return json({ error: 'No driving route found between these locations' }, 404);
     }
     if (!res.ok) {
-      return json({ error: 'Driving route is temporarily unavailable' }, 502);
+      return json({ error: 'Driving route is temporarily unavailable' }, 502, 'no-store', {
+        'x-route-upstream-status': String(res.status),
+      });
     }
 
     const route = parseTomTomRoute(await res.json());
