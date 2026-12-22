@@ -5,8 +5,9 @@
  * forecast for that spot, the nearest road temperature and camera, closures
  * and accidents close by, and sunrise/sunset.
  */
-import { AlertTriangle, Sunrise, Sunset } from 'lucide-react';
+import { AlertTriangle, Route, Sunrise, Sunset } from 'lucide-react';
 import WinterOutlook from '../WinterOutlook';
+import { endpointFromPlace, findDrivePlace } from '../../data/drivePlaces';
 import { useForecast } from '../../hooks/useForecast';
 import { useAirQuality } from '../../hooks/useAirQuality';
 import { aqiCategory, aqiShortName, pollutantLabel, upcomingAirDays } from '../../utils/aqi';
@@ -209,6 +210,45 @@ export default function LocationDetail({
         <Sunrise size={14} aria-hidden="true" /> {formatTime(sun.sunrise)}
         <Sunset size={14} aria-hidden="true" /> {formatTime(sun.sunset)}
       </div>
+
+      {onOpen && (
+        <div className="detail-section">
+          <button
+            type="button"
+            className="location-nearby-item"
+            style={layerColorVars('roadWeather')}
+            onClick={() => {
+              const townSlug = town
+                ? town.name
+                    .toLowerCase()
+                    .replace(/['’]/g, '')
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-|-$/g, '')
+                : '';
+              const matched = townSlug ? findDrivePlace(`town:${townSlug}`) : undefined;
+              const to = matched
+                ? endpointFromPlace(matched)
+                : {
+                    id: `pt:${lat.toFixed(4)},${lng.toFixed(4)}`,
+                    name: town ? town.name : 'Selected spot',
+                    lat,
+                    lng,
+                  };
+              onOpen({ type: 'drive', to });
+            }}
+          >
+            <Route size={16} aria-hidden="true" className="location-nearby-icon" />
+            <span className="location-nearby-text">
+              <span className="location-nearby-title">
+                Check drive to {town ? town.name : 'this spot'}
+              </span>
+              <span className="location-nearby-detail">
+                Live route time, road temps, incidents and cameras
+              </span>
+            </span>
+          </button>
+        </div>
+      )}
 
       <DetailSource
         sources={[

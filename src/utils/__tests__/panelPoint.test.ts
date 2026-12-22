@@ -28,7 +28,7 @@ describe('panelPoint', () => {
 
   it('has no point for areas and routes, or for nothing', () => {
     expect(panelPoint(content({ type: 'alert', data: {} }))).toBeNull();
-    expect(panelPoint(content({ type: 'corridorList' }))).toBeNull();
+    expect(panelPoint(content({ type: 'drive' }))).toBeNull();
     expect(panelPoint(null)).toBeNull();
   });
 });

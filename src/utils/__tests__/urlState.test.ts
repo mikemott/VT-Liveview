@@ -137,6 +137,21 @@ describe('parseUrlState', () => {
     expect(parseUrlState(hash).selection).toEqual({ type: 'ferry', id: 'charlotte' });
   });
 
+  it('round-trips a Check a drive selection and rejects unsafe ids', () => {
+    const hash = buildUrlHash({
+      view: { zoom: 9.5, lat: 44.45, lng: -72.95 },
+      layers: new Set(['roadWeather']),
+      selection: { type: 'drive', from: 'town:burlington', to: 'ski:stowe' },
+    });
+    expect(parseUrlState(hash).selection).toEqual({
+      type: 'drive',
+      from: 'town:burlington',
+      to: 'ski:stowe',
+    });
+    expect(parseUrlState('#sel=drive:town:burlington~<script>').selection).toBeUndefined();
+    expect(parseUrlState('#sel=drive:only-one').selection).toBeUndefined();
+  });
+
   it('round-trips the seasonal roads layer and a road selection', () => {
     const hash = buildUrlHash({
       view: { zoom: 11, lat: 44.56, lng: -72.79 },

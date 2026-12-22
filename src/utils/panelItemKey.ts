@@ -9,14 +9,14 @@ export function panelItemKey(content: DetailPanelContent): string {
   switch (content.type) {
     case 'corridor':
       return `corridor:${content.id}`;
+    case 'drive':
+      return `drive:${content.from?.id ?? ''}~${content.to?.id ?? ''}`;
     case 'nearMe':
       return 'nearMe';
     case 'location':
       return `location:${content.coordinates.lat},${content.coordinates.lng}`;
     case 'alert':
       return `alert:${content.data.properties.id ?? content.data.properties.event}`;
-    case 'corridorList':
-      return 'corridorList';
     default:
       return `${content.type}:${content.data.id}`;
   }

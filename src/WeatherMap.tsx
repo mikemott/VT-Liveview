@@ -29,10 +29,14 @@ import type { EvCharger } from './services/evChargerApi';
 import type { RiverGauge } from './services/riverApi';
 import { floodSeverity, worstCategory } from './utils/rivers';
 import SeasonalRoadsLayer from './components/SeasonalRoadsLayer';
+import DriveRouteLayer from './components/DriveRouteLayer';
 import WhatsHerePin from './components/WhatsHerePin';
 import { buildLocationContext } from './utils/locationContext';
 import { buildCorridorReport, corridorBounds } from './utils/corridors';
 import { CORRIDORS } from './data/corridors';
+import { endpointFromPlace, findDrivePlace } from './data/drivePlaces';
+import { useDriveRoute } from './hooks/useDriveRoute';
+import { buildDriveReport, routeBounds } from './utils/driveReport';
 import { SEASONAL_ROADS, type SeasonalRoad } from './data/seasonalRoads';
 import {
   closurePoints,
@@ -993,6 +997,22 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         return { type: 'sign', id: detailPanelContent.data.id };
       case 'corridor':
         return { type: 'corridor', id: detailPanelContent.id };
+      case 'drive':
+        if (
+          detailPanelContent.from &&
+          detailPanelContent.to &&
+          !detailPanelContent.from.isUserLocation &&
+          !detailPanelContent.to.isUserLocation &&
+          findDrivePlace(detailPanelContent.from.id) &&
+          findDrivePlace(detailPanelContent.to.id)
+        ) {
+          return {
+            type: 'drive',
+            from: detailPanelContent.from.id,
+            to: detailPanelContent.to.id,
+          };
+        }
+        return undefined;
       case 'airQuality':
         return { type: 'aq', id: detailPanelContent.data.id };
       case 'river':
@@ -1253,6 +1273,17 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       pendingSelection.current = undefined;
       if (CORRIDORS.some((c) => c.id === pending.id)) {
         setDetailPanelContent({ type: 'corridor', id: pending.id });
+      }
+    } else if (pending.type === 'drive') {
+      pendingSelection.current = undefined;
+      const from = findDrivePlace(pending.from);
+      const to = findDrivePlace(pending.to);
+      if (from && to) {
+        setDetailPanelContent({
+          type: 'drive',
+          from: endpointFromPlace(from),
+          to: endpointFromPlace(to),
+        });
       }
     } else if (pending.type === 'poi') {
       // Opens now if loaded (dark sky sites are static); otherwise stays pending
@@ -1604,6 +1635,38 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     [currentSelection, detailPanelContent],
   );
 
+  // "Check a drive": fetch the traffic-aware route whenever From & To are both chosen
+  const driveFromCoords =
+    panelContent?.type === 'drive' && panelContent.from
+      ? ([panelContent.from.lat, panelContent.from.lng] as [number, number])
+      : null;
+  const driveToCoords =
+    panelContent?.type === 'drive' && panelContent.to
+      ? ([panelContent.to.lat, panelContent.to.lng] as [number, number])
+      : null;
+  const driveRouteQuery = useDriveRoute(driveFromCoords, driveToCoords);
+  const activeDriveRoute =
+    panelContent?.type === 'drive' ? (driveRouteQuery.data?.route ?? null) : null;
+
+  // Frame the map to a newly loaded drive route once per endpoint pair
+  const fittedDriveKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (panelContent?.type !== 'drive' || !activeDriveRoute || !map.current) {
+      if (panelContent?.type !== 'drive') fittedDriveKey.current = null;
+      return;
+    }
+    const key = `${panelContent.from?.id ?? ''}~${panelContent.to?.id ?? ''}`;
+    if (fittedDriveKey.current === key) return;
+    fittedDriveKey.current = key;
+    map.current.fitBounds(routeBounds(activeDriveRoute.points), {
+      padding: isMobile
+        ? { top: 80, bottom: Math.round(window.innerHeight * 0.55), left: 30, right: 30 }
+        : { top: 60, bottom: 60, left: 420, right: 460 },
+      maxZoom: 12,
+      duration: 800,
+    });
+  }, [panelContent, activeDriveRoute, isMobile]);
+
   // The panel as shown: a "What's here?" point gets what's around it (VTL-65)
   // and a camera gets the other views at its site (VTL-99)
   const shownPanelContent = useMemo((): DetailPanelContent => {
@@ -1611,8 +1674,35 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       const views = siteViewsFor(panelContent.data, cameras);
       return views.length > 0 ? { ...panelContent, views } : panelContent;
     }
-    // "Check a road": built from the same live lists as the map
-    if (panelContent?.type === 'corridorList' || panelContent?.type === 'corridor') {
+    // "Check a drive": live conditions along the active TomTom driving route
+    if (panelContent?.type === 'drive') {
+      const routeConfigured = driveRouteQuery.data?.configured ?? true;
+      const route = driveRouteQuery.data?.route ?? null;
+      const report = route
+        ? buildDriveReport(route, {
+            alerts: visibleAlerts,
+            roadWeather,
+            cameras,
+            signs: highwaySigns,
+            incidents,
+            plows: plowTrucks,
+          })
+        : undefined;
+      return {
+        ...panelContent,
+        report,
+        routeLoading: driveRouteQuery.isLoading,
+        routeConfigured,
+        routeNotFound: Boolean(
+          driveRouteQuery.isSuccess && routeConfigured && driveRouteQuery.data?.route === null,
+        ),
+        routeError: driveRouteQuery.isError
+          ? 'Couldn’t load the driving route right now. Try again in a moment.'
+          : undefined,
+      };
+    }
+    // Deep links to a static road corridor (/roads/* and "Conditions near me")
+    if (panelContent?.type === 'corridor') {
       const sources = {
         alerts: visibleAlerts,
         roadWeather,
@@ -1620,9 +1710,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         signs: highwaySigns,
         incidents,
       };
-      if (panelContent.type === 'corridorList') {
-        return { ...panelContent, reports: CORRIDORS.map((c) => buildCorridorReport(c, sources)) };
-      }
       const corridor = CORRIDORS.find((c) => c.id === panelContent.id);
       return corridor ? { ...panelContent, report: buildCorridorReport(corridor, sources) } : null;
     }
@@ -1655,7 +1742,19 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         incidents,
       }),
     };
-  }, [panelContent, visibleAlerts, roadWeather, cameras, incidents, highwaySigns, plowTrucks]);
+  }, [
+    panelContent,
+    driveRouteQuery.data,
+    driveRouteQuery.isLoading,
+    driveRouteQuery.isSuccess,
+    driveRouteQuery.isError,
+    visibleAlerts,
+    roadWeather,
+    cameras,
+    incidents,
+    highwaySigns,
+    plowTrucks,
+  ]);
 
   // Opening an alert or nearby item from the "What's here?" panel
   const handlePanelNavigate = useCallback(
@@ -1877,7 +1976,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       isDark={isDark}
       onClick={() => {
         setDroppedPin(null);
-        setDetailPanelContent({ type: 'corridorList' });
+        setDetailPanelContent({ type: 'drive' });
       }}
     />
   );
@@ -2137,6 +2236,16 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           mapStyleVersion={mapStyleVersion}
           closures={closures}
           onRoadClick={handleSeasonalRoadClick}
+        />
+      )}
+
+      {/* Active "Check a drive" route highlight */}
+      {mapLoaded && (
+        <DriveRouteLayer
+          map={map.current}
+          route={activeDriveRoute}
+          isDark={isDark}
+          mapStyleVersion={mapStyleVersion}
         />
       )}
 

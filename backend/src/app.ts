@@ -27,6 +27,7 @@ import { createRiverService, GAUGE_ID } from './services/rivers.js';
 import { createClimateService } from './services/climate.js';
 import { createEvChargerService } from './services/evChargers.js';
 import { createFireDangerService } from './services/fireDanger.js';
+import { createRoutingService, type LatLng } from './services/routing.js';
 import { cachedLoader } from './services/c2c.js';
 import { validateEnv, isProd } from './types/index.js';
 import { getDb, checkDatabaseHealth, isDatabaseEnabled } from './db/index.js';
@@ -539,6 +540,51 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
       return { error: 'Fire danger ratings are unavailable' };
     }
   });
+
+  // Point-to-point driving routes from TomTom ("Check a drive")
+  const routing = createRoutingService(env.TOMTOM_API_KEY);
+  const parseRouteCoord = (raw: string | undefined): LatLng | null => {
+    if (!raw) return null;
+    const parts = raw.split(',');
+    if (parts.length !== 2) return null;
+    const lat = Number(parts[0]);
+    const lng = Number(parts[1]);
+    // Same bounds the map allows (src/utils/urlState.ts)
+    if (!(lat >= 40.5 && lat <= 47.5 && lng >= -77.5 && lng <= -68.5)) return null;
+    return [lat, lng];
+  };
+
+  fastify.get<{ Querystring: { from?: string; to?: string } }>(
+    '/api/route',
+    async (request, reply) => {
+      const from = parseRouteCoord(request.query.from);
+      const to = parseRouteCoord(request.query.to);
+      if (!from || !to) {
+        reply.code(400);
+        return { error: 'from and to must be lat,lng coordinates within the Vermont map area' };
+      }
+      if (Math.hypot(from[0] - to[0], from[1] - to[1]) < 0.0005) {
+        reply.code(400);
+        return { error: 'from and to must be different locations' };
+      }
+      // Not configured is a normal empty answer, not an error: browsers log
+      // every 4xx/5xx to the console
+      if (!routing.configured) return { configured: false, route: null };
+      try {
+        const route = await routing.getRoute(from, to);
+        if (!route) {
+          reply.code(404);
+          return { error: 'No driving route found between these locations' };
+        }
+        reply.header('Cache-Control', 'public, max-age=300');
+        return { configured: true, route };
+      } catch (error) {
+        fastify.log.warn({ err: error }, 'Routing fetch failed');
+        reply.code(502);
+        return { error: 'Driving route is temporarily unavailable' };
+      }
+    },
+  );
 
   fastify.get('/api/cameras', async (_request: FastifyRequest, reply: FastifyReply) => {
     try {

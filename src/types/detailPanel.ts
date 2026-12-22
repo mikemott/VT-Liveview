@@ -12,6 +12,8 @@ import type { RoadWeatherStation } from '../services/roadWeatherApi';
 import type { HighwaySign } from '../services/highwaySignApi';
 import type { PlowTruck } from '../services/plowApi';
 import type { CorridorReport } from '../utils/corridors';
+import type { DriveEndpoint } from '../data/drivePlaces';
+import type { DriveReport } from '../utils/driveReport';
 import type { AirQualityMonitor } from '../services/airQualityApi';
 import type { RiverGauge } from '../services/riverApi';
 import type { EvCharger } from '../services/evChargerApi';
@@ -89,8 +91,18 @@ export type DetailPanelContent =
   | { type: 'roadWeather'; data: RoadWeatherStation }
   | { type: 'highwaySign'; data: HighwaySign }
   | { type: 'plow'; data: PlowTruck }
-  /** "Check a road": the corridors, with their reports once WeatherMap adds them */
-  | { type: 'corridorList'; reports?: CorridorReport[] }
+  /** "Check a drive": point-to-point route conditions */
+  | {
+      type: 'drive';
+      from?: DriveEndpoint | undefined;
+      to?: DriveEndpoint | undefined;
+      report?: DriveReport | undefined;
+      routeLoading?: boolean | undefined;
+      routeConfigured?: boolean | undefined;
+      routeNotFound?: boolean | undefined;
+      routeError?: string | undefined;
+    }
+  /** Deep links from /roads/* SEO pages and "Conditions near me" */
   | { type: 'corridor'; id: string; report?: CorridorReport }
   | { type: 'airQuality'; data: AirQualityMonitor }
   | { type: 'river'; data: RiverGauge }

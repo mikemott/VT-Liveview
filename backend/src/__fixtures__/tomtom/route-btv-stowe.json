@@ -1,0 +1,33 @@
+{
+  "formatVersion": "0.0.12",
+  "routes": [
+    {
+      "summary": {
+        "lengthInMeters": 58420,
+        "travelTimeInSeconds": 2940,
+        "trafficDelayInSeconds": 180,
+        "departureTime": "2026-10-16T12:00:00-04:00",
+        "arrivalTime": "2026-10-16T12:49:00-04:00"
+      },
+      "legs": [
+        {
+          "points": [
+            { "latitude": 44.4759, "longitude": -73.2121 },
+            { "latitude": 44.4622, "longitude": -73.1755 },
+            { "latitude": 44.4478, "longitude": -73.1124 },
+            { "latitude": 44.4161, "longitude": -73.0352 },
+            { "latitude": 44.4054, "longitude": -72.9935 },
+            { "latitude": 44.3912, "longitude": -72.9214 },
+            { "latitude": 44.3645, "longitude": -72.8152 },
+            { "latitude": 44.3435, "longitude": -72.7536 },
+            { "latitude": 44.3821, "longitude": -72.7341 },
+            { "latitude": 44.4265, "longitude": -72.7118 },
+            { "latitude": 44.4654, "longitude": -72.6874 },
+            { "latitude": 44.4998, "longitude": -72.7312 },
+            { "latitude": 44.5303, "longitude": -72.7817 }
+          ]
+        }
+      ]
+    }
+  ]
+}

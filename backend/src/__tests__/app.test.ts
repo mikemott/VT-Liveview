@@ -977,3 +977,67 @@ describe('ski webcams (VTL-88)', () => {
     expect(body.resorts['pico-mountain']).toMatchObject({ camera: null, reason: 'image HTTP 403' });
   });
 });
+
+describe('point-to-point routing (/api/route)', () => {
+  const TOMTOM = 'https://api.tomtom.com/routing/1/calculateRoute/:locations/json';
+  const routeJson = JSON.parse(loadText('tomtom/route-btv-stowe.json')) as Record<string, unknown>;
+
+  it('answers configured: false when TOMTOM_API_KEY is unset', async () => {
+    const app = await loadApp({ TOMTOM_API_KEY: undefined });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/route?from=44.4759,-73.2121&to=44.5303,-72.7817',
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ configured: false, route: null });
+  });
+
+  it('returns a traffic-aware route with 5-minute cache header', async () => {
+    server.use(http.get(TOMTOM, () => HttpResponse.json(routeJson)));
+    const app = await loadApp({ TOMTOM_API_KEY: 'test-tomtom-key' });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/route?from=44.4759,-73.2121&to=44.5303,-72.7817',
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toBe('public, max-age=300');
+    expect(res.json()).toMatchObject({
+      configured: true,
+      route: {
+        distanceMi: 36.3,
+        durationSec: 2940,
+        trafficDelaySec: 180,
+      },
+    });
+  });
+
+  it('rejects missing, out-of-bounds, or identical coordinates with 400', async () => {
+    const app = await loadApp({ TOMTOM_API_KEY: 'test-tomtom-key' });
+    for (const q of [
+      '',
+      '?from=44.4759,-73.2121',
+      '?from=10,-73&to=44.5,-72.8',
+      '?from=44.4759,-73.2121&to=44.4759,-73.2121',
+    ]) {
+      const res = await app.inject({ method: 'GET', url: `/api/route${q}` });
+      expect(res.statusCode, q).toBe(400);
+    }
+  });
+
+  it('answers 404 when no drivable route exists and 502 when TomTom is down', async () => {
+    server.use(http.get(TOMTOM, () => new HttpResponse(null, { status: 400 })));
+    const app = await loadApp({ TOMTOM_API_KEY: 'test-tomtom-key' });
+    const notFound = await app.inject({
+      method: 'GET',
+      url: '/api/route?from=44.4759,-73.2121&to=44.5303,-72.7817',
+    });
+    expect(notFound.statusCode).toBe(404);
+
+    server.use(http.get(TOMTOM, () => new HttpResponse(null, { status: 503 })));
+    const down = await app.inject({
+      method: 'GET',
+      url: '/api/route?from=44.2601,-72.5754&to=43.6106,-72.9726',
+    });
+    expect(down.statusCode).toBe(502);
+  });
+});

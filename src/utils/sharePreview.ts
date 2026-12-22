@@ -71,6 +71,8 @@ export function selectionLabel(selection: Selection): string {
       return 'Highway message';
     case 'corridor':
       return 'Road check';
+    case 'drive':
+      return 'Drive check';
     case 'aq':
       return 'Air quality';
     case 'river':
@@ -132,6 +134,8 @@ const DESCRIPTIONS: Record<Selection['type'], string> = {
   sign: 'What a VTrans highway message sign says now, plus radar, road closures and alerts.',
   corridor:
     'Pavement temperatures, grip, closures, signs, alerts and cameras along one Vermont road.',
+  drive:
+    'Drive time, pavement temperatures, closures, signs, alerts and cameras along a Vermont route.',
   aq: 'Current air quality (AQI) from EPA AirNow, plus radar, roads and alerts across Vermont.',
   river: 'Live river level and flood stage from NWS gauges, plus radar, roads and alerts.',
   ev: 'Public EV charging station, plus radar, road closures and alerts across Vermont.',
@@ -218,6 +222,7 @@ export function applyPreview(html: string, preview: Preview, url: string): strin
 /** The pieces of panel content the share text needs (kept structural, no React types). */
 type NamedPanel =
   | { type: 'alert'; data: { properties: { event: string; areaDesc?: string } } }
+  | { type: 'drive'; from?: { name: string } | undefined; to?: { name: string } | undefined }
   | { type: string; data?: object };
 
 /**
@@ -226,12 +231,24 @@ type NamedPanel =
  */
 export function panelShareName(content: NamedPanel | null | undefined): string | null {
   if (!content) return null;
-  if (content.type === 'alert' && content.data && 'properties' in content.data) {
+  if (content.type === 'drive') {
+    const drive = content as { from?: { name: string }; to?: { name: string } };
+    if (drive.from?.name && drive.to?.name) {
+      return `${drive.from.name} to ${drive.to.name}`;
+    }
+    return null;
+  }
+  if (
+    content.type === 'alert' &&
+    'data' in content &&
+    content.data &&
+    'properties' in content.data
+  ) {
     const { event, areaDesc } = content.data.properties;
     const area = areaDesc?.split(';')[0]?.trim();
     return area ? `${event}, ${area}` : event;
   }
-  const { name } = (content.data ?? {}) as { name?: string };
+  const { name } = (('data' in content ? content.data : undefined) ?? {}) as { name?: string };
   return typeof name === 'string' && name ? name : null;
 }
 

@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import CorridorList from '../CorridorList';
 import CorridorDetail from '../CorridorDetail';
 import { CORRIDORS } from '../../../data/corridors';
 import { buildCorridorReport, type CorridorSources } from '../../../utils/corridors';
@@ -49,23 +48,6 @@ const sources: CorridorSources = {
   incidents: [],
 };
 
-describe('CorridorList', () => {
-  it('groups the roads by kind with their status, and opens one', () => {
-    const reports = CORRIDORS.map((c) => buildCorridorReport(c, sources));
-    const onOpen = vi.fn();
-    render(<CorridorList reports={reports} onOpen={onOpen} isDark={false} />);
-    expect(screen.getByRole('region', { name: 'Interstates' })).toBeInTheDocument();
-    const passes = screen.getByRole('region', { name: 'Mountain passes' });
-    const row = within(passes).getByRole('button', { name: /VT-9 Brattleboro – Bennington/ });
-    expect(row).toHaveClass('tone-bad');
-    expect(row).toHaveTextContent(
-      'Problem reported: Highway message: -TRUCKS- VT RT 9 WEST / CHAIN UP REQUIRED',
-    );
-    fireEvent.click(row);
-    expect(onOpen).toHaveBeenCalledWith({ type: 'corridor', id: 'vt9-brattleboro-bennington' });
-  });
-});
-
 describe('CorridorDetail', () => {
   it('shows the status, coldest pavement and signs, and opens items', () => {
     const onOpen = vi.fn();
@@ -82,8 +64,8 @@ describe('CorridorDetail', () => {
     expect(rows).toContain('0.38 (poor grip) at VT-9 SEARSBURG');
     fireEvent.click(screen.getByRole('button', { name: /I-91 SB MM 12.2 - Brattleboro/ }));
     expect(onOpen).toHaveBeenCalledWith({ type: 'highwaySign', data: chainUp });
-    fireEvent.click(screen.getByRole('button', { name: /All roads/ }));
-    expect(onOpen).toHaveBeenLastCalledWith({ type: 'corridorList' });
+    fireEvent.click(screen.getByRole('button', { name: /Check a drive/ }));
+    expect(onOpen).toHaveBeenLastCalledWith({ type: 'drive' });
   });
 
   it('lists a message once, with every sign showing it', () => {

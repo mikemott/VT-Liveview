@@ -13,6 +13,7 @@ import {
 } from '../services/__tests__/arcgisFixtures.js';
 import { VTRANS_511_LOOKUP } from '../services/cameraLocations.js';
 import { PLOW_URL } from '../services/plowTrucks.js';
+import { TOMTOM_ROUTING_BASE } from '../services/routing.js';
 
 const NOAA = 'https://api.weather.gov';
 const VT_511 = 'https://nec-por.ne-compass.com/NEC.XmlDataPortal/api/c2c';
@@ -186,5 +187,10 @@ export const upstreamHandlers = [
   // NOAA Climate Data Online (only called when NOAA_CDO_TOKEN is set)
   http.get('https://www.ncei.noaa.gov/cdo-web/api/v2/data', () =>
     HttpResponse.json(loadJson('ncei-cdo/data-ghcnd.json')),
+  ),
+
+  // TomTom Routing API v1 ("Check a drive")
+  http.get(`${TOMTOM_ROUTING_BASE}/:locations/json`, () =>
+    HttpResponse.json(loadJson('tomtom/route-btv-stowe.json')),
   ),
 ];

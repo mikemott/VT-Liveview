@@ -84,12 +84,13 @@ describe('SkiDetail', () => {
     expect(container.querySelector('img.ski-detail-logo')).toBeNull();
   });
 
-  it('omits contradictory 0" season snowfall and links to the road corridor', () => {
+  it('omits contradictory 0" season snowfall and opens Check a drive to the resort', () => {
     const onNavigate = vi.fn();
     render(
       <SkiDetail
         resort={makeSkiResort({
           id: 'stowe',
+          name: 'Stowe',
           snowfall24hr: 0,
           lastSnowfall: 2,
           snowfallCumulative: 0,
@@ -99,9 +100,13 @@ describe('SkiDetail', () => {
       />,
     );
     expect(screen.queryByText('Season snowfall')).toBeNull();
-    const roadBtn = screen.getByRole('button', { name: /VT-100 Waterbury – Stowe/ });
-    fireEvent.click(roadBtn);
-    expect(onNavigate).toHaveBeenCalledWith({ type: 'corridor', id: 'vt100-waterbury-stowe' });
+    const driveBtn = screen.getByRole('button', { name: /Check drive to Stowe/ });
+    fireEvent.click(driveBtn);
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(onNavigate.mock.calls[0]?.[0]).toMatchObject({
+      type: 'drive',
+      to: { id: 'ski:stowe', name: 'Stowe (Ski area)' },
+    });
   });
 
   it('renders hostile strings as text', () => {

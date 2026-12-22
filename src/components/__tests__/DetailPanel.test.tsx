@@ -132,7 +132,7 @@ describe('DetailPanel', () => {
   it('keys items by what they are, not their data', () => {
     expect(panelItemKey(null)).toBe('');
     expect(panelItemKey({ type: 'corridor', id: 'vt17-app-gap' })).toBe('corridor:vt17-app-gap');
-    expect(panelItemKey({ type: 'corridorList', reports: [] })).toBe('corridorList');
+    expect(panelItemKey({ type: 'drive' })).toBe('drive:~');
     expect(panelItemKey({ type: 'location', coordinates: { lat: 44.2, lng: -72.5 } })).toBe(
       'location:44.2,-72.5',
     );

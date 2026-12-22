@@ -1,0 +1,100 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react';
+import DriveDetail from '../DriveDetail';
+import { endpointFromPlace, findDrivePlace } from '../../../data/drivePlaces';
+import { buildDriveReport } from '../../../utils/driveReport';
+
+vi.mock('../NearbyCameras', () => ({ CameraStrip: () => null }));
+vi.mock('../../WinterOutlook', () => ({ default: () => null }));
+
+const burlington = endpointFromPlace(findDrivePlace('town:burlington')!);
+const stowe = endpointFromPlace(findDrivePlace('ski:stowe')!);
+
+function renderDrive(ui: React.ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
+
+describe('DriveDetail', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('lets users pick From and To via popular chips and swap them', () => {
+    const onOpen = vi.fn();
+    const { rerender } = renderDrive(<DriveDetail onOpen={onOpen} isDark={false} />);
+
+    // First tap fills starting point
+    fireEvent.click(screen.getByRole('button', { name: 'Burlington' }));
+    expect(onOpen).toHaveBeenCalledWith({
+      type: 'drive',
+      from: burlington,
+    });
+
+    // Re-render with Burlington selected; swap should move it to destination
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    rerender(
+      <QueryClientProvider client={client}>
+        <DriveDetail from={burlington} to={stowe} onOpen={onOpen} isDark={false} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Swap start and destination' }));
+    expect(onOpen).toHaveBeenLastCalledWith({ type: 'drive', from: stowe, to: burlington });
+  });
+
+  it('filters Vermont places in autocomplete and selects on click', () => {
+    const onOpen = vi.fn();
+    renderDrive(<DriveDetail from={burlington} onOpen={onOpen} isDark={false} />);
+
+    const toInput = screen.getByRole('combobox', { name: 'Destination' });
+    fireEvent.focus(toInput);
+    fireEvent.change(toInput, { target: { value: 'jay p' } });
+
+    const option = screen.getByRole('option', { name: /Jay Peak/ });
+    fireEvent.mouseDown(option);
+
+    const jayPeak = endpointFromPlace(findDrivePlace('ski:jay-peak')!);
+    expect(onOpen).toHaveBeenCalledWith({
+      type: 'drive',
+      from: burlington,
+      to: jayPeak,
+    });
+  });
+
+  it('displays trip duration, distance, traffic delay badge, and live report status', () => {
+    const report = buildDriveReport(
+      {
+        distanceMi: 36.3,
+        durationSec: 2940,
+        trafficDelaySec: 360,
+        points: [
+          [44.4759, -73.2121],
+          [44.5303, -72.7817],
+        ],
+      },
+      { alerts: [], roadWeather: [], cameras: [], signs: [], incidents: [], plows: [] },
+      new Date('2026-07-15T15:00:00Z'),
+    );
+
+    renderDrive(<DriveDetail from={burlington} to={stowe} report={report} isDark={false} />);
+
+    expect(screen.getByText('49 min')).toBeInTheDocument();
+    expect(screen.getByText('36.3 mi')).toBeInTheDocument();
+    expect(screen.getByText('+6 min traffic')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('+6 min traffic delay');
+  });
+
+  it('shows a clear message when routing is not configured on the backend', () => {
+    renderDrive(
+      <DriveDetail
+        from={burlington}
+        to={stowe}
+        routeConfigured={false}
+        routeLoading={false}
+        isDark={false}
+      />,
+    );
+    expect(screen.getByText(/isn’t configured on this server yet/i)).toBeInTheDocument();
+  });
+});
