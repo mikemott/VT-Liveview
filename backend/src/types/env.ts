@@ -51,6 +51,10 @@ const envSchema = z.object({
   // Without it the EV charger route uses DEMO_KEY (30 requests/hour per IP).
   AFDC_API_KEY: z.string().optional(),
 
+  // TomTom Routing API v1 ("Check a drive"). Optional; without it /api/route
+  // answers { configured: false, route: null }.
+  TOMTOM_API_KEY: z.string().optional(),
+
   // Database configuration
   DATABASE_URL: z.string().url().optional(), // PostgreSQL connection string (Neon/Supabase)
   DATABASE_MODE: z.enum(['postgres', 'timescale']).default('postgres'),

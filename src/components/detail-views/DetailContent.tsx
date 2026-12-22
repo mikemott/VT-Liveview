@@ -15,7 +15,7 @@ import SeasonalRoadDetail from './SeasonalRoadDetail';
 import RoadWeatherDetail from './RoadWeatherDetail';
 import HighwaySignDetail from './HighwaySignDetail';
 import PlowDetail from './PlowDetail';
-import CorridorList from './CorridorList';
+import DriveDetail from './DriveDetail';
 import CorridorDetail from './CorridorDetail';
 import AirQualityDetail from './AirQualityDetail';
 import RiverDetail from './RiverDetail';
@@ -63,8 +63,20 @@ export default function DetailContent({ content, onNavigate, isDark }: DetailCon
       return <HighwaySignDetail sign={content.data} isDark={isDark} />;
     case 'plow':
       return <PlowDetail truck={content.data} isDark={isDark} />;
-    case 'corridorList':
-      return <CorridorList reports={content.reports ?? []} onOpen={onNavigate} isDark={isDark} />;
+    case 'drive':
+      return (
+        <DriveDetail
+          from={content.from}
+          to={content.to}
+          report={content.report}
+          routeLoading={content.routeLoading}
+          routeConfigured={content.routeConfigured}
+          routeNotFound={content.routeNotFound}
+          routeError={content.routeError}
+          onOpen={onNavigate}
+          isDark={isDark}
+        />
+      );
     case 'corridor':
       return content.report ? (
         <CorridorDetail report={content.report} onOpen={onNavigate} isDark={isDark} />

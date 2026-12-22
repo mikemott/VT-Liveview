@@ -52,12 +52,8 @@ export default function CorridorDetail({ report, onOpen, isDark }: CorridorDetai
   return (
     <div className={`detail-view corridor-detail ${isDark ? 'dark' : ''}`}>
       {onOpen && (
-        <button
-          type="button"
-          className="corridor-back"
-          onClick={() => onOpen({ type: 'corridorList' })}
-        >
-          <ChevronLeft size={14} aria-hidden="true" /> All roads
+        <button type="button" className="corridor-back" onClick={() => onOpen({ type: 'drive' })}>
+          <ChevronLeft size={14} aria-hidden="true" /> Check a drive
         </button>
       )}
       <div className="corridor-heading">

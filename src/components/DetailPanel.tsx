@@ -117,7 +117,8 @@ export default function DetailPanel({
         return 'Highway message';
       case 'plow':
         return 'Plow truck';
-      case 'corridorList':
+      case 'drive':
+        return 'Check a drive';
       case 'corridor':
         return 'Check a road';
       case 'airQuality':
@@ -160,7 +161,11 @@ export default function DetailPanel({
       {getShare &&
         content?.type !== 'incident' &&
         content?.type !== 'plow' &&
-        content?.type !== 'nearMe' && (
+        content?.type !== 'nearMe' &&
+        !(
+          content?.type === 'drive' &&
+          (!content.from || !content.to || content.from.isUserLocation || content.to.isUserLocation)
+        ) && (
           <ShareMenu
             getShare={getShare}
             isDark={isDark}

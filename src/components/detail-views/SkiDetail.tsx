@@ -4,8 +4,7 @@
  */
 import { Route } from 'lucide-react';
 import { layerColorVars } from '../../config/layers';
-import { CORRIDORS } from '../../data/corridors';
-import { SKI_AREAS } from '../../data/skiAreas';
+import { endpointFromPlace, findDrivePlace } from '../../data/drivePlaces';
 import type { DetailPanelContent } from '../../types/detailPanel';
 import type { SkiResort } from '../../services/skiApi';
 import Temp from '../Temp';
@@ -45,8 +44,17 @@ export default function SkiDetail({ resort, onNavigate, isDark }: SkiDetailProps
   // Shared query with SkiWebcam: credit the resort's camera page when there is one
   const { data: webcams } = useSkiWebcams();
   const camPage = safeHttpsUrl(webcams?.resorts[resort.id]?.page);
-  const area = SKI_AREAS.find((a) => a.id === resort.id);
-  const road = area?.road ? CORRIDORS.find((c) => c.id === area.road) : undefined;
+  const skiPlace = findDrivePlace(`ski:${resort.id}`);
+  const driveTarget = skiPlace
+    ? endpointFromPlace(skiPlace)
+    : Number.isFinite(resort.latitude) && Number.isFinite(resort.longitude)
+      ? {
+          id: `ski:${resort.id}`,
+          name: resort.name,
+          lat: resort.latitude,
+          lng: resort.longitude,
+        }
+      : null;
 
   return (
     <div className={`detail-view ski-detail ${isDark ? 'dark' : ''}`}>
@@ -98,22 +106,20 @@ export default function SkiDetail({ resort, onNavigate, isDark }: SkiDetailProps
         </DetailStatus>
       )}
 
-      {road && onNavigate && (
+      {driveTarget && onNavigate && (
         <section className="detail-section" aria-label="Road to the mountain">
           <div className="section-label">Getting there</div>
           <button
             type="button"
             className="location-nearby-item"
             style={layerColorVars('roadWeather')}
-            onClick={() => onNavigate({ type: 'corridor', id: road.id })}
+            onClick={() => onNavigate({ type: 'drive', to: driveTarget })}
           >
             <Route size={16} aria-hidden="true" className="location-nearby-icon" />
             <span className="location-nearby-text">
-              <span className="location-nearby-title">
-                {road.route} {road.name}
-              </span>
+              <span className="location-nearby-title">Check drive to {resort.name}</span>
               <span className="location-nearby-detail">
-                Road temps, alerts and traffic cameras along the way
+                Drive time, road temps, alerts and cameras along your route
               </span>
             </span>
           </button>

@@ -1,0 +1,387 @@
+/* "Check a drive": point-to-point route picker and live condition report */
+
+.drive-intro {
+  margin-top: 0;
+  margin-bottom: var(--space-4);
+}
+
+.drive-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-primary);
+  background: var(--color-bg-surface);
+  margin-bottom: var(--space-5);
+}
+
+.drive-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 0;
+  flex: none;
+}
+
+.drive-track-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.drive-track-dot--start {
+  border: 2px solid var(--color-success, #15803d);
+  background: var(--color-bg-primary);
+}
+
+.drive-track-dot--end {
+  background: var(--color-accent-primary);
+}
+
+.drive-track-line {
+  width: 2px;
+  height: 22px;
+  border-radius: 1px;
+  background: var(--color-border-primary);
+}
+
+.drive-fields {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.drive-field {
+  position: relative;
+}
+
+.drive-input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-primary);
+  padding: 0 var(--space-2);
+}
+
+.drive-input-row:focus-within {
+  border-color: var(--color-accent-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent-primary) 22%, transparent);
+}
+
+.drive-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 7px 2px;
+  font: inherit;
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
+  outline: none;
+}
+
+.drive-input::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.drive-field-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.drive-field-btn:hover,
+.drive-field-btn:focus-visible {
+  background: var(--color-bg-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.drive-field-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.drive-swap-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-primary);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.drive-swap-btn:hover:not(:disabled),
+.drive-swap-btn:focus-visible:not(:disabled) {
+  border-color: var(--color-accent-primary);
+  background: var(--color-bg-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.drive-swap-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Autocomplete dropdown */
+.drive-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-primary);
+  background: var(--color-bg-primary);
+  box-shadow: var(--shadow-lg);
+}
+
+.drive-suggestion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.drive-suggestion.active,
+.drive-suggestion:hover {
+  background: var(--color-bg-surface-hover);
+}
+
+.drive-suggestion-icon {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.drive-suggestion-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.drive-suggestion-name {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.drive-suggestion-detail {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+.drive-suggestion-empty {
+  padding: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-tertiary);
+  text-align: center;
+}
+
+/* Inline notices & errors */
+.drive-inline-error {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-error);
+}
+
+.drive-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-secondary);
+  background: var(--color-bg-surface);
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+}
+
+.drive-notice,
+.drive-error-box {
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-primary);
+  background: var(--color-bg-surface);
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
+}
+
+.drive-notice a {
+  color: var(--color-accent-primary);
+}
+
+.drive-error-box p {
+  margin: 0 0 var(--space-3);
+}
+
+.drive-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-primary);
+  background: var(--color-bg-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.drive-retry-btn:hover,
+.drive-retry-btn:focus-visible {
+  border-color: var(--color-accent-primary);
+  background: var(--color-bg-surface-hover);
+}
+
+/* Quick-picks & recent drives */
+.drive-quick-section {
+  margin-bottom: var(--space-6);
+}
+
+.drive-recent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.drive-recent-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-secondary);
+  background: var(--color-bg-surface);
+  font: inherit;
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.drive-recent-item:hover,
+.drive-recent-item:focus-visible {
+  border-color: var(--color-accent-primary);
+  background: var(--color-bg-surface-hover);
+}
+
+.drive-recent-icon {
+  flex: none;
+  color: var(--color-text-tertiary);
+}
+
+.drive-recent-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.drive-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.drive-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-primary);
+  background: var(--color-bg-surface);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.drive-chip:hover:not(:disabled),
+.drive-chip:focus-visible:not(:disabled) {
+  border-color: var(--color-accent-primary);
+  background: var(--color-bg-surface-hover);
+}
+
+.drive-chip.selected {
+  border-color: var(--color-accent-primary);
+  background: color-mix(in srgb, var(--color-accent-primary) 14%, transparent);
+  font-weight: var(--font-weight-semibold);
+}
+
+.drive-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.drive-chip-icon {
+  color: var(--color-text-secondary);
+}
+
+/* Trip summary banner */
+.drive-trip-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-xl);
+  color: var(--color-text-secondary);
+}
+
+.drive-trip-stat strong {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.drive-trip-sep {
+  color: var(--color-text-tertiary);
+}
+
+.drive-traffic-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  background: color-mix(in srgb, var(--color-warning) 18%, transparent);
+  color: var(--color-text-primary);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
+}

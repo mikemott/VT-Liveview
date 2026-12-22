@@ -27,7 +27,7 @@ export function panelPoint(content: DetailPanelContent): LngLat | null {
   if (!content) return null;
   switch (content.type) {
     case 'alert':
-    case 'corridorList':
+    case 'drive':
     case 'corridor':
     case 'seasonalRoad':
     case 'ferry':

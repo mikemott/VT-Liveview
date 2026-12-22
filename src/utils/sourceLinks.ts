@@ -106,4 +106,5 @@ export const SOURCES = {
   },
   vcgi: { name: 'VCGI', href: 'https://vcgi.vermont.gov/' },
   openStreetMap: { name: 'OpenStreetMap', href: 'https://www.openstreetmap.org/copyright' },
+  tomtom: { name: 'TomTom', href: 'https://www.tomtom.com/' },
 } as const satisfies Record<string, SourceRef>;

@@ -7,7 +7,8 @@
  * - layers: the map layers that are on (anything not listed is off)
  * - sel:    what the detail panel shows: station:<id>, camera:<id>, alert:<id>,
  *           road:<id> (seasonal road), roadwx:<id> (road weather station),
- *           sign:<id> (highway message sign), corridor:<id> (Check a road),
+ *           sign:<id> (highway message sign), corridor:<id> (road deep link),
+ *           drive:<from>~<to> (Check a drive),
  *           aq:<id> (air quality monitor), river:<id> (river gauge),
  *           ev:<id> (EV charger), fire:<area> (fire danger rating area),
  *           ferry:<id> (ferry crossing)
@@ -57,6 +58,7 @@ export type Selection =
   | { type: 'roadwx'; id: string }
   | { type: 'sign'; id: string }
   | { type: 'corridor'; id: string }
+  | { type: 'drive'; from: string; to: string }
   | { type: 'aq'; id: string }
   | { type: 'river'; id: string }
   | { type: 'ev'; id: string }
@@ -146,6 +148,15 @@ export function parseUrlState(hash: string): UrlState {
       state.selection = { type: kind, id: value };
     } else if (isPoiKind(kind) && SAFE_CAMERA_ID.test(value)) {
       state.selection = { type: 'poi', kind, id: value };
+    } else if (kind === 'drive') {
+      const sep = value.indexOf('~');
+      if (sep > 0) {
+        const from = value.slice(0, sep);
+        const to = value.slice(sep + 1);
+        if (SAFE_ID.test(from) && SAFE_ID.test(to)) {
+          state.selection = { type: 'drive', from, to };
+        }
+      }
     } else if (kind === 'pt') {
       const point = parseLatLng(value, ',');
       if (point) state.selection = { type: 'location', ...point };
@@ -171,6 +182,12 @@ export function buildUrlHash(state: {
   if (selection) {
     if (selection.type === 'location') {
       parts.push(`sel=pt:${round(selection.lat, 5)},${round(selection.lng, 5)}`);
+    } else if (selection.type === 'drive') {
+      if (SAFE_ID.test(selection.from) && SAFE_ID.test(selection.to)) {
+        parts.push(
+          `sel=drive:${encodeURIComponent(selection.from)}~${encodeURIComponent(selection.to)}`,
+        );
+      }
     } else if (selection.type === 'poi') {
       if (SAFE_CAMERA_ID.test(selection.id)) {
         parts.push(`sel=${selection.kind}:${encodeURIComponent(selection.id)}`);

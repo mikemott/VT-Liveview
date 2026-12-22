@@ -1,5 +1,5 @@
 /**
- * "Check a road": opens the corridor list in the detail panel.
+ * "Check a drive": opens the point-to-point drive checker in the detail panel.
  */
 import { Route } from 'lucide-react';
 import './CheckRoadButton.css';
@@ -14,8 +14,8 @@ export default function CheckRoadButton({ onClick, isDark }: CheckRoadButtonProp
     <div className={`check-road ${isDark ? 'dark' : ''}`}>
       <button type="button" className="check-road-button" onClick={onClick}>
         <Route size={16} aria-hidden="true" />
-        <span>Check a road</span>
-        <span className="check-road-hint">I-89, I-91, passes…</span>
+        <span>Check a drive</span>
+        <span className="check-road-hint">From A to B…</span>
       </button>
     </div>
   );
