@@ -123,14 +123,29 @@ ul.items li{padding:.65rem 0;border-bottom:1px solid var(--border-subtle)}
 footer.site{margin-top:2.5rem;padding-top:1.1rem;padding-bottom:2rem;border-top:1px solid var(--border);font-size:.85rem;color:var(--muted)}
 footer.site nav{display:flex;flex-wrap:wrap;gap:.35rem .75rem;margin:.75rem 0}
 footer.site .contact{margin:.5rem 0 0}
+.filter-pills{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 1.2rem}
+.filter-pills a{display:inline-flex;align-items:center;padding:.28rem .7rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.85rem;font-weight:500;text-decoration:none}
+.filter-pills a:hover{border-color:var(--green);color:var(--green)}
+.filter-pills a[aria-current="true"]{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+@media (prefers-color-scheme:dark){:root:not(.light) .filter-pills a[aria-current="true"]{color:#161a1e}}
+:root.dark .filter-pills a[aria-current="true"]{color:#161a1e}
+.cam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.85rem;margin:.75rem 0 1.4rem}
+.cam-card{border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow:hidden}
+.cam-card-link{display:block;color:inherit;text-decoration:none}
+.cam-card-link:hover .cam-card-name{color:var(--green);text-decoration:underline}
+.cam-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--surface-2)}
+.cam-card-body{padding:.55rem .7rem;display:flex;flex-direction:column;gap:.15rem}
+.cam-card-name{font-size:.92rem;line-height:1.3;color:var(--text)}
 @media (max-width:600px){header.site .site-nav{order:3;width:100%;padding-top:.35rem;border-top:1px solid var(--border-subtle)}th,td{padding:.42rem .45rem;font-size:.88rem}}
 `;
 
 const HEADER_LINKS = [
   { href: '/roads', label: 'Roads' },
+  { href: '/cameras', label: 'Cameras' },
   { href: '/ski', label: 'Ski' },
   { href: '/plows', label: 'Plows' },
   { href: '/towns', label: 'Towns' },
+  { href: '/about', label: 'About' },
 ] as const;
 
 export function renderPage(p: PageInput): string {
@@ -201,7 +216,7 @@ ${p.body}
 </main>
 <footer class="site">
 <p>${SITE_NAME} is a free, live map of Vermont built from public data: VTrans road weather stations, cameras and highway message signs, VT 511, and the National Weather Service. Always check conditions before you travel, and follow posted signs and closures.</p>
-<nav aria-label="Vermont conditions"><a href="/roads">Road conditions</a><a href="/roads/seasonal">Seasonal closures</a><a href="/plows">Plow tracker</a><a href="/ski">Ski conditions</a><a href="/towns">Town weather</a><a href="/creemees">Creemee stands</a><a href="/">Live map</a></nav>
+<nav aria-label="Vermont conditions"><a href="/roads">Road conditions</a><a href="/cameras">Traffic cameras</a><a href="/roads/seasonal">Seasonal closures</a><a href="/plows">Plow tracker</a><a href="/ski">Ski conditions</a><a href="/towns">Town weather</a><a href="/creemees">Creemee stands</a><a href="/about">About</a><a href="/">Live map</a></nav>
 <p class="contact">Contact: <a href="mailto:hello@vtliveview.com">hello@vtliveview.com</a></p>
 </footer>
 <script>${THEME_TOGGLE_SCRIPT}</script>

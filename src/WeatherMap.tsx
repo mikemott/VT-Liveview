@@ -2147,6 +2147,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           map={map.current}
           visible={isLayerVisible('plowTrucks')}
           isDark={isDark}
+          currentZoom={currentZoom}
           mapStyleVersion={mapStyleVersion}
           onSelect={handlePlowClick}
           onLoaded={setPlowTrucks}
@@ -2211,6 +2212,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         <CameraLayer
           map={map.current}
           visible={isLayerVisible('trafficCameras')}
+          currentZoom={currentZoom}
           onCameraClick={handleCameraClick}
           onCamerasLoaded={handleCamerasLoaded}
         />
@@ -2258,11 +2260,13 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       <footer className="panel-footer">
         <nav className="panel-page-links" aria-label="Vermont conditions pages">
           <a href="/roads">Road conditions</a>
+          <a href="/cameras">Traffic cameras</a>
           <a href="/roads/seasonal">Seasonal closures</a>
           <a href="/plows">Plow tracker</a>
           <a href="/ski">Ski conditions</a>
           <a href="/towns">Town weather</a>
           <a href="/creemees">Creemee stands</a>
+          <a href="/about">About</a>
         </nav>
         <a className="panel-contact" href="mailto:hello@vtliveview.com">
           <Mail size={13} aria-hidden="true" />

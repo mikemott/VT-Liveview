@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useRef, useState, memo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import { fetchCameras, type TrafficCamera } from '../services/cameraApi';
 import { useVisibleInterval } from '../hooks/useVisibleInterval';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
 import { groupCameraSites, type CameraSite } from '../utils/cameraSites';
+import { clusterMarkers, clusterZoomBucket, type MarkerCluster } from '../utils/markerCluster';
 import type { MapLibreMap } from '../types';
 
 interface CameraLayerProps {
   map: MapLibreMap | null;
   visible: boolean;
+  /** Current map zoom; below 9.5 nearby camera sites cluster to keep highways scannable */
+  currentZoom?: number | undefined;
   onCameraClick: (camera: TrafficCamera) => void;
   /** Called after each successful list fetch (search, shared links). */
   onCamerasLoaded?: (cameras: TrafficCamera[]) => void;
@@ -23,8 +26,25 @@ const CAMERA_ICON = `
     <rect x="2" y="6" width="14" height="12" rx="2"/>
   </svg>`;
 
-// One marker per site (VTL-99): a site's views would otherwise stack up
-function buildCameraMarker({ primary: camera, views }: CameraSite): BuiltMarker {
+// One marker per site (VTL-99), or a cluster badge at statewide zoom
+function buildCameraClusterMarker(cluster: MarkerCluster<CameraSite>): BuiltMarker {
+  if (cluster.items.length > 1) {
+    const totalViews = cluster.items.reduce((sum, site) => sum + site.views.length, 0);
+    const anyOnline = cluster.items.some((site) => site.views.some((v) => v.camera.online));
+    const element = createMapMarker({
+      layer: 'trafficCameras',
+      shape: 'pill',
+      iconSvg: CAMERA_ICON,
+      text: String(cluster.items.length),
+      label: `${cluster.items.length} traffic camera sites (${totalViews} views) — zoom in`,
+      title: `${cluster.items.length} camera sites (click to zoom in)`,
+      dimmed: !anyOnline,
+      className: 'camera-marker map-marker--cluster',
+    });
+    return { lngLat: [cluster.lng, cluster.lat], element };
+  }
+
+  const { primary: camera, views } = cluster.items[0]!;
   const viewCount = views.length;
   const online = views.some((v) => v.camera.online);
   const many = viewCount > 1 ? ` (${viewCount} views)` : '';
@@ -41,14 +61,15 @@ function buildCameraMarker({ primary: camera, views }: CameraSite): BuiltMarker 
   return { lngLat: [camera.lng, camera.lat], element };
 }
 
-const openSite =
-  (onCameraClick: (camera: TrafficCamera) => void) =>
-  (site: CameraSite): void =>
-    onCameraClick(site.primary);
-
 const LIST_REFRESH_MS = 10 * 60 * 1000;
 
-function CameraLayer({ map, visible, onCameraClick, onCamerasLoaded }: CameraLayerProps) {
+function CameraLayer({
+  map,
+  visible,
+  currentZoom,
+  onCameraClick,
+  onCamerasLoaded,
+}: CameraLayerProps) {
   const [cameras, setCameras] = useState<TrafficCamera[]>([]);
   const onLoadedRef = useRef(onCamerasLoaded);
   useEffect(() => {
@@ -78,9 +99,27 @@ function CameraLayer({ map, visible, onCameraClick, onCamerasLoaded }: CameraLay
     };
   }, [map, refreshTick]);
 
+  const zoomBucket = clusterZoomBucket(currentZoom);
   const sites = useMemo(() => groupCameraSites(cameras), [cameras]);
-  const onSiteClick = useMemo(() => openSite(onCameraClick), [onCameraClick]);
-  useMapMarkers(map, visible, sites, buildCameraMarker, onSiteClick);
+  const clusters = useMemo(
+    () => clusterMarkers(sites, (s) => [s.primary.lat, s.primary.lng], zoomBucket),
+    [sites, zoomBucket],
+  );
+  const onClusterClick = useCallback(
+    (cluster: MarkerCluster<CameraSite>): void => {
+      if (cluster.items.length > 1) {
+        map?.easeTo({
+          center: [cluster.lng, cluster.lat],
+          zoom: Math.min(Math.max((currentZoom ?? 8) + 2, 10), 12),
+          duration: 500,
+        });
+        return;
+      }
+      onCameraClick(cluster.items[0]!.primary);
+    },
+    [map, currentZoom, onCameraClick],
+  );
+  useMapMarkers(map, visible, clusters, buildCameraClusterMarker, onClusterClick);
 
   return null;
 }

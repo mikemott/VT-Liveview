@@ -7,6 +7,7 @@ import { previewUrl, snapshotStamp, type SkiWebcams } from '../../../services/sk
 import { makeSkiResort } from '../../../__fixtures__/components/data';
 
 vi.mock('../../../hooks/useSkiWebcams', () => ({ useSkiWebcams: vi.fn() }));
+vi.mock('../NearbyCameras', () => ({ default: () => null }));
 const useSkiWebcamsMock = vi.mocked(useSkiWebcams);
 
 const yt = (id: string) => ({
