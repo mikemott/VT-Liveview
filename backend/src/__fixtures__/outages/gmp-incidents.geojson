@@ -1,0 +1,29 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": 1030124,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-72.1382, 44.4112]
+      },
+      "properties": {
+        "incident_id": 1030124,
+        "customers_affected": 12,
+        "customers_affected_label": "12 Customers",
+        "town": "Danville",
+        "county": "Caledonia",
+        "street": "PEACHAM RD",
+        "crew_name": ",STJA-DISPATCH-TEST",
+        "trouble": "NO_POWER",
+        "status": "CREW_ASSIGNED",
+        "has_etor": 1,
+        "etor": "2026-10-16T18:30:00-04:00",
+        "age": 25,
+        "active": true,
+        "affectingCustomers": true
+      }
+    }
+  ]
+}

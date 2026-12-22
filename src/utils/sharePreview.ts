@@ -81,6 +81,9 @@ export function selectionLabel(selection: Selection): string {
       return 'EV charger';
     case 'fire':
       return 'Fire danger';
+    case 'outage':
+    case 'outage-inc':
+      return 'Power outages';
     case 'ferry':
       return 'Ferry';
     case 'location':
@@ -140,6 +143,10 @@ const DESCRIPTIONS: Record<Selection['type'], string> = {
   river: 'Live river level and flood stage from NWS gauges, plus radar, roads and alerts.',
   ev: 'Public EV charging station, plus radar, road closures and alerts across Vermont.',
   fire: 'Today’s fire danger rating from Vermont Forests, Parks & Recreation, on a live map.',
+  outage:
+    'Live electric power outages across all 17 Vermont utilities, plus radar, roads and alerts.',
+  'outage-inc':
+    'Live Green Mountain Power outage incident with status and estimated restoration, on a Vermont map.',
   ferry: 'Lake Champlain ferry crossing and its season, plus radar, roads and alerts.',
   location: 'Forecast, alerts and what’s nearby on a live map of Vermont.',
   poi: 'On a live map of Vermont roads, weather, alerts and outdoor spots.',

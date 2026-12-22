@@ -21,6 +21,8 @@ import AirQualityDetail from './AirQualityDetail';
 import RiverDetail from './RiverDetail';
 import EvChargerDetail from './EvChargerDetail';
 import FireDangerDetail from './FireDangerDetail';
+import OutageTownDetail from './OutageTownDetail';
+import OutageIncidentDetail from './OutageIncidentDetail';
 import FerryDetail from './FerryDetail';
 import SkiDetail from './SkiDetail';
 import BeachDetail from './BeachDetail';
@@ -89,6 +91,10 @@ export default function DetailContent({ content, onNavigate, isDark }: DetailCon
       return <EvChargerDetail station={content.data} isDark={isDark} />;
     case 'fireDanger':
       return <FireDangerDetail area={content.data} isDark={isDark} />;
+    case 'outageTown':
+      return <OutageTownDetail view={content.data} onNavigate={onNavigate} isDark={isDark} />;
+    case 'outageIncident':
+      return <OutageIncidentDetail view={content.data} onNavigate={onNavigate} isDark={isDark} />;
     case 'ferry':
       return <FerryDetail ferry={content.data} status={content.status} isDark={isDark} />;
     case 'ski':

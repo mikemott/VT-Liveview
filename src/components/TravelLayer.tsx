@@ -60,6 +60,10 @@ interface TravelLayerProps {
   /** Fire danger chip (VTL-81) */
   showFireDanger?: boolean;
   onToggleFireDanger?: () => void;
+  /** Power outages chip */
+  showPowerOutages?: boolean;
+  onTogglePowerOutages?: () => void;
+  powerOutageCount?: number;
   /** Ferries chip (VTL-81) */
   showFerries?: boolean;
   onToggleFerries?: () => void;
@@ -279,6 +283,9 @@ function TravelLayer({
   onToggleEvChargers,
   showFireDanger = false,
   onToggleFireDanger,
+  showPowerOutages = false,
+  onTogglePowerOutages,
+  powerOutageCount = 0,
   showFerries = false,
   onToggleFerries,
   onIncidentsLoaded,
@@ -513,6 +520,14 @@ function TravelLayer({
   addChip('weather', 'airQuality', 'air', showAirQuality, onToggleAirQuality);
   addChip('weather', 'riverGauges', 'rivers', showRivers, onToggleRivers);
   addChip('weather', 'fireDanger', 'fire', showFireDanger, onToggleFireDanger);
+  addChip(
+    'weather',
+    'powerOutages',
+    'outages',
+    showPowerOutages,
+    onTogglePowerOutages,
+    powerOutageCount,
+  );
   addChip('roads', 'trafficFlow', 'traffic', showTrafficFlow, onToggleTrafficFlow);
   addChip('roads', 'trafficCameras', 'cameras', showCameras, onToggleCameras);
   addChip('roads', 'roadWeather', 'roadwx', showRoadWeather, onToggleRoadWeather);

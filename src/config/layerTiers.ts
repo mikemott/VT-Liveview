@@ -17,6 +17,7 @@ export type LayerTier = 1 | 2 | 3 | 4;
 
 export const LAYER_TIERS: Partial<Record<LayerStyleKey, LayerTier>> = {
   weatherStations: 1,
+  powerOutages: 1,
   trafficFlow: 1,
   roadWeather: 1,
   ACCIDENT: 1,

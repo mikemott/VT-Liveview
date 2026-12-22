@@ -4,11 +4,12 @@
  * and observation queries in the card.
  */
 import { CORRIDORS, type Corridor } from '../data/corridors';
-import type { AlertFeature } from '../types/detailPanel';
+import type { AlertFeature, LocationPowerInfo } from '../types/detailPanel';
 import type { RoadWeatherStation } from '../services/roadWeatherApi';
 import type { TravelIncident } from '../services/travelApi';
 import type { HighwaySign } from '../services/highwaySignApi';
 import type { PlowTruck } from '../services/plowApi';
+import type { PowerOutagesSnapshot } from '../services/powerOutageApi';
 import {
   buildCorridorReport,
   corridorPath,
@@ -17,6 +18,7 @@ import {
   type CorridorSources,
 } from './corridors';
 import { distanceMiles, nearestTown, pointInGeometry, type NearestTown } from './geo';
+import { buildLocationPower } from './locationContext';
 import { signMessage } from './highwaySigns';
 import { minutesSinceReport, PLOW_QUIET_MINUTES } from './plows';
 import { isFullClosure } from './seasonalRoads';
@@ -51,10 +53,13 @@ export interface NearMeContext {
   signs: Near<HighwaySign>[];
   /** Plows that reported in the last few minutes, nearby */
   plows: Near<PlowTruck>[];
+  /** Serving electric utility and any active power outages here */
+  power?: LocationPowerInfo | null | undefined;
 }
 
 export interface NearMeSources extends CorridorSources {
   plows: readonly PlowTruck[];
+  powerOutages?: PowerOutagesSnapshot | null | undefined;
 }
 
 function nearby<T>(
@@ -133,6 +138,8 @@ export function buildNearMe(
     NEAR_PLOW_MI,
   );
 
+  const power = buildLocationPower(lat, lng, src.powerOutages);
+
   return {
     town: nearestTown(lat, lng),
     alerts: src.alerts.filter((a) => pointInGeometry([lng, lat], a.geometry)),
@@ -141,5 +148,6 @@ export function buildNearMe(
     incidents,
     signs,
     plows,
+    ...(power ? { power } : {}),
   };
 }

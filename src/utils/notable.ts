@@ -12,10 +12,12 @@ import type { AirQualityMonitor } from '../services/airQualityApi';
 import type { FireDanger, FireDangerArea } from '../services/fireDangerApi';
 import type { RoadWeatherStation } from '../services/roadWeatherApi';
 import type { HighwaySign } from '../services/highwaySignApi';
+import type { PowerOutagesSnapshot } from '../services/powerOutageApi';
 import type { TravelIncident } from '../services/travelApi';
 import { floodSeverity, worstCategory } from './rivers';
 import { isAirReadingStale } from './aqi';
 import { isFireDangerStale } from './fireDanger';
+import { outageCustomerSeverity } from './powerOutages';
 import { getRoadRisk } from './roadWeather';
 import { getObservationAge } from './observationAge';
 import { SIGN_CHAINS, SIGN_CLOSED, SIGN_WINTER, signMessage } from './highwaySigns';
@@ -65,4 +67,15 @@ export function incidentSeverity(incident: TravelIncident): number {
   if (incident.type === 'ACCIDENT') return 2;
   if (incident.type === 'CLOSURE' && isFullClosure(incident)) return 2;
   return 0;
+}
+
+/** Statewide / worst-town power outage severity: 100+ surfaces in "Right now" */
+export function outageSeverity(snapshot: PowerOutagesSnapshot | null | undefined): number {
+  if (!snapshot) return 0;
+  const worstTown = snapshot.towns.reduce((m, t) => Math.max(m, t.customersOut), 0);
+  const byTotal =
+    snapshot.summary.totalCustomersOut >= 250
+      ? outageCustomerSeverity(snapshot.summary.totalCustomersOut)
+      : 0;
+  return Math.max(outageCustomerSeverity(worstTown), byTotal);
 }

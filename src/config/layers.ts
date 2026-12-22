@@ -31,6 +31,7 @@ import {
   ThermometerSnowflake,
   Video,
   Zap,
+  ZapOff,
   Waves,
   Wind,
 } from 'lucide-react';
@@ -47,6 +48,7 @@ export type LayerStyleKey =
   | 'riverGauges'
   | 'evChargers'
   | 'fireDanger'
+  | 'powerOutages'
   | 'ferries'
   | 'seasonalRoads'
   | IncidentType
@@ -142,6 +144,15 @@ export const LAYER_STYLES: Record<LayerStyleKey, LayerStyle> = {
     color: '#482800',
     colorDark: '#d6a46b',
     description: 'Daily fire danger for Vermont’s five rating areas (Forests, Parks & Recreation)',
+  },
+  powerOutages: {
+    label: 'Power outages',
+    icon: ZapOff,
+    // Blackout charcoal; town fills and markers take severity-stepped amber/red colors
+    color: '#110000',
+    colorDark: '#fbbf24',
+    description:
+      'Live electric outages across all 17 Vermont utilities (vtoutages.org) with GMP incident detail',
   },
   ferries: {
     label: 'Ferries',

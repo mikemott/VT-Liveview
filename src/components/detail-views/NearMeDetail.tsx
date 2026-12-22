@@ -4,7 +4,7 @@
  * crashes and closures, highway messages, plows), in one card.
  */
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Route } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Route, ZapOff } from 'lucide-react';
 import WinterOutlook from '../WinterOutlook';
 import { useForecast } from '../../hooks/useForecast';
 import { fetchCurrentWeather } from '../../services/graphqlClient';
@@ -13,6 +13,7 @@ import { LAYER_STYLES, layerColorVars, type LayerStyleKey } from '../../config/l
 import type { DetailPanelContent } from '../../types/detailPanel';
 import { roundWeatherCoord } from '../../utils/lastWeather';
 import { formatMiles } from '../../utils/locationContext';
+import { findTownCenter, formatOutageCount } from '../../utils/powerOutages';
 import { bothUnits } from '../../utils/temperature';
 import { cToF, describeRoadRisk } from '../../utils/roadWeather';
 import { signMessage } from '../../utils/highwaySigns';
@@ -233,11 +234,59 @@ export default function NearMeDetail({ coordinates, context, onOpen, isDark }: N
         )}
       </div>
 
+      {near?.power && (
+        <div className="detail-section">
+          <div className="section-label">Power</div>
+          {near.power.townOutage && near.power.snapshot ? (
+            <button
+              type="button"
+              className="location-nearby-item"
+              style={layerColorVars('powerOutages')}
+              onClick={() => {
+                const t = near.power!.townOutage!;
+                const center = findTownCenter(t.name);
+                onOpen?.({
+                  type: 'outageTown',
+                  data: {
+                    id: t.code,
+                    name: center?.name ?? t.name,
+                    county: center?.county ?? null,
+                    lat: center?.lat ?? lat,
+                    lng: center?.lng ?? lng,
+                    town: t,
+                    snapshot: near.power!.snapshot!,
+                  },
+                });
+              }}
+            >
+              <ZapOff size={16} aria-hidden="true" className="location-nearby-icon" />
+              <span className="location-nearby-text">
+                <span className="location-nearby-title">
+                  {formatOutageCount(near.power.townOutage.customersOut)} out in{' '}
+                  {near.power.townOutage.name}
+                </span>
+                <span className="location-nearby-detail">{near.power.utility.name}</span>
+              </span>
+            </button>
+          ) : (
+            <p className="detail-note">
+              <strong>{near.power.utility.name}</strong>
+              {near.power.snapshot ? ' · No outages reported in your town' : ''} ·{' '}
+              <a href={near.power.utility.outageUrl} target="_blank" rel="noopener noreferrer">
+                Outage info <ExternalLink size={12} aria-hidden="true" />
+              </a>
+              {near.power.utility.phone ? ` (${near.power.utility.phone})` : ''}
+            </p>
+          )}
+        </div>
+      )}
+
       <DetailSource
         sources={[
           { name: 'National Weather Service', href: nwsPointForecastUrl(lat, lng) },
           SOURCES.vtrans,
           SOURCES.newEngland511,
+          ...(near?.power ? [SOURCES.vtOutages] : []),
         ]}
       />
     </div>

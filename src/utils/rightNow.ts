@@ -9,10 +9,12 @@ import type { AirQualityMonitor } from '../services/airQualityApi';
 import type { FireDanger } from '../services/fireDangerApi';
 import type { RoadWeatherStation } from '../services/roadWeatherApi';
 import type { HighwaySign } from '../services/highwaySignApi';
+import type { PowerOutagesSnapshot } from '../services/powerOutageApi';
 import {
   RIGHT_NOW_SEVERITY,
   airSeverity,
   fireSeverity,
+  outageSeverity,
   riverSeverity,
   roadWeatherSeverity,
   signSeverity,
@@ -20,10 +22,11 @@ import {
 import { FLOOD_LEVELS, worstCategory } from './rivers';
 import { aqiCategory } from './aqi';
 import { fireLevel } from './fireDanger';
+import { formatOutageCount } from './powerOutages';
 import { describeRoadRisk } from './roadWeather';
 import { signMessage, signRoad } from './highwaySigns';
 
-export type RightNowKind = 'river' | 'air' | 'fire' | 'roadWeather' | 'sign';
+export type RightNowKind = 'river' | 'air' | 'fire' | 'roadWeather' | 'sign' | 'outage';
 
 export interface RightNowItem {
   /** Unique: kind and id */
@@ -45,6 +48,7 @@ export interface RightNowSources {
   fire: FireDanger | null;
   roadWeather: readonly RoadWeatherStation[];
   signs: readonly HighwaySign[];
+  outages?: PowerOutagesSnapshot | null | undefined;
 }
 
 export function rightNowItems(
@@ -144,6 +148,25 @@ export function rightNowItems(
         title,
         detail: `Highway message: ${signMessage(s)}`,
         severity: group.severity,
+      });
+    }
+  }
+
+  const outageSev = outageSeverity(src.outages);
+  if (src.outages && outageSev >= RIGHT_NOW_SEVERITY) {
+    const topTown = src.outages.towns[0];
+    if (topTown) {
+      const townCount = src.outages.summary.affectedTowns;
+      add({
+        kind: 'outage',
+        id: topTown.code,
+        layer: 'powerOutages',
+        title:
+          townCount === 1
+            ? topTown.name
+            : `${topTown.name} + ${townCount - 1} more town${townCount - 1 === 1 ? '' : 's'}`,
+        detail: `Power outages: ${formatOutageCount(src.outages.summary.totalCustomersOut)} out`,
+        severity: outageSev,
       });
     }
   }

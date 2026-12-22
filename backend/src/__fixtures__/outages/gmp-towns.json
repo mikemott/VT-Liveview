@@ -1,0 +1,14 @@
+[
+  {
+    "town_name": "Danville",
+    "customers_affected": 12,
+    "affected_percent": 1.1,
+    "total_customers": 1120
+  },
+  {
+    "town_name": "Montpelier",
+    "customers_affected": 0,
+    "affected_percent": 0,
+    "total_customers": 4850
+  }
+]

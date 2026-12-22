@@ -96,6 +96,19 @@ export function makeLookup(api: string): NameLookup {
         const { areas } = await getJson<{ areas: Named[] }>(`${api}/api/fire-danger`);
         return findName(areas, selection.id);
       }
+      case 'outage': {
+        const { towns } = await getJson<{ towns: { code: string; name: string }[] }>(
+          `${api}/api/power-outages`,
+        );
+        return towns.find((t) => t.code === selection.id)?.name ?? null;
+      }
+      case 'outage-inc': {
+        const { gmpIncidents } = await getJson<{
+          gmpIncidents: { id: string; town: string }[];
+        }>(`${api}/api/power-outages`);
+        const inc = gmpIncidents.find((i) => i.id === selection.id);
+        return inc ? inc.town : null;
+      }
       case 'roadwx': {
         const { stations } = await getJson<{ stations: Named[] }>(`${api}/api/road-weather`);
         return findName(stations, selection.id);

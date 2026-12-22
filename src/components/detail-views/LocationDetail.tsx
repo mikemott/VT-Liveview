@@ -5,7 +5,7 @@
  * forecast for that spot, the nearest road temperature and camera, closures
  * and accidents close by, and sunrise/sunset.
  */
-import { AlertTriangle, Route, Sunrise, Sunset } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Route, Sunrise, Sunset, ZapOff } from 'lucide-react';
 import WinterOutlook from '../WinterOutlook';
 import { endpointFromPlace, findDrivePlace } from '../../data/drivePlaces';
 import { useForecast } from '../../hooks/useForecast';
@@ -14,6 +14,7 @@ import { aqiCategory, aqiShortName, pollutantLabel, upcomingAirDays } from '../.
 import { calculateSunTimes } from '../../utils/astronomy';
 import { nearestTown } from '../../utils/geo';
 import { formatMiles } from '../../utils/locationContext';
+import { findTownCenter, formatEtor, formatOutageCount } from '../../utils/powerOutages';
 import { cToF } from '../../utils/roadWeather';
 import { LAYER_STYLES, layerColorVars, type LayerStyleKey } from '../../config/layers';
 import type { DetailPanelContent, LocationContext, NearbyItem } from '../../types/detailPanel';
@@ -211,6 +212,93 @@ export default function LocationDetail({
         <Sunset size={14} aria-hidden="true" /> {formatTime(sun.sunset)}
       </div>
 
+      {context?.power && (
+        <div className="detail-section">
+          <div className="section-label">Electric utility</div>
+          {context.power.activeGmpIncident && context.power.snapshot ? (
+            <button
+              type="button"
+              className="location-nearby-item"
+              style={layerColorVars('powerOutages')}
+              onClick={() => {
+                const inc = context.power!.activeGmpIncident!;
+                onOpen?.({
+                  type: 'outageIncident',
+                  data: {
+                    id: inc.id,
+                    name: `${inc.town} power outage`,
+                    lat: inc.lat,
+                    lng: inc.lng,
+                    incident: inc,
+                    snapshot: context.power!.snapshot!,
+                  },
+                });
+              }}
+            >
+              <ZapOff size={16} aria-hidden="true" className="location-nearby-icon" />
+              <span className="location-nearby-text">
+                <span className="location-nearby-title">
+                  Active outage here ·{' '}
+                  {formatOutageCount(context.power.activeGmpIncident.customersAffected)}
+                </span>
+                <span className="location-nearby-detail">
+                  {context.power.utility.name}
+                  {context.power.activeGmpIncident.etor
+                    ? ` · Est. restore ${formatEtor(context.power.activeGmpIncident.etor)}`
+                    : ''}
+                </span>
+              </span>
+            </button>
+          ) : context.power.townOutage && context.power.snapshot ? (
+            <button
+              type="button"
+              className="location-nearby-item"
+              style={layerColorVars('powerOutages')}
+              onClick={() => {
+                const t = context.power!.townOutage!;
+                const center = findTownCenter(t.name);
+                onOpen?.({
+                  type: 'outageTown',
+                  data: {
+                    id: t.code,
+                    name: center?.name ?? t.name,
+                    county: center?.county ?? null,
+                    lat: center?.lat ?? lat,
+                    lng: center?.lng ?? lng,
+                    town: t,
+                    snapshot: context.power!.snapshot!,
+                  },
+                });
+              }}
+            >
+              <ZapOff size={16} aria-hidden="true" className="location-nearby-icon" />
+              <span className="location-nearby-text">
+                <span className="location-nearby-title">
+                  {formatOutageCount(context.power.townOutage.customersOut)} out in{' '}
+                  {context.power.townOutage.name}
+                </span>
+                <span className="location-nearby-detail">{context.power.utility.name}</span>
+              </span>
+            </button>
+          ) : (
+            <p className="detail-note">
+              <strong>{context.power.utility.name}</strong>
+              {context.power.snapshot
+                ? context.power.utilitySummary && context.power.utilitySummary.customersOut > 0
+                  ? ` · ${formatOutageCount(context.power.utilitySummary.customersOut)} out across territory (none reported here)`
+                  : ' · No outages reported here'
+                : ''}
+            </p>
+          )}
+          <p className="detail-note">
+            <a href={context.power.utility.outageUrl} target="_blank" rel="noopener noreferrer">
+              Outage info <ExternalLink size={12} aria-hidden="true" />
+            </a>
+            {context.power.utility.phone ? ` · Report: ${context.power.utility.phone}` : ''}
+          </p>
+        </div>
+      )}
+
       {onOpen && (
         <div className="detail-section">
           <button
@@ -254,6 +342,7 @@ export default function LocationDetail({
         sources={[
           { name: 'National Weather Service', href: nwsPointForecastUrl(lat, lng) },
           ...(air?.current || airDays.length ? [SOURCES.airNow] : []),
+          ...(context?.power ? [SOURCES.vtOutages, SOURCES.vcgi] : []),
         ]}
       />
     </div>

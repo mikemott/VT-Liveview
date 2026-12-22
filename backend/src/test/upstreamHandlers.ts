@@ -13,6 +13,15 @@ import {
 } from '../services/__tests__/arcgisFixtures.js';
 import { VTRANS_511_LOOKUP } from '../services/cameraLocations.js';
 import { PLOW_URL } from '../services/plowTrucks.js';
+import {
+  GMP_BOUNDARIES_URL,
+  GMP_FORECAST_URL,
+  GMP_INCIDENTS_URL,
+  GMP_PLANNED_URL,
+  GMP_TOWNS_URL,
+  VTOUTAGES_TOWNS_URL,
+  VTOUTAGES_UTILITIES_URL,
+} from '../services/powerOutages.js';
 import { TOMTOM_ROUTING_BASE } from '../services/routing.js';
 
 const NOAA = 'https://api.weather.gov';
@@ -193,4 +202,25 @@ export const upstreamHandlers = [
   http.get(`${TOMTOM_ROUTING_BASE}/:locations/json`, () =>
     HttpResponse.json(loadJson('tomtom/route-btv-stowe.json')),
   ),
+
+  // Vermont power outages (vtoutages.org statewide + GMP GeoJSON enrichment)
+  http.get(VTOUTAGES_TOWNS_URL.split('?')[0]!, () =>
+    HttpResponse.json(loadJson('outages/vtoutages-towns.json')),
+  ),
+  http.get(VTOUTAGES_UTILITIES_URL.split('?')[0]!, () =>
+    HttpResponse.json(loadJson('outages/vtoutages-utilities.json')),
+  ),
+  http.get(GMP_INCIDENTS_URL.split('?')[0]!, () =>
+    HttpResponse.json(loadJson('outages/gmp-incidents.geojson')),
+  ),
+  http.get(GMP_BOUNDARIES_URL.split('?')[0]!, () =>
+    HttpResponse.json(loadJson('outages/gmp-boundaries.geojson')),
+  ),
+  http.get(GMP_TOWNS_URL.split('?')[0]!, () =>
+    HttpResponse.json(loadJson('outages/gmp-towns.json')),
+  ),
+  http.get(GMP_PLANNED_URL.split('?')[0]!, () =>
+    HttpResponse.json(loadJson('outages/gmp-planned.json')),
+  ),
+  http.get(GMP_FORECAST_URL, () => HttpResponse.json(loadJson('outages/gmp-forecast.json'))),
 ];
