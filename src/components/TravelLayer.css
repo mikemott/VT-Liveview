@@ -132,6 +132,30 @@
   gap: var(--space-2);
 }
 
+.camera-gallery-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-primary);
+  background: var(--color-bg-surface);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.camera-gallery-inline-btn:hover,
+.camera-gallery-inline-btn:focus-visible {
+  border-color: var(--color-accent-primary);
+  background: var(--color-bg-surface-hover);
+}
+
 /* Soaks up the last row's spare room so its chips keep their natural width */
 .filter-chips::after {
   content: '';

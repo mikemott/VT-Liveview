@@ -25,6 +25,8 @@ interface DetailPanelProps {
   getShare?: () => { url: string; text: string };
   /** Open another item in the panel (from "What's here?" alerts and nearby) */
   onNavigate?: (content: DetailPanelContent) => void;
+  /** Open the in-app traffic camera gallery modal */
+  onOpenCameraGallery?: () => void;
   isDark: boolean;
   /**
    * Phones: the card is a bottom sheet over the map instead of a full-screen
@@ -43,6 +45,7 @@ export default function DetailPanel({
   onClose,
   getShare,
   onNavigate,
+  onOpenCameraGallery,
   isDark,
   sheet,
 }: DetailPanelProps) {
@@ -183,7 +186,12 @@ export default function DetailPanel({
     <div className="detail-panel-content" ref={scrollRef}>
       {content && (
         <Suspense fallback={<div className="detail-panel-loading" aria-busy="true" />}>
-          <DetailContent content={content} onNavigate={onNavigate} isDark={isDark} />
+          <DetailContent
+            content={content}
+            onNavigate={onNavigate}
+            onOpenCameraGallery={onOpenCameraGallery}
+            isDark={isDark}
+          />
         </Suspense>
       )}
     </div>

@@ -603,6 +603,7 @@
 }
 
 .camera-image-frame {
+  position: relative;
   margin: var(--space-5) 0 var(--space-3);
   border-radius: var(--radius-lg);
   overflow: hidden;
@@ -613,6 +614,110 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.camera-history-pill {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(15, 23, 42, 0.84);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Camera time-lapse scrubber */
+.camera-timelapse {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-primary);
+  background: var(--color-bg-surface);
+}
+
+.camera-timelapse-play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-primary);
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.camera-timelapse-play:hover,
+.camera-timelapse-play:focus-visible {
+  border-color: var(--color-accent-primary);
+  background: var(--color-bg-surface-hover);
+}
+
+.camera-timelapse-track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.camera-timelapse-slider {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--color-vermont-green);
+  cursor: pointer;
+}
+
+.camera-timelapse-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.camera-timelapse-live {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-vermont-green);
+  background: var(--color-vermont-green);
+  color: var(--color-bg-primary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.camera-gallery-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-primary);
+  background: var(--color-bg-surface);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.camera-gallery-launch:hover,
+.camera-gallery-launch:focus-visible {
+  border-color: var(--color-accent-primary);
+  background: var(--color-bg-surface-hover);
 }
 
 .camera-image-frame img {

@@ -121,4 +121,62 @@ describe('createTrafficCameraService', () => {
     server.use(http.get(C2C, () => new HttpResponse(null, { status: 502 })));
     await expect(createTrafficCameraService('t').getCameras()).rejects.toThrow('HTTP 502');
   });
+
+  it('records rolling snapshot history spaced by minGapMs, deduplicates identical JPEGs, and enforces maxFrames & maxBytes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const baseMs = Date.parse('2026-10-24T18:00:00Z');
+    vi.setSystemTime(baseMs);
+
+    // Helper to build a valid JPEG buffer of a given length with distinct byte content
+    const makeSnapshotXml = (ts: string, fillByte: number, extraBytes = 0): string => {
+      const buf = Buffer.alloc(1200 + extraBytes, fillByte);
+      buf[0] = 0xff;
+      buf[1] = 0xd8;
+      return `<?xml version="1.0"?><root><cctvSnapshot id="CAM1"><fileType>JPG</fileType><timestamp>${ts}</timestamp><snippet>${buf.toString('base64')}</snippet></cctvSnapshot></root>`;
+    };
+
+    let currentXml = makeSnapshotXml('2026:10:24:14:00:00', 0x11);
+    server.use(http.get(C2C, () => HttpResponse.text(currentXml)));
+
+    const service = createTrafficCameraService('test-agent', () => Date.now(), {
+      maxFrames: 3,
+      minGapMs: 10 * 60 * 1000,
+      maxBytes: 2500, // fits at most 2 frames of 1200 bytes
+    });
+
+    // Frame 1 at 14:00 EDT
+    await service.captureHistoryNow();
+    expect(await service.getHistory('CAM1')).toHaveLength(1);
+
+    // 5 minutes later (under minGapMs): ignored
+    vi.setSystemTime(baseMs + 5 * 60 * 1000);
+    currentXml = makeSnapshotXml('2026:10:24:14:05:00', 0x22);
+    await service.captureHistoryNow();
+    expect(await service.getHistory('CAM1')).toHaveLength(1);
+
+    // 15 minutes later with IDENTICAL JPEG bytes: ignored (frozen camera)
+    vi.setSystemTime(baseMs + 15 * 60 * 1000);
+    currentXml = makeSnapshotXml('2026:10:24:14:15:00', 0x11);
+    await service.captureHistoryNow();
+    expect(await service.getHistory('CAM1')).toHaveLength(1);
+
+    // 15 minutes later with NEW JPEG bytes: recorded (2 frames, 2400 bytes <= 2500)
+    vi.setSystemTime(baseMs + 18 * 60 * 1000);
+    currentXml = makeSnapshotXml('2026:10:24:14:18:00', 0x33);
+    await service.captureHistoryNow();
+    const two = await service.getHistory('CAM1');
+    expect(two).toHaveLength(2);
+    expect(service.getHistoryFrame('CAM1', two[0]!.frameId)?.jpeg[10]).toBe(0x11);
+    expect(service.getHistoryFrame('CAM1', two[1]!.frameId)?.jpeg[10]).toBe(0x33);
+
+    // 35 minutes later with 3rd frame: exceeds maxBytes (2500), so oldest frame is evicted
+    vi.setSystemTime(baseMs + 35 * 60 * 1000);
+    currentXml = makeSnapshotXml('2026:10:24:14:35:00', 0x44);
+    await service.captureHistoryNow();
+    const afterEvict = await service.getHistory('CAM1');
+    expect(afterEvict).toHaveLength(2);
+    expect(service.historyStats().bytes).toBeLessThanOrEqual(2500);
+    expect(service.getHistoryFrame('CAM1', two[0]!.frameId)).toBeNull();
+    expect(service.getHistoryFrame('CAM1', afterEvict[1]!.frameId)?.jpeg[10]).toBe(0x44);
+  });
 });

@@ -63,6 +63,9 @@ describe('/cameras page', () => {
     expect(html).not.toContain('<script>Brattleboro</script>');
     expect(html).toContain('Currently offline (1)');
     expect(html).toContain('VT-108 Notch');
+    expect(html).toContain('id="cam-search"');
+    expect(html).toContain('id="cam-tl-dialog"');
+    expect(html).toContain('data-tl-id="I-89 NB Berlin"');
   });
 
   it('filters to a single highway via ?road= and handles handler requests', async () => {

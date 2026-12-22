@@ -48,10 +48,11 @@ export function vtransLookup(url: URL, layer: string): { features: VtransFeature
 }
 
 function vt511Xml(dataTypes: string | null): string {
-  // Only incidents and message signs have fixtures; the other feeds answer
-  // with an empty document.
+  // Feeds with recorded fixtures; remaining feeds answer with an empty document.
   if (dataTypes === 'incidentData') return loadText('collectors/vt511-incidents.xml');
   if (dataTypes === 'dmsData') return loadText('c2c/dmsData.xml');
+  if (dataTypes === 'cctvStatusData') return loadText('c2c/cctvStatus.xml');
+  if (dataTypes === 'cctvSnapshotData') return loadText('c2c/cctvSnapshot.xml');
   return '<?xml version="1.0" encoding="UTF-8"?><root/>';
 }
 

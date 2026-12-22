@@ -1041,3 +1041,44 @@ describe('point-to-point routing (/api/route)', () => {
     expect(down.statusCode).toBe(502);
   });
 });
+
+describe('camera snapshot history (/api/cameras/:id/history)', () => {
+  const snapshotXml = loadText('c2c/cctvSnapshot.xml');
+
+  it('lists historical frames and serves immutable frame JPEGs', async () => {
+    server.use(http.get(VT511, () => HttpResponse.text(snapshotXml)));
+    const app = await loadApp();
+
+    const listRes = await app.inject({
+      method: 'GET',
+      url: '/api/cameras/I-89%20SB%20BERLIN/history',
+    });
+    expect(listRes.statusCode).toBe(200);
+    expect(listRes.headers['cache-control']).toBe('public, max-age=60');
+    const body = listRes.json<{ frames: { frameId: string; takenAt: string }[] }>();
+    expect(body.frames).toHaveLength(1);
+    const frame = body.frames[0]!;
+    expect(frame.takenAt).toBe('2026-10-24T18:19:36.000Z');
+
+    const imgRes = await app.inject({
+      method: 'GET',
+      url: `/api/cameras/I-89%20SB%20BERLIN/history/${frame.frameId}.jpg`,
+    });
+    expect(imgRes.statusCode).toBe(200);
+    expect(imgRes.headers['content-type']).toBe('image/jpeg');
+    expect(imgRes.headers['cache-control']).toBe('public, max-age=3600, immutable');
+    expect(imgRes.rawPayload.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/api/cameras/I-89%20SB%20BERLIN/history/9999999.jpg',
+    });
+    expect(missing.statusCode).toBe(404);
+
+    const invalid = await app.inject({
+      method: 'GET',
+      url: '/api/cameras/I-89%20SB%20BERLIN/history/not-a-number.jpg',
+    });
+    expect(invalid.statusCode).toBe(400);
+  });
+});

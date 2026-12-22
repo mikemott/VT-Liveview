@@ -77,3 +77,30 @@ export async function fetchCameraLocation(id: string): Promise<CameraLocation> {
   const body = (await res.json()) as { location: CameraLocation };
   return body.location;
 }
+
+/** One historical frame in a camera's rolling time-lapse buffer. */
+export interface CameraHistoryFrame {
+  frameId: string;
+  takenAt: string;
+}
+
+export function cameraSnapshotUrl(id: string, cacheBust?: number): string {
+  const base = `${BACKEND_URL}/api/cameras/${encodeURIComponent(id)}/snapshot.jpg`;
+  return cacheBust ? `${base}?t=${cacheBust}` : base;
+}
+
+export function cameraHistoryFrameUrl(id: string, frameId: string): string {
+  return `${BACKEND_URL}/api/cameras/${encodeURIComponent(id)}/history/${encodeURIComponent(frameId)}.jpg`;
+}
+
+export async function fetchCameraHistory(
+  id: string,
+  signal?: AbortSignal,
+): Promise<CameraHistoryFrame[]> {
+  const res = await fetch(`${BACKEND_URL}/api/cameras/${encodeURIComponent(id)}/history`, {
+    ...(signal ? { signal } : {}),
+  });
+  if (!res.ok) return [];
+  const body = (await res.json()) as { frames?: CameraHistoryFrame[] };
+  return body.frames ?? [];
+}

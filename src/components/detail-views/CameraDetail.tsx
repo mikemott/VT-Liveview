@@ -2,12 +2,17 @@
  * CameraDetail - latest snapshot from a VTrans traffic camera (VTL-56), with
  * where it is in words and the road weather at the same site (VTL-94)
  */
-import type { ReactNode } from 'react';
-import { MapPin, RefreshCw, VideoOff } from 'lucide-react';
-import type { TrafficCamera } from '../../services/cameraApi';
+import { useEffect, useState, type ReactNode } from 'react';
+import { LayoutGrid, MapPin, Pause, Play, RefreshCw, VideoOff } from 'lucide-react';
+import {
+  cameraHistoryFrameUrl,
+  type CameraHistoryFrame,
+  type TrafficCamera,
+} from '../../services/cameraApi';
 import { locationRows } from '../../utils/cameraLocation';
 import type { RoadWeatherStation } from '../../services/roadWeatherApi';
 import { useCameraImage } from '../../hooks/useCameraImage';
+import { useCameraHistory } from '../../hooks/useCameraHistory';
 import { useCameraLocation, useSiteRoadWeather } from '../../hooks/useCameraSite';
 import { getObservationAge } from '../../utils/observationAge';
 import { describeRoadRisk } from '../../utils/roadWeather';
@@ -20,6 +25,18 @@ import './DetailViews.css';
 
 /** How often to reload the picture while the panel is open. */
 const REFRESH_MS = 60_000;
+/** Playback cadence for the camera time-lapse loop. */
+const TIMELAPSE_STEP_MS = 800;
+
+function formatEasternShort(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'America/New_York',
+  });
+}
 
 interface CameraDetailProps {
   camera: TrafficCamera;
@@ -27,6 +44,8 @@ interface CameraDetailProps {
   views?: CameraView[] | undefined;
   /** Switch the panel to another view at the site */
   onSelectView?: ((camera: TrafficCamera) => void) | undefined;
+  /** Open the in-app camera gallery modal */
+  onOpenGallery?: (() => void) | undefined;
   isDark: boolean;
 }
 
@@ -97,18 +116,71 @@ function SiteRoadWeather({ station }: { station: RoadWeatherStation }) {
   );
 }
 
-export default function CameraDetail({ camera, views, onSelectView, isDark }: CameraDetailProps) {
+export default function CameraDetail({
+  camera,
+  views,
+  onSelectView,
+  onOpenGallery,
+  isDark,
+}: CameraDetailProps) {
   const state = useCameraImage(camera.id, REFRESH_MS);
+  const historyFrames = useCameraHistory(camera.id);
   const { data: location } = useCameraLocation(camera.id);
   const siteStation = useSiteRoadWeather(camera);
 
-  const age =
-    state.status === 'ready' && state.image.takenAt
+  // null = live image; 0..historyFrames.length - 1 = scrubbing historical frames
+  const [scrubIndex, setScrubIndex] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+
+  const hasTimelapse = historyFrames.length >= 2;
+  const clampedIndex =
+    scrubIndex !== null && hasTimelapse ? Math.min(scrubIndex, historyFrames.length - 1) : null;
+  const activeFrame: CameraHistoryFrame | null =
+    clampedIndex !== null ? (historyFrames[clampedIndex] ?? null) : null;
+  const isViewingHistory = activeFrame !== null;
+
+  // Preload historical frame URLs once time-lapse is available so scrubbing is instant
+  useEffect(() => {
+    if (!hasTimelapse || typeof Image === 'undefined') return;
+    for (const frame of historyFrames) {
+      const img = new Image();
+      img.src = cameraHistoryFrameUrl(camera.id, frame.frameId);
+    }
+  }, [camera.id, hasTimelapse, historyFrames]);
+
+  // Step through frames oldest → newest during playback
+  useEffect(() => {
+    if (!playing || !hasTimelapse) return;
+    const id = window.setInterval(() => {
+      setScrubIndex((prev) => {
+        if (prev === null || prev >= historyFrames.length - 1) return 0;
+        return prev + 1;
+      });
+    }, TIMELAPSE_STEP_MS);
+    return () => window.clearInterval(id);
+  }, [playing, hasTimelapse, historyFrames.length]);
+
+  const togglePlay = (): void => {
+    if (!hasTimelapse) return;
+    setPlaying((wasPlaying) => {
+      if (!wasPlaying && (scrubIndex === null || scrubIndex >= historyFrames.length - 1)) {
+        setScrubIndex(0);
+      }
+      return !wasPlaying;
+    });
+  };
+
+  const age = isViewingHistory
+    ? getObservationAge(activeFrame.takenAt)
+    : state.status === 'ready' && state.image.takenAt
       ? getObservationAge(state.image.takenAt.toISOString())
       : null;
   const where = [camera.roadway, camera.direction && `${camera.direction}bound`]
     .filter(Boolean)
     .join(' · ');
+
+  const sliderValue = clampedIndex ?? Math.max(0, historyFrames.length - 1);
+  const currentFrameTime = activeFrame ? formatEasternShort(activeFrame.takenAt) : 'Live';
 
   return (
     <div className={`detail-view camera-detail ${isDark ? 'dark' : ''}`}>
@@ -126,13 +198,16 @@ export default function CameraDetail({ camera, views, onSelectView, isDark }: Ca
       )}
 
       <div className="camera-image-frame">
-        {state.status === 'ready' && (
+        {isViewingHistory ? (
+          <img
+            src={cameraHistoryFrameUrl(camera.id, activeFrame.frameId)}
+            alt={`Historical view from ${camera.name} at ${currentFrameTime}`}
+          />
+        ) : state.status === 'ready' ? (
           <img src={state.image.url} alt={`Latest view from ${camera.name}`} />
-        )}
-        {state.status === 'loading' && (
+        ) : state.status === 'loading' ? (
           <div className="camera-image-placeholder">Loading image…</div>
-        )}
-        {(state.status === 'none' || state.status === 'error') && (
+        ) : (
           <div className="camera-image-placeholder">
             <VideoOff size={28} aria-hidden="true" />
             <span>
@@ -142,23 +217,94 @@ export default function CameraDetail({ camera, views, onSelectView, isDark }: Ca
             </span>
           </div>
         )}
+        {isViewingHistory && (
+          <span className="camera-history-pill" aria-hidden="true">
+            {currentFrameTime}
+          </span>
+        )}
       </div>
+
+      {hasTimelapse && (
+        <div className="camera-timelapse" role="group" aria-label="Camera time-lapse">
+          <button
+            type="button"
+            className="camera-timelapse-play"
+            aria-label={playing ? 'Pause time-lapse' : 'Play time-lapse'}
+            onClick={togglePlay}
+          >
+            {playing ? (
+              <Pause size={14} aria-hidden="true" />
+            ) : (
+              <Play size={14} aria-hidden="true" />
+            )}
+          </button>
+          <div className="camera-timelapse-track">
+            <input
+              type="range"
+              className="camera-timelapse-slider"
+              min={0}
+              max={historyFrames.length - 1}
+              step={1}
+              value={sliderValue}
+              aria-label="Camera time-lapse"
+              aria-valuetext={
+                isViewingHistory
+                  ? `${currentFrameTime} (frame ${sliderValue + 1} of ${historyFrames.length})`
+                  : `Live (frame ${historyFrames.length} of ${historyFrames.length})`
+              }
+              onChange={(e) => {
+                setPlaying(false);
+                const idx = Number(e.target.value);
+                setScrubIndex(idx >= historyFrames.length - 1 ? null : idx);
+              }}
+            />
+            <div className="camera-timelapse-labels">
+              <span>{formatEasternShort(historyFrames[0]!.takenAt)}</span>
+              <span>
+                {isViewingHistory
+                  ? `${sliderValue + 1} / ${historyFrames.length}`
+                  : `${historyFrames.length} frames`}
+              </span>
+              <span>Now</span>
+            </div>
+          </div>
+          {isViewingHistory && (
+            <button
+              type="button"
+              className="camera-timelapse-live"
+              onClick={() => {
+                setPlaying(false);
+                setScrubIndex(null);
+              }}
+            >
+              Live
+            </button>
+          )}
+        </div>
+      )}
 
       <div className={`camera-caption${age?.isStale ? ' stale' : ''}`} role="status">
         {age ? (
           <>
-            {age.isStale ? '⚠️ Old image: ' : 'Image '}
+            {isViewingHistory ? 'Captured ' : age.isStale ? '⚠️ Old image: ' : 'Image '}
             {age.ago} ({age.asOf})
           </>
         ) : state.status === 'ready' ? (
           'Latest image'
         ) : null}
-        {state.status === 'ready' && (
+        {!isViewingHistory && state.status === 'ready' && (
           <span className="camera-refresh-note">
             <RefreshCw size={12} aria-hidden="true" /> updates every minute while open
           </span>
         )}
       </div>
+
+      {onOpenGallery && (
+        <button type="button" className="camera-gallery-launch" onClick={onOpenGallery}>
+          <LayoutGrid size={15} aria-hidden="true" />
+          <span>Browse all Vermont cameras</span>
+        </button>
+      )}
 
       <section className="camera-location" aria-label="Camera location">
         <h3 className="camera-section-title">Location</h3>

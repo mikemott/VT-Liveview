@@ -70,6 +70,7 @@ vi.mock('../../../hooks/useCameraSite', () => ({
 }));
 vi.mock('../../../services/cameraApi', () => ({
   fetchCameraImage: () => Promise.resolve(null),
+  fetchCameraHistory: () => Promise.resolve([]),
 }));
 
 const now = new Date().toISOString();
