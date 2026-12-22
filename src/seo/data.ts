@@ -22,18 +22,42 @@ import type { CreemeeStand } from '../services/creemeeApi';
 import { toFloodIncident } from '../utils/floodIncidents';
 
 export const DEFAULT_API = 'https://vt-liveview-api.fly.dev';
-const TIMEOUT_MS = 5000;
+/** 9s covers slow VTrans RWIS/camera upstream refreshes while staying well under Cloudflare's limit */
+const TIMEOUT_MS = 9000;
+const RETRY_TIMEOUT_MS = 5000;
 /** Seconds the edge keeps a backend response, so page views don't each hit Fly */
 const EDGE_CACHE_S = 180;
 
-async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
+class HttpStatusError extends Error {
+  status: number;
+  constructor(url: string, status: number) {
+    super(`${url}: HTTP ${status}`);
+    this.status = status;
+  }
+}
+
+async function fetchJsonOnce<T>(url: string, timeoutMs: number, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
     cf: { cacheTtl: EDGE_CACHE_S, cacheEverything: true },
   } as RequestInit);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  if (!res.ok) throw new HttpStatusError(url, res.status);
   return (await res.json()) as T;
+}
+
+/**
+ * Fetch JSON with one quick retry on transient network/timeout/5xx errors, so
+ * a momentary cold VTrans RWIS or Fly refresh doesn't degrade an SSR page while
+ * the client map succeeds.
+ */
+async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
+  try {
+    return await fetchJsonOnce<T>(url, TIMEOUT_MS, init);
+  } catch (err) {
+    if (err instanceof HttpStatusError && err.status >= 400 && err.status < 500) throw err;
+    return await fetchJsonOnce<T>(url, RETRY_TIMEOUT_MS, init);
+  }
 }
 
 /**
@@ -206,6 +230,16 @@ const CREEMEES = `query SeoCreemees { creemeeStands { id name town latitude long
 export async function loadCreemeeStands(api: string = DEFAULT_API): Promise<CreemeeStand[] | null> {
   try {
     return (await graphql<{ creemeeStands: CreemeeStand[] }>(api, CREEMEES)).creemeeStands;
+  } catch {
+    return null;
+  }
+}
+
+/** All VTrans traffic cameras, or null if the feed is down */
+export async function loadCameras(api: string = DEFAULT_API): Promise<TrafficCamera[] | null> {
+  try {
+    const body = await getJson<{ cameras?: TrafficCamera[] }>(`${api}/api/cameras`);
+    return body.cameras ?? [];
   } catch {
     return null;
   }

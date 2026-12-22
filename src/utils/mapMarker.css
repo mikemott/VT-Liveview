@@ -142,6 +142,25 @@
   --layer-color-dark: #2dd4bf;
 }
 
+/* Plow trucks use a rounded-square shape so they stay distinct from circular cameras at a glance */
+.map-marker.plow-marker,
+.map-marker.plow-marker .map-marker-body {
+  border-radius: 8px;
+}
+
+/* Statewide zoom cluster pills (Cameras & Plows) */
+.map-marker--cluster .map-marker-body {
+  height: 26px;
+  padding: 0 7px 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  border-width: 2px;
+}
+
+.map-marker--cluster.plow-marker .map-marker-body {
+  border-radius: 8px;
+}
+
 .map-marker:hover .map-marker-body,
 .map-marker:focus-visible .map-marker-body {
   transform: scale(1.12);

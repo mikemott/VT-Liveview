@@ -11,17 +11,19 @@ import { TOWN_PAGE_PATHS } from './townPages';
 export const SITE_PAGE_PATHS = [
   '/',
   ...ROAD_PAGE_PATHS,
+  '/cameras',
   ...SEASONAL_PAGE_PATHS,
   '/plows',
   ...SKI_PAGE_PATHS,
   '/creemees',
   ...TOWN_PAGE_PATHS,
+  '/about',
 ];
 
 export function renderSitemap(): string {
-  const urls = SITE_PAGE_PATHS.map(
-    (p) =>
-      `  <url>\n    <loc>${SITE_URL}${p}</loc>\n    <changefreq>${p === '/' ? 'always' : 'hourly'}</changefreq>\n  </url>`,
-  ).join('\n');
+  const urls = SITE_PAGE_PATHS.map((p) => {
+    const freq = p === '/' ? 'always' : p === '/about' ? 'monthly' : 'hourly';
+    return `  <url>\n    <loc>${SITE_URL}${p}</loc>\n    <changefreq>${freq}</changefreq>\n  </url>`;
+  }).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }

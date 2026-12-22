@@ -81,7 +81,13 @@ export const LAYER_STYLES: Record<LayerStyleKey, LayerStyle> = {
   // Weather & travel
   weatherStations: { label: 'Stations', icon: Thermometer, color: '#2563eb' },
   trafficFlow: { label: 'Traffic', icon: Car, color: '#65a30d' },
-  trafficCameras: { label: 'Cameras', icon: Video, color: '#ffd000', ink: '#806800' },
+  trafficCameras: {
+    label: 'Cameras',
+    icon: Video,
+    color: '#ffd000',
+    colorDark: '#facc15',
+    ink: '#806800',
+  },
   roadWeather: {
     label: 'Road temps',
     icon: ThermometerSnowflake,
@@ -101,9 +107,9 @@ export const LAYER_STYLES: Record<LayerStyleKey, LayerStyle> = {
   plowTrucks: {
     label: 'Plows',
     icon: Truck,
-    // Olive: the one road color left clear of the others (layerPalette.test.ts)
+    // Olive in light mode (distinct from other layers); hi-vis lime in dark mode so plows never blend with yellow cameras
     color: '#666600',
-    colorDark: '#c8c84a',
+    colorDark: '#a3e635',
     description:
       'VTrans plow trucks with a GPS transmitter, and where each has been in the last hour',
   },

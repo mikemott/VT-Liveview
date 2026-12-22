@@ -61,6 +61,10 @@
     <changefreq>hourly</changefreq>
   </url>
   <url>
+    <loc>https://vtliveview.com/cameras</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
     <loc>https://vtliveview.com/roads/seasonal</loc>
     <changefreq>hourly</changefreq>
   </url>
@@ -307,5 +311,9 @@
   <url>
     <loc>https://vtliveview.com/towns/newport</loc>
     <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/about</loc>
+    <changefreq>monthly</changefreq>
   </url>
 </urlset>

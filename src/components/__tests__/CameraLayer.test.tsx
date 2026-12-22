@@ -105,4 +105,34 @@ describe('CameraLayer', () => {
     rerender(<CameraLayer map={fake.asMap()} visible={false} onCameraClick={vi.fn()} />);
     expect(liveMarkers()).toHaveLength(0);
   });
+
+  it('clusters nearby camera sites at statewide zoom and zooms in on click', async () => {
+    const nearA: TrafficCamera = {
+      id: 'cam-a',
+      name: 'I-89 Exit 14',
+      lat: 44.469,
+      lng: -73.179,
+      roadway: 'I-89',
+      direction: 'North',
+      online: true,
+    };
+    const nearB: TrafficCamera = {
+      id: 'cam-b',
+      name: 'I-89 Exit 15',
+      lat: 44.492,
+      lng: -73.175,
+      roadway: 'I-89',
+      direction: 'South',
+      online: true,
+    };
+    fetchMock.mockResolvedValue([nearA, nearB]);
+    const onClick = vi.fn();
+    render(<CameraLayer map={fake.asMap()} visible currentZoom={8} onCameraClick={onClick} />);
+    await waitFor(() => expect(liveMarkers()).toHaveLength(1));
+    const clusterEl = liveMarkers()[0]!.getElement();
+    expect(clusterEl).toHaveClass('map-marker--cluster');
+    expect(clusterEl.getAttribute('aria-label')).toContain('2 traffic camera sites');
+    clusterEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onClick).not.toHaveBeenCalled();
+  });
 });

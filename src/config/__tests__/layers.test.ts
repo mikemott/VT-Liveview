@@ -30,6 +30,7 @@ describe('layer registry (VTL-64)', () => {
   it('exposes the color as a CSS variable', () => {
     expect(layerColorVars('trafficCameras')).toEqual({
       '--layer-color': '#ffd000',
+      '--layer-color-dark': '#facc15',
       '--layer-ink': '#806800',
     });
     expect(layerColorVars('roadWeather')).toEqual({

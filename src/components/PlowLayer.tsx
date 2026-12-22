@@ -4,7 +4,7 @@
  * older end. Only trucks with a GPS transmitter appear, and town and
  * contractor plows aren't included. Loaded only while the layer is on.
  */
-import { memo, useEffect, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo } from 'react';
 import type { ExpressionSpecification, GeoJSONSource } from 'maplibre-gl';
 import type { FeatureCollection, LineString } from 'geojson';
 import { fetchPlowTrucks, type PlowTruck } from '../services/plowApi';
@@ -12,6 +12,7 @@ import { LAYER_STYLES } from '../config/layers';
 import { useLayerData } from '../hooks/useLayerData';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
+import { clusterMarkers, clusterZoomBucket, type MarkerCluster } from '../utils/markerCluster';
 import {
   PLOW_GONE_MINUTES,
   PLOW_QUIET_MINUTES,
@@ -24,6 +25,8 @@ interface PlowLayerProps {
   map: MapLibreMap | null;
   visible: boolean;
   isDark: boolean;
+  /** Current map zoom; below 9.5 nearby plows cluster to prevent highway overlap */
+  currentZoom?: number | undefined;
   mapStyleVersion?: number;
   onSelect: (truck: PlowTruck) => void;
   /** Called after each successful fetch, so an open card follows its truck */
@@ -54,7 +57,23 @@ function withAlpha(hex: string, alpha: number): string {
   return `rgba(${n(1)}, ${n(3)}, ${n(5)}, ${alpha})`;
 }
 
-function buildPlowMarker(truck: PlowTruck): BuiltMarker {
+function buildPlowClusterMarker(cluster: MarkerCluster<PlowTruck>): BuiltMarker {
+  if (cluster.items.length > 1) {
+    const active = cluster.items.some((t) => minutesSinceReport(t) <= PLOW_QUIET_MINUTES);
+    const element = createMapMarker({
+      layer: 'plowTrucks',
+      shape: 'pill',
+      iconSvg: TRUCK_ICON,
+      text: String(cluster.items.length),
+      label: `${cluster.items.length} plow trucks — zoom in`,
+      title: `${cluster.items.length} plow trucks (click to zoom in)`,
+      dimmed: !active,
+      className: 'plow-marker map-marker--cluster',
+    });
+    return { lngLat: [cluster.lng, cluster.lat], element };
+  }
+
+  const truck = cluster.items[0]!;
   const minutes = minutesSinceReport(truck);
   const heading = headingName(truck.heading);
   const reported = minutes < 1 ? 'reported just now' : `reported ${minutes} min ago`;
@@ -70,14 +89,41 @@ function buildPlowMarker(truck: PlowTruck): BuiltMarker {
   return { lngLat: [truck.lng, truck.lat], element };
 }
 
-function PlowLayer({ map, visible, isDark, mapStyleVersion, onSelect, onLoaded }: PlowLayerProps) {
+function PlowLayer({
+  map,
+  visible,
+  isDark,
+  currentZoom,
+  mapStyleVersion,
+  onSelect,
+  onLoaded,
+}: PlowLayerProps) {
   const all = useLayerData(!!map && visible, fetchPlowTrucks, REFRESH_MS, onLoaded, 'plow trucks');
   // A truck silent for hours has finished its shift
   const trucks = useMemo(
     () => all.filter((t) => minutesSinceReport(t) <= PLOW_GONE_MINUTES),
     [all],
   );
-  useMapMarkers(map, visible, trucks, buildPlowMarker, onSelect);
+  const zoomBucket = clusterZoomBucket(currentZoom);
+  const clusters = useMemo(
+    () => clusterMarkers(trucks, (t) => [t.lat, t.lng], zoomBucket),
+    [trucks, zoomBucket],
+  );
+  const onClusterClick = useCallback(
+    (cluster: MarkerCluster<PlowTruck>): void => {
+      if (cluster.items.length > 1) {
+        map?.easeTo({
+          center: [cluster.lng, cluster.lat],
+          zoom: Math.min(Math.max((currentZoom ?? 8) + 2, 10), 12),
+          duration: 500,
+        });
+        return;
+      }
+      onSelect(cluster.items[0]!);
+    },
+    [map, currentZoom, onSelect],
+  );
+  useMapMarkers(map, visible, clusters, buildPlowClusterMarker, onClusterClick);
 
   // Where each truck has been in the last hour
   useEffect(() => {

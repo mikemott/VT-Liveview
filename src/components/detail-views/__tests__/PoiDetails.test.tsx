@@ -28,8 +28,9 @@ import {
   expectPayloadAsText,
 } from '../../../__fixtures__/components/xss';
 
-// Camera data comes from the backend check (VTL-88); covered in SkiWebcam.test.tsx
+// Camera data comes from the backend check (VTL-88); covered in SkiWebcam.test.tsx & NearbyCameras.test.tsx
 vi.mock('../../../hooks/useSkiWebcams', () => ({ useSkiWebcams: () => ({ data: undefined }) }));
+vi.mock('../NearbyCameras', () => ({ default: () => null }));
 
 function badge(container: HTMLElement): HTMLElement {
   return container.querySelector('.layer-badge') as HTMLElement;
@@ -107,6 +108,10 @@ describe('SkiDetail', () => {
       type: 'drive',
       to: { id: 'ski:stowe', name: 'Stowe (Ski area)' },
     });
+    expect(screen.getByRole('link', { name: 'Full Stowe report page' })).toHaveAttribute(
+      'href',
+      '/ski/stowe',
+    );
   });
 
   it('renders hostile strings as text', () => {

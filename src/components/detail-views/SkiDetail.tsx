@@ -5,6 +5,7 @@
 import { Route } from 'lucide-react';
 import { layerColorVars } from '../../config/layers';
 import { endpointFromPlace, findDrivePlace } from '../../data/drivePlaces';
+import { SKI_AREAS } from '../../data/skiAreas';
 import type { DetailPanelContent } from '../../types/detailPanel';
 import type { SkiResort } from '../../services/skiApi';
 import Temp from '../Temp';
@@ -12,6 +13,7 @@ import LayerBadge from './LayerBadge';
 import { formatDateTime } from '../../utils/formatDateTime';
 import { DetailHeader, DetailRows, DetailSource, DetailStatus } from './DetailParts';
 import { isSkiReporting } from '../../utils/skiStatus';
+import NearbyCameras from './NearbyCameras';
 import SkiWebcam from './SkiWebcam';
 import { useSkiWebcams } from '../../hooks/useSkiWebcams';
 import { safeHttpsUrl, SOURCES } from '../../utils/sourceLinks';
@@ -45,6 +47,7 @@ export default function SkiDetail({ resort, onNavigate, isDark }: SkiDetailProps
   const { data: webcams } = useSkiWebcams();
   const camPage = safeHttpsUrl(webcams?.resorts[resort.id]?.page);
   const skiPlace = findDrivePlace(`ski:${resort.id}`);
+  const hasSkiPage = SKI_AREAS.some((a) => a.id === resort.id);
   const driveTarget = skiPlace
     ? endpointFromPlace(skiPlace)
     : Number.isFinite(resort.latitude) && Number.isFinite(resort.longitude)
@@ -124,6 +127,26 @@ export default function SkiDetail({ resort, onNavigate, isDark }: SkiDetailProps
             </span>
           </button>
         </section>
+      )}
+
+      {driveTarget && (
+        <NearbyCameras
+          lat={driveTarget.lat}
+          lng={driveTarget.lng}
+          label="Highway cameras nearby"
+          onOpen={
+            onNavigate &&
+            ((camera, views) =>
+              onNavigate({ type: 'camera', data: camera, ...(views.length ? { views } : {}) }))
+          }
+        />
+      )}
+
+      {hasSkiPage && (
+        <p className="detail-note corridor-page-link">
+          <a href={`/ski/${resort.id}`}>Full {resort.name} report page</a>, handy to bookmark or
+          share.
+        </p>
       )}
 
       <DetailSource
