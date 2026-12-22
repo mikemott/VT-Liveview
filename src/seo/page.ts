@@ -3,6 +3,7 @@
  * no JavaScript, readable by search engines and on any phone. Every string
  * from a feed goes through esc().
  */
+import { getMapSeason } from '../config/seasons';
 import { escapeHTML } from '../utils/sanitize';
 
 export const SITE_URL = 'https://vtliveview.com';
@@ -50,7 +51,7 @@ const scriptJson = (value: unknown): string => JSON.stringify(value).replace(/</
 
 const THEME_KEY = 'vtl:theme';
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');if(t==='dark'||t==='light')document.documentElement.classList.add(t);}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var r=document.documentElement;var t=localStorage.getItem('${THEME_KEY}');if(t==='dark'||t==='light')r.classList.add(t);var s=new URLSearchParams(location.search).get('season');if(s&&/^(winter|spring|summer|fall)$/i.test(s))r.setAttribute('data-season',s.toLowerCase());}catch(e){}})();`;
 
 const THEME_TOGGLE_SCRIPT = `(function(){var btn=document.getElementById('theme-toggle');if(!btn)return;var root=document.documentElement;var darkMedia=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)');function isDark(){return root.classList.contains('dark')||(!root.classList.contains('light')&&darkMedia&&darkMedia.matches);}function sync(){var d=isDark();btn.textContent=d?'Light':'Dark';btn.setAttribute('aria-pressed',String(d));btn.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');}sync();btn.addEventListener('click',function(){var next=isDark()?'light':'dark';root.classList.remove('light','dark');root.classList.add(next);try{localStorage.setItem('${THEME_KEY}',next);}catch(e){}sync();});if(darkMedia&&darkMedia.addEventListener)darkMedia.addEventListener('change',sync);})();`;
 
@@ -68,6 +69,15 @@ const STYLE = `
 --link:#8fbbe0;--bad:#fca5a5;--bad-bg:rgba(220,38,38,.18);--warn:#f5d580;--warn-bg:rgba(245,213,128,.16);
 --ok:#93c5fd;--ok-bg:rgba(147,197,253,.14)}
 :root.light{color-scheme:light}
+:root[data-season="winter"]{--bg:#f4f7f9;--surface:#fbfdfe;--surface-2:#eef3f6;--text:#172026;--muted:#4c5c68;--border:rgba(59,93,107,.2);--green:#3b5d6b;--green-soft:rgba(59,93,107,.12);--link:#2b6cb0}
+@media (prefers-color-scheme:dark){:root[data-season="winter"]:not(.light){--bg:#161b20;--surface:#1e252c;--surface-2:#24303a;--text:#dce3e8;--muted:#9aa7b2;--border:rgba(130,170,192,.24);--green:#9ec5d4;--green-soft:rgba(158,197,212,.16);--link:#7ec4e8}}
+:root.dark[data-season="winter"]{--bg:#161b20;--surface:#1e252c;--surface-2:#24303a;--text:#dce3e8;--muted:#9aa7b2;--border:rgba(130,170,192,.24);--green:#9ec5d4;--green-soft:rgba(158,197,212,.16);--link:#7ec4e8}
+:root[data-season="spring"]{--bg:#f5f8f2;--surface:#fcfdf9;--surface-2:#eff4eb;--text:#18211c;--muted:#4d5e54;--border:rgba(63,107,82,.2);--green:#3f6b52;--green-soft:rgba(63,107,82,.12);--link:#2d6f7d}
+@media (prefers-color-scheme:dark){:root[data-season="spring"]:not(.light){--bg:#151c19;--surface:#1d2622;--surface-2:#23312b;--text:#d8e0da;--muted:#99aaa0;--border:rgba(126,176,146,.24);--green:#9fd0b0;--green-soft:rgba(159,208,176,.16);--link:#7cc7c4}}
+:root.dark[data-season="spring"]{--bg:#151c19;--surface:#1d2622;--surface-2:#23312b;--text:#d8e0da;--muted:#99aaa0;--border:rgba(126,176,146,.24);--green:#9fd0b0;--green-soft:rgba(159,208,176,.16);--link:#7cc7c4}
+:root[data-season="fall"]{--bg:#faf6ee;--surface:#fefcf7;--surface-2:#f5efe2;--text:#221b15;--muted:#5c4f42;--border:rgba(125,78,45,.2);--green:#7d4e2d;--green-soft:rgba(125,78,45,.12);--link:#3f6659}
+@media (prefers-color-scheme:dark){:root[data-season="fall"]:not(.light){--bg:#1b1815;--surface:#24201c;--surface-2:#2e2720;--text:#e2dad0;--muted:#aa9e91;--border:rgba(184,146,102,.26);--green:#ddb484;--green-soft:rgba(221,180,132,.16);--link:#8cb5a5}}
+:root.dark[data-season="fall"]{--bg:#1b1815;--surface:#24201c;--surface-2:#2e2720;--text:#e2dad0;--muted:#aa9e91;--border:rgba(184,146,102,.26);--green:#ddb484;--green-soft:rgba(221,180,132,.16);--link:#8cb5a5}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--link);text-underline-offset:2px}
@@ -154,8 +164,10 @@ export function renderPage(p: PageInput): string {
     return `<a href="${href}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
   }).join('');
 
+  const season = getMapSeason(p.updated);
+
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-season="${season}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

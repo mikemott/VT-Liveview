@@ -30,3 +30,35 @@
 /assets/vt-liveview-vintage-dark.svg
   ! Cache-Control
   Cache-Control: public, max-age=14400, must-revalidate
+
+/assets/vt-liveview-winter-light.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/assets/vt-liveview-winter-dark.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/assets/vt-liveview-spring-light.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/assets/vt-liveview-spring-dark.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/assets/vt-liveview-summer-light.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/assets/vt-liveview-summer-dark.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/assets/vt-liveview-fall-light.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/assets/vt-liveview-fall-dark.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=14400, must-revalidate

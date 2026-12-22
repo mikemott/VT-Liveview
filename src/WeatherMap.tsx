@@ -60,7 +60,7 @@ import { useSearchItems } from './hooks/useSearchItems';
 import type { SearchItem } from './utils/search';
 import DetailPanel from './components/DetailPanel';
 import { getMapStyle, isDarkMode, readSavedTheme, saveTheme } from './utils/mapStyles';
-import { getMapSeason, parseSeasonOverride } from './config/seasons';
+import { resolveActiveSeason, seasonalLogoSrc } from './config/seasons';
 import {
   BLOCKED_LOCATION_TITLE,
   createGeolocateControl,
@@ -206,7 +206,13 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   const [savedTheme] = useState<boolean | null>(() => readSavedTheme());
   const [isDark, setIsDark] = useState(() => savedTheme ?? isDarkMode());
   const [manualThemeOverride, setManualThemeOverride] = useState(() => savedTheme !== null);
-  const [mapSeason] = useState(() => parseSeasonOverride(window.location.search) ?? getMapSeason());
+  const [mapSeason] = useState(() => resolveActiveSeason());
+  useEffect(() => {
+    document.documentElement.dataset.season = mapSeason;
+    return () => {
+      delete document.documentElement.dataset.season;
+    };
+  }, [mapSeason]);
   const [weatherBottom, setWeatherBottom] = useState<number | null>(null);
   const [mapStyleVersion, setMapStyleVersion] = useState(0); // Track map style changes
   const [alerts, setAlerts] = useState<AlertFeature[]>([]);
@@ -2164,6 +2170,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   return (
     <div
+      data-season={mapSeason}
       className={`weather-map-container ${isMobile ? 'phone' : ''} ${!mapTurned ? 'map-unturned' : ''} ${currentZoom < COMPACT_BELOW_ZOOM ? 'map-far' : ''} ${isDark ? 'dark' : ''}`}
       style={Object.keys(containerStyle).length > 0 ? containerStyle : undefined}
     >
@@ -2228,13 +2235,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       ) : (
         <div className={`controls-panel ${isDark ? 'dark' : ''}`}>
           <div className="logo-container">
-            <img
-              src={
-                isDark ? '/assets/vt-liveview-vintage-dark.svg' : '/assets/vt-liveview-vintage.svg'
-              }
-              alt="VT LiveView"
-              className="app-logo"
-            />
+            <img src={seasonalLogoSrc(mapSeason, isDark)} alt="VT LiveView" className="app-logo" />
           </div>
           {searchBox}
           {nearMeButton}

@@ -11,7 +11,12 @@ import {
   saveTheme,
   vermontBorderSource,
 } from '../mapStyles';
-import { getMapSeason, MAP_SEASONS, parseSeasonOverride } from '../../config/seasons';
+import {
+  getMapSeason,
+  MAP_SEASONS,
+  parseSeasonOverride,
+  seasonalLogoSrc,
+} from '../../config/seasons';
 import { VERMONT_OUTLINE } from '../../data/vermontOutline';
 import { pointInGeometry } from '../geo';
 
@@ -91,6 +96,13 @@ describe('seasonal calendar and theme persistence', () => {
     expect(parseSeasonOverride('?season=WINTER')).toBe('winter');
     expect(parseSeasonOverride('?season=monsoon')).toBeNull();
     expect(parseSeasonOverride('')).toBeNull();
+  });
+
+  it('resolves seasonal vintage logo paths for all 8 variants', () => {
+    for (const season of MAP_SEASONS) {
+      expect(seasonalLogoSrc(season, false)).toBe(`/assets/vt-liveview-${season}-light.svg`);
+      expect(seasonalLogoSrc(season, true)).toBe(`/assets/vt-liveview-${season}-dark.svg`);
+    }
   });
 
   it('persists manual theme choices in localStorage', () => {
