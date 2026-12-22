@@ -81,7 +81,7 @@ export default function MapUnavailable({ reason }: MapUnavailableProps) {
     <div className={`map-unavailable ${isDark ? 'dark' : ''}`}>
       <header className="map-unavailable-header">
         <img
-          src={isDark ? '/assets/vt-liveview-dark.svg' : '/assets/vt-liveview-vintage.svg'}
+          src={isDark ? '/assets/vt-liveview-vintage-dark.svg' : '/assets/vt-liveview-vintage.svg'}
           alt="VT LiveView"
           className="map-unavailable-logo"
         />

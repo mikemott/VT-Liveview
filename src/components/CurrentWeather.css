@@ -540,6 +540,23 @@ button.forecast-card:focus-visible,
   border-top: 1px solid var(--color-vermont-green-subtle);
 }
 
+.climate-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.climate-header .forecast-title {
+  margin-bottom: 0;
+}
+
+.climate-subtitle {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
 .climate-rows {
   display: grid;
   gap: var(--space-1);

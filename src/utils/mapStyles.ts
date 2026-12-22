@@ -13,7 +13,31 @@ import type {
 } from 'maplibre-gl';
 import { VERMONT } from './constants';
 import { VERMONT_OUTLINE } from '../data/vermontOutline';
+import { getMapSeason, type MapSeason } from '../config/seasons';
 import { calculateSunTimes } from './time';
+
+const THEME_STORAGE_KEY = 'vtl:theme';
+
+/** Read a user-chosen theme shared with the server-rendered subpages, or null */
+export function readSavedTheme(): boolean | null {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark') return true;
+    if (saved === 'light') return false;
+  } catch {
+    // Private browsing or unavailable storage
+  }
+  return null;
+}
+
+/** Persist a manual light/dark choice so subpages match the live map */
+export function saveTheme(isDark: boolean): void {
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+  } catch {
+    // Private browsing or unavailable storage
+  }
+}
 
 // =============================================================================
 // Types
@@ -119,21 +143,156 @@ export function vermontBorderLayers(isDark: boolean): LayerSpecification[] {
 }
 
 // =============================================================================
+// Seasonal Basemap Palettes
+// =============================================================================
+
+type SeasonalFlavorOverride = Partial<Omit<Flavor, 'landcover'>> & {
+  landcover?: Partial<Flavor['landcover']>;
+};
+
+/**
+ * Seasonal light-mode landcover, vegetation and water palettes.
+ * Kept desaturated so radar, traffic lines and NWS alerts always stay legible.
+ */
+const SEASONAL_LIGHT: Record<MapSeason, SeasonalFlavorOverride> = {
+  winter: {
+    background: '#dde3e8',
+    earth: '#eceff2',
+    park_a: '#d9e4e2',
+    park_b: '#bfd3cf',
+    wood_a: '#d4e0dc',
+    wood_b: '#b8ccc6',
+    scrub_a: '#d6e0e0',
+    scrub_b: '#c0d0d0',
+    sand: '#e6e8ea',
+    beach: '#e8eaec',
+    water: '#9ac4dc',
+    buildings: '#cfd6dd',
+    major_casing_early: '#ccd4dc',
+    highway_casing_early: '#c4cdd6',
+    roads_label_minor: '#6e7680',
+    roads_label_major: '#5c646e',
+    landcover: {
+      grassland: 'rgba(232, 237, 240, 1)',
+      barren: 'rgba(235, 235, 238, 1)',
+      farmland: 'rgba(236, 239, 242, 1)',
+      scrub: 'rgba(226, 232, 234, 1)',
+      forest: 'rgba(216, 228, 224, 1)',
+    },
+  },
+  spring: {
+    earth: '#e8e6de',
+    park_a: '#d2e0cf',
+    park_b: '#aed0ad',
+    wood_a: '#ceddc8',
+    wood_b: '#b0cda8',
+    scrub_a: '#d3dfd0',
+    scrub_b: '#b4cfb2',
+    water: '#8ec5d9',
+    landcover: {
+      grassland: 'rgba(220, 235, 210, 1)',
+      farmland: 'rgba(229, 232, 214, 1)',
+      scrub: 'rgba(226, 231, 212, 1)',
+      forest: 'rgba(205, 226, 206, 1)',
+    },
+  },
+  summer: {
+    // Familiar warm vintage topographic summer feel, with softer lake blue
+    water: '#8cc8dc',
+  },
+  fall: {
+    earth: '#e7e1d5',
+    park_a: '#e1d3b8',
+    park_b: '#d3b68d',
+    wood_a: '#dfd0b4',
+    wood_b: '#cfa982',
+    scrub_a: '#ded2bb',
+    scrub_b: '#cfb998',
+    water: '#8bb8cc',
+    landcover: {
+      grassland: 'rgba(232, 224, 198, 1)',
+      farmland: 'rgba(234, 226, 204, 1)',
+      scrub: 'rgba(229, 215, 192, 1)',
+      forest: 'rgba(226, 213, 186, 1)',
+    },
+  },
+};
+
+/** Subtle seasonal undertones for dark mode while preserving high-contrast labels */
+const SEASONAL_DARK: Record<MapSeason, SeasonalFlavorOverride> = {
+  winter: {
+    earth: '#1d2126',
+    park_a: '#1d252b',
+    park_b: '#1f2b32',
+    wood_a: '#1f262b',
+    wood_b: '#222b31',
+    water: '#283645',
+    landcover: {
+      grassland: 'rgba(31, 37, 43, 1)',
+      farmland: 'rgba(32, 37, 42, 1)',
+      scrub: 'rgba(31, 37, 41, 1)',
+      forest: 'rgba(29, 39, 44, 1)',
+    },
+  },
+  spring: {
+    earth: '#1e211f',
+    park_a: '#1c2722',
+    park_b: '#1a2d24',
+    wood_a: '#1e2722',
+    wood_b: '#1e2a23',
+    water: '#2b3642',
+    landcover: {
+      grassland: 'rgba(31, 42, 33, 1)',
+      farmland: 'rgba(33, 39, 32, 1)',
+      forest: 'rgba(27, 43, 36, 1)',
+    },
+  },
+  summer: {},
+  fall: {
+    earth: '#211f1d',
+    park_a: '#28231d',
+    park_b: '#2e261d',
+    wood_a: '#27221c',
+    wood_b: '#2c251d',
+    water: '#2b3440',
+    landcover: {
+      grassland: 'rgba(40, 36, 29, 1)',
+      farmland: 'rgba(41, 37, 30, 1)',
+      scrub: 'rgba(42, 35, 28, 1)',
+      forest: 'rgba(43, 35, 27, 1)',
+    },
+  },
+};
+
+function mergeFlavor(base: Flavor, override: SeasonalFlavorOverride): Flavor {
+  const { landcover, ...rest } = override;
+  return {
+    ...base,
+    ...rest,
+    ...(base.landcover && landcover ? { landcover: { ...base.landcover, ...landcover } } : {}),
+  };
+}
+
+// =============================================================================
 // Map Style Generation
 // =============================================================================
 
 /**
  * Generate MapLibre style with Protomaps hosted tiles
  * @param isDark - Whether to use dark theme
+ * @param season - Seasonal basemap palette (defaults to current Vermont season)
  * @returns Complete MapLibre style specification
  */
-export function getMapStyle(isDark = false): StyleSpecification {
+export function getMapStyle(
+  isDark = false,
+  season: MapSeason = getMapSeason(),
+): StyleSpecification {
   const sourceName = 'protomaps';
 
   // Customize the theme - brighten labels in dark mode for better readability
   let theme: Flavor;
   if (isDark) {
-    theme = {
+    const darkBase: Flavor = {
       ...DARK,
       // Road labels - much brighter for readability
       roads_label_minor: '#c0c0c0', // Brighter gray for minor roads (was #525252)
@@ -148,8 +307,9 @@ export function getMapStyle(isDark = false): StyleSpecification {
       state_label: '#909090', // Brighter for states (was #3d3d3d)
       state_label_halo: '#1a1a1a', // Match other halos
     };
+    theme = mergeFlavor(darkBase, SEASONAL_DARK[season]);
   } else {
-    theme = LIGHT;
+    theme = mergeFlavor(LIGHT, SEASONAL_LIGHT[season]);
   }
 
   // Get layers with the theme and language option

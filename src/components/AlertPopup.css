@@ -137,11 +137,12 @@
   color: #2563eb;
 }
 
-/* Too narrow for the gap: under the weather card, on the right */
+/* Too narrow for the gap: under the weather card, on the right.
+   --weather-bottom tracks CurrentWeather's live height (AQI/outlook/expanded) so the pill is never occluded. */
 @media (min-width: 769px) and (max-width: 1150px) and (min-height: 501px) {
   .alert-popup-anchor {
-    top: 170px;
-    right: var(--space-5);
+    top: var(--weather-bottom, 224px);
+    right: 60px;
     justify-content: flex-end;
   }
 }

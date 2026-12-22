@@ -59,7 +59,8 @@ import SearchBox from './components/SearchBox';
 import { useSearchItems } from './hooks/useSearchItems';
 import type { SearchItem } from './utils/search';
 import DetailPanel from './components/DetailPanel';
-import { getMapStyle, isDarkMode } from './utils/mapStyles';
+import { getMapStyle, isDarkMode, readSavedTheme, saveTheme } from './utils/mapStyles';
+import { getMapSeason, parseSeasonOverride } from './config/seasons';
 import {
   BLOCKED_LOCATION_TITLE,
   createGeolocateControl,
@@ -202,8 +203,11 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   // EV chargers fetch only when shown or searched, or to open a linked station
   const [evLinked, setEvLinked] = useState(initialUrlState.selection?.type === 'ev');
   const [currentZoom, setCurrentZoom] = useState(initialView.zoom);
-  const [isDark, setIsDark] = useState(() => isDarkMode());
-  const [manualThemeOverride, setManualThemeOverride] = useState(false);
+  const [savedTheme] = useState<boolean | null>(() => readSavedTheme());
+  const [isDark, setIsDark] = useState(() => savedTheme ?? isDarkMode());
+  const [manualThemeOverride, setManualThemeOverride] = useState(() => savedTheme !== null);
+  const [mapSeason] = useState(() => parseSeasonOverride(window.location.search) ?? getMapSeason());
+  const [weatherBottom, setWeatherBottom] = useState<number | null>(null);
   const [mapStyleVersion, setMapStyleVersion] = useState(0); // Track map style changes
   const [alerts, setAlerts] = useState<AlertFeature[]>([]);
   // True after the first alerts fetch settles (a shared alert link waits for it)
@@ -610,7 +614,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     try {
       map.current = new maplibregl.Map({
         container: mapContainer.current,
-        style: getMapStyle(isDark),
+        style: getMapStyle(isDark, mapSeason),
         center: [initialView.lng, initialView.lat],
         zoom: initialView.zoom,
         minZoom: 5.5, // Allow zooming out to see regional weather patterns
@@ -653,7 +657,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         const currentZoom = map.current.getZoom();
 
         // Use refs to get latest values (avoid stale closure)
-        map.current.setStyle(getMapStyle(isDarkRef.current));
+        map.current.setStyle(getMapStyle(isDarkRef.current, mapSeason));
 
         // once() with a listener returns the map, not a promise; its typing is a union
         void map.current.once('style.load', () => {
@@ -832,7 +836,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         map.current = null;
       }
     };
-  }, [fetchAlertsFromBackend, isDark, initialView]);
+  }, [fetchAlertsFromBackend, isDark, initialView, mapSeason]);
 
   // Check theme based on daylight hours and update automatically (only if user hasn't manually overridden)
   useEffect(() => {
@@ -869,7 +873,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       const zoom = map.current.getZoom();
 
       // Set new style
-      map.current.setStyle(getMapStyle(isDark));
+      map.current.setStyle(getMapStyle(isDark, mapSeason));
 
       // Restore center and zoom after style load
       void map.current.once('style.load', () => {
@@ -895,7 +899,11 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   // Toggle theme manually
   const toggleTheme = useCallback((): void => {
-    setIsDark((prev) => !prev);
+    setIsDark((prev) => {
+      const next = !prev;
+      saveTheme(next);
+      return next;
+    });
     setManualThemeOverride(true); // User has manually set the theme
   }, []);
 
@@ -2149,14 +2157,15 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     </div>
   );
 
+  const containerStyle: CSSProperties = {
+    ...(isMobile ? { '--sheet-peek': `${panelOpen ? cardPeek : sheetPeek}px` } : {}),
+    ...(weatherBottom !== null ? { '--weather-bottom': `${weatherBottom + 12}px` } : {}),
+  } as CSSProperties;
+
   return (
     <div
       className={`weather-map-container ${isMobile ? 'phone' : ''} ${!mapTurned ? 'map-unturned' : ''} ${currentZoom < COMPACT_BELOW_ZOOM ? 'map-far' : ''} ${isDark ? 'dark' : ''}`}
-      style={
-        isMobile
-          ? ({ '--sheet-peek': `${panelOpen ? cardPeek : sheetPeek}px` } as CSSProperties)
-          : undefined
-      }
+      style={Object.keys(containerStyle).length > 0 ? containerStyle : undefined}
     >
       <div ref={mapContainer} className="map-container" />
 
@@ -2170,7 +2179,13 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
       {/* Current Weather Display: mounted without waiting for the map's load
           event, so its request runs while the map loads (VTL-86) */}
-      <CurrentWeather lat={mapCenter.lat} lon={mapCenter.lng} isDark={isDark} isMobile={isMobile} />
+      <CurrentWeather
+        lat={mapCenter.lat}
+        lon={mapCenter.lng}
+        isDark={isDark}
+        isMobile={isMobile}
+        onBottomChange={setWeatherBottom}
+      />
 
       {/* Desktop: share and theme float at the top right; on phones they're in the sheet */}
       {!isMobile && (
@@ -2214,7 +2229,9 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         <div className={`controls-panel ${isDark ? 'dark' : ''}`}>
           <div className="logo-container">
             <img
-              src={isDark ? '/assets/vt-liveview-dark.svg' : '/assets/vt-liveview-vintage.svg'}
+              src={
+                isDark ? '/assets/vt-liveview-vintage-dark.svg' : '/assets/vt-liveview-vintage.svg'
+              }
               alt="VT LiveView"
               className="app-logo"
             />

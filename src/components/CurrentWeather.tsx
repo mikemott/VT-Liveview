@@ -32,6 +32,8 @@ interface CurrentWeatherProps {
   lon?: number;
   isDark?: boolean;
   isMobile?: boolean;
+  /** Reports the card's bottom edge (offsetTop + height) so alerts below it never overlap */
+  onBottomChange?: (bottomPx: number) => void;
 }
 
 export default function CurrentWeather({
@@ -39,16 +41,31 @@ export default function CurrentWeather({
   lon = DEFAULT_LON,
   isDark = false,
   isMobile = false,
+  onBottomChange,
 }: CurrentWeatherProps) {
   // Default to collapsed for better map visibility
   const [isExpanded, setIsExpanded] = useState(false);
   const detailsId = useId();
   // The forecast card showing its hours, by start time: the periods shift as the forecast refreshes
   const [hourlyStart, setHourlyStart] = useState<string | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLButtonElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const dayRefs = useRef(new Map<string, HTMLButtonElement>());
   const pendingFocus = useRef<{ day: string } | 'back' | null>(null);
+
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    if (!el || !onBottomChange) return;
+    const report = (): void => {
+      onBottomChange(Math.ceil(el.offsetTop + el.offsetHeight));
+    };
+    report();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(report);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [onBottomChange, isExpanded, isMobile]);
 
   // Switching views removes the activating button. Move focus to the new control
   // and restore it to the originating period when returning to the day cards.
@@ -108,7 +125,7 @@ export default function CurrentWeather({
 
   if (isLoading) {
     return (
-      <div className={`current-weather loading ${isDark ? 'dark' : ''}`}>
+      <div ref={cardRef} className={`current-weather loading ${isDark ? 'dark' : ''}`}>
         <div className="weather-skeleton">
           <div className="skeleton-line large" />
           <div className="skeleton-line medium" />
@@ -122,7 +139,7 @@ export default function CurrentWeather({
   // or returned nothing, say so.
   if (!data) {
     return (
-      <div className={`current-weather error ${isDark ? 'dark' : ''}`} role="status">
+      <div ref={cardRef} className={`current-weather error ${isDark ? 'dark' : ''}`} role="status">
         Weather unavailable right now
       </div>
     );
@@ -156,6 +173,7 @@ export default function CurrentWeather({
 
   return (
     <div
+      ref={cardRef}
       className={`current-weather ${isDark ? 'dark' : ''} ${isExpanded ? 'expanded' : 'collapsed'} ${isMobile ? 'mobile' : ''}`}
     >
       <button
@@ -338,7 +356,10 @@ export default function CurrentWeather({
 
             {hasNormals && (
               <div className="climate-section">
-                <div className="forecast-title">Today in {climate.station.name}</div>
+                <div className="climate-header">
+                  <div className="forecast-title">Today in {climate.station.name}</div>
+                  <div className="climate-subtitle">1991–2020 climate normals</div>
+                </div>
                 <dl className="climate-rows">
                   {normalText && (
                     <div>

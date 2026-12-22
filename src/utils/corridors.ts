@@ -245,6 +245,32 @@ export function corridorBounds(corridor: Corridor): [[number, number], [number, 
   ];
 }
 
+/**
+ * Deduplicate identical VT 511 reports (the same alert can appear in both the
+ * incidents and lane-closures feeds, or once per direction with the same text).
+ * Prefers entries that carry route geometry or a longer description.
+ */
+export function dedupeIncidents<T extends TravelIncident>(incidents: readonly T[]): T[] {
+  const byKey = new Map<string, T>();
+  for (const incident of incidents) {
+    const key = [
+      incident.type,
+      incident.roadName.trim().toLowerCase(),
+      incident.title.trim().toLowerCase(),
+    ].join('|');
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, incident);
+    } else if (
+      (!existing.geometry && incident.geometry) ||
+      (incident.description?.length ?? 0) > (existing.description?.length ?? 0)
+    ) {
+      byKey.set(key, incident);
+    }
+  }
+  return [...byKey.values()];
+}
+
 export function buildCorridorReport(corridor: Corridor, src: CorridorSources): CorridorReport {
   const path = corridorPath(corridor);
   const bounds = corridorBounds(corridor);
@@ -267,12 +293,14 @@ export function buildCorridorReport(corridor: Corridor, src: CorridorSources): C
     null,
   );
 
-  const incidents = near(
-    src.incidents.filter(
-      (i) => incidentOnRoute(i.roadName, corridor.route) && i.location?.lat && i.location?.lng,
+  const incidents = dedupeIncidents(
+    near(
+      src.incidents.filter(
+        (i) => incidentOnRoute(i.roadName, corridor.route) && i.location?.lat && i.location?.lng,
+      ),
+      (i) => [i.location.lat, i.location.lng],
+      path,
     ),
-    (i) => [i.location.lat, i.location.lng],
-    path,
   );
 
   const signs = near(

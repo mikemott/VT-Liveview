@@ -43,7 +43,7 @@ export interface LayerConfig {
 export const SEASONAL_LAYERS: LayerConfig[] = [
   {
     id: 'skiResorts',
-    label: 'Ski Resorts',
+    label: 'Ski areas',
     icon: Mountain,
     season: {
       months: [11, 12, 1, 2, 3], // November - March
@@ -52,7 +52,7 @@ export const SEASONAL_LAYERS: LayerConfig[] = [
   },
   {
     id: 'creemeeStands',
-    label: 'Creemee Stands',
+    label: 'Creemee stands',
     icon: IceCream,
     season: {
       months: [4, 5, 6, 7, 8, 9], // April - September

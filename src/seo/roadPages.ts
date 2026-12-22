@@ -4,7 +4,12 @@
  * "Check a road" on the map, so the two always agree.
  */
 import { CORRIDORS, type Corridor } from '../data/corridors';
-import { buildCorridorReport, type CorridorReport, type CorridorTone } from '../utils/corridors';
+import {
+  buildCorridorReport,
+  dedupeIncidents,
+  type CorridorReport,
+  type CorridorTone,
+} from '../utils/corridors';
 import { describeFriction, describeRoadRisk } from '../utils/roadWeather';
 import { cToF } from '../utils/temperature';
 import { signMessage } from '../utils/highwaySigns';
@@ -88,7 +93,7 @@ function incidentKind(i: TravelIncident): string {
 }
 
 export function incidentList(incidents: readonly TravelIncident[]): string {
-  return `<ul class="items">${incidents
+  return `<ul class="items">${dedupeIncidents(incidents)
     .map((i) => {
       const extra = i.description && i.description !== i.title ? `<br>${esc(i.description)}` : '';
       return `<li><strong>${esc(incidentKind(i))}:</strong> ${esc(i.title)}<br><span class="small">${esc(i.roadName)} · ${esc(i.source)}</span>${extra ? `<span class="small">${extra}</span>` : ''}</li>`;

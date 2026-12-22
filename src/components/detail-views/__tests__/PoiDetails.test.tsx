@@ -3,7 +3,7 @@
  * from the map popups, so they carry the popup content assertions.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import SkiDetail from '../SkiDetail';
 import BeachDetail from '../BeachDetail';
 import CreemeeDetail from '../CreemeeDetail';
@@ -82,6 +82,26 @@ describe('SkiDetail', () => {
     expect(container.querySelector('.detail-rows')).toBeNull();
     // No logo without a logoUrl (a resort camera image may sit in the panel, VTL-87)
     expect(container.querySelector('img.ski-detail-logo')).toBeNull();
+  });
+
+  it('omits contradictory 0" season snowfall and links to the road corridor', () => {
+    const onNavigate = vi.fn();
+    render(
+      <SkiDetail
+        resort={makeSkiResort({
+          id: 'stowe',
+          snowfall24hr: 0,
+          lastSnowfall: 2,
+          snowfallCumulative: 0,
+        })}
+        onNavigate={onNavigate}
+        isDark={false}
+      />,
+    );
+    expect(screen.queryByText('Season snowfall')).toBeNull();
+    const roadBtn = screen.getByRole('button', { name: /VT-100 Waterbury – Stowe/ });
+    fireEvent.click(roadBtn);
+    expect(onNavigate).toHaveBeenCalledWith({ type: 'corridor', id: 'vt100-waterbury-stowe' });
   });
 
   it('renders hostile strings as text', () => {

@@ -80,4 +80,32 @@ describe('rightNowItems', () => {
       ['Champlain Valley', 'Very High fire danger'],
     ]);
   });
+
+  it('groups repeated highway messages across multiple signs into one entry', () => {
+    const makeSign = (id: string, roadway: string, direction: string) =>
+      ({
+        id,
+        name: `${roadway} ${id}`,
+        roadway,
+        direction,
+        pages: [['VT-108 NOTCH RD'], ['CLOSED FOR SEASON']],
+      }) as unknown as HighwaySign;
+    const items = rightNowItems(
+      sources({
+        signs: [
+          makeSign('s1', 'I-89', 'North'),
+          makeSign('s2', 'I-89', 'South'),
+          makeSign('s3', 'VT-108', 'North'),
+        ],
+      }),
+      allOff,
+      NOW,
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      key: 'sign:s1',
+      title: 'I-89, VT-108 · 3 signs',
+      detail: 'Highway message: VT-108 NOTCH RD / CLOSED FOR SEASON',
+    });
+  });
 });

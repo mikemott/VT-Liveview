@@ -339,4 +339,25 @@ describe('buildCorridorReport', () => {
     expect(r.unavailable).toEqual(['road temperatures', 'cameras']);
     expect(r.forecastPoint).toEqual({ lat: townPoint('Bolton')![0], lng: townPoint('Bolton')![1] });
   });
+
+  it('deduplicates identical VT 511 incidents on the same stretch', () => {
+    const first = incident({
+      id: 'vt511-incident-1',
+      type: 'CONSTRUCTION',
+      title: 'Exit 14 lane closures',
+      location: { lat: 44.47, lng: -73.18 },
+      roadName: 'I-89 in South Burlington',
+    });
+    const duplicate = incident({
+      id: 'vt511-closure-1',
+      type: 'CONSTRUCTION',
+      title: 'Exit 14 lane closures',
+      description: 'Exit 14 lane closures with schedule.',
+      location: { lat: 44.47, lng: -73.18 },
+      roadName: 'I-89 in South Burlington',
+    });
+    const r = buildCorridorReport(i89, { ...empty, incidents: [first, duplicate] });
+    expect(r.incidents).toHaveLength(1);
+    expect(r.incidents[0]?.id).toBe('vt511-closure-1');
+  });
 });

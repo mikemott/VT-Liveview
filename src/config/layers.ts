@@ -158,9 +158,9 @@ export const LAYER_STYLES: Record<LayerStyleKey, LayerStyle> = {
   FLOODING: { label: 'Floods', icon: Waves, color: '#0d9488' },
   HAZARD: { label: 'Hazards', icon: AlertOctagon, color: '#ca8a04' },
   // Points of interest
-  skiResorts: { label: 'Ski Resorts', icon: Mountain, color: '#0891b2' },
+  skiResorts: { label: 'Ski areas', icon: Mountain, color: '#0891b2' },
   stargazing: { label: 'Stargazing', icon: Star, color: '#a855f7' },
-  creemeeStands: { label: 'Creemee Stands', icon: IceCream, color: '#9d174d' },
+  creemeeStands: { label: 'Creemee stands', icon: IceCream, color: '#9d174d' },
   campingSites: { label: 'Camping', icon: Tent, color: '#15803d' },
   beachSites: { label: 'Beaches', icon: Waves, color: '#115e59' },
 };
