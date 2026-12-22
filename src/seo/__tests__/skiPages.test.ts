@@ -126,6 +126,7 @@ describe('renderSkiIndex', () => {
     });
     expect(html).not.toContain('<th class="num">Base</th>');
     expect(html).toContain('98/155');
+    expect(html).toContain('data-season="winter"');
     expect(html).toContain('id="theme-toggle"');
     expect(html).toContain('mailto:hello@vtliveview.com');
   });

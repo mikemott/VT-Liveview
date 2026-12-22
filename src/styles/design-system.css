@@ -415,6 +415,249 @@
 }
 
 /* =================================================================
+   Seasonal Theme Overrides (data-season="winter" | "spring" | "fall")
+   Summer uses the default vintage Green Mountain palette above.
+   ================================================================= */
+
+/* Winter · Light (Frost & Pine) */
+[data-season='winter'] {
+  --color-bg-primary: #f4f7f9;
+  --color-bg-secondary: #eef3f6;
+  --color-bg-tertiary: #e6eef2;
+  --color-bg-glass: rgba(244, 247, 249, 0.9);
+  --color-bg-glass-subtle: rgba(238, 243, 246, 0.78);
+  --color-bg-surface: #fbfdfe;
+  --color-bg-surface-hover: #ffffff;
+  --color-text-primary: #172026;
+  --color-text-primary-alt: #0f171d;
+  --color-text-secondary: #374652;
+  --color-text-tertiary: #4c5c68;
+  --color-text-muted: #5a6a76;
+  --color-vermont-green: #3b5d6b;
+  --color-vermont-green-light: #4e707e;
+  --color-vermont-green-lighter: rgba(59, 93, 107, 0.28);
+  --color-vermont-green-subtle: rgba(59, 93, 107, 0.14);
+  --color-vermont-green-faint: rgba(59, 93, 107, 0.07);
+  --color-vermont-tan: rgba(140, 164, 176, 0.35);
+  --color-vermont-tan-light: rgba(140, 164, 176, 0.2);
+  --color-vermont-cream: rgba(251, 253, 254, 0.92);
+  --color-vermont-cream-light: rgba(251, 253, 254, 0.75);
+  --color-accent-primary: #2b6cb0;
+  --color-accent-hover: #215791;
+  --color-accent-subtle: rgba(43, 108, 176, 0.09);
+  --color-accent-muted: rgba(43, 108, 176, 0.16);
+  --color-accent-cyan: #d4ecf4;
+  --color-accent-cyan-glow: rgba(154, 196, 220, 0.55);
+  --color-accent-cyan-glow-soft: rgba(154, 196, 220, 0.35);
+  --color-accent-cyan-glow-very-soft: rgba(154, 196, 220, 0.22);
+  --color-border-primary: rgba(59, 93, 107, 0.2);
+  --color-border-secondary: rgba(59, 93, 107, 0.14);
+  --gradient-surface: linear-gradient(180deg, #fbfdfe 0%, #f4f7f9 100%);
+  --gradient-panel: linear-gradient(180deg, #fbfdfe 0%, #f4f7f9 100%);
+  --gradient-vermont-accent: linear-gradient(
+    90deg,
+    rgba(154, 196, 220, 0) 0%,
+    rgba(154, 196, 220, 0.22) 50%,
+    rgba(154, 196, 220, 0) 100%
+  );
+  --gradient-skeleton: linear-gradient(90deg, #eef3f6 25%, #f4f7f9 50%, #eef3f6 75%);
+}
+
+/* Winter · Dark (Polar Slate & Ice) */
+[data-season='winter'].dark,
+[data-season='winter'] .dark {
+  --color-bg-primary: rgba(22, 27, 32, 0.97);
+  --color-bg-secondary: rgba(18, 23, 28, 0.97);
+  --color-bg-tertiary: rgba(14, 19, 24, 0.97);
+  --color-bg-glass: rgba(24, 30, 36, 0.92);
+  --color-bg-glass-subtle: rgba(30, 37, 44, 0.78);
+  --color-bg-surface: rgba(30, 37, 44, 0.78);
+  --color-bg-surface-hover: rgba(38, 48, 56, 0.85);
+  --color-text-primary: #dce3e8;
+  --color-text-secondary: #bcc8d1;
+  --color-text-tertiary: #aab7c2;
+  --color-text-muted: #9aa7b2;
+  --color-vermont-green: #9ec5d4;
+  --color-vermont-green-light: #87b0c2;
+  --color-vermont-green-lighter: rgba(158, 197, 212, 0.4);
+  --color-vermont-green-subtle: rgba(158, 197, 212, 0.22);
+  --color-vermont-green-faint: rgba(158, 197, 212, 0.11);
+  --color-vermont-tan: rgba(126, 168, 190, 0.5);
+  --color-vermont-tan-light: rgba(126, 168, 190, 0.3);
+  --color-accent-cyan: #94cbe0;
+  --color-accent-cyan-glow: rgba(148, 203, 224, 0.42);
+  --color-accent-cyan-glow-soft: rgba(148, 203, 224, 0.25);
+  --color-accent-cyan-glow-very-soft: rgba(148, 203, 224, 0.15);
+  --color-border-primary: rgba(130, 170, 192, 0.26);
+  --color-border-secondary: rgba(130, 170, 192, 0.2);
+  --gradient-surface: linear-gradient(
+    160deg,
+    rgba(30, 37, 44, 0.78) 0%,
+    rgba(24, 31, 38, 0.6) 100%
+  );
+  --gradient-panel: linear-gradient(165deg, rgba(24, 30, 36, 0.97) 0%, rgba(19, 24, 29, 0.97) 100%);
+  --gradient-vermont-accent: linear-gradient(
+    90deg,
+    rgba(158, 197, 212, 0) 0%,
+    rgba(158, 197, 212, 0.3) 50%,
+    rgba(158, 197, 212, 0) 100%
+  );
+}
+
+/* Spring · Light (Snowmelt & Budding Moss) */
+[data-season='spring'] {
+  --color-bg-primary: #f5f8f2;
+  --color-bg-secondary: #eff4eb;
+  --color-bg-tertiary: #e8f0e4;
+  --color-bg-glass: rgba(245, 248, 242, 0.9);
+  --color-bg-glass-subtle: rgba(239, 244, 235, 0.76);
+  --color-bg-surface: #fcfdf9;
+  --color-bg-surface-hover: #ffffff;
+  --color-text-primary: #18211c;
+  --color-text-secondary: #37473e;
+  --color-text-tertiary: #4d5e54;
+  --color-text-muted: #5a6b61;
+  --color-vermont-green: #3f6b52;
+  --color-vermont-green-light: #4a785d;
+  --color-vermont-green-lighter: rgba(63, 107, 82, 0.28);
+  --color-vermont-green-subtle: rgba(63, 107, 82, 0.14);
+  --color-vermont-green-faint: rgba(63, 107, 82, 0.07);
+  --color-vermont-tan: rgba(136, 168, 142, 0.35);
+  --color-vermont-tan-light: rgba(136, 168, 142, 0.2);
+  --color-accent-primary: #2d6f7d;
+  --color-accent-hover: #245b67;
+  --color-accent-subtle: rgba(45, 111, 125, 0.09);
+  --color-accent-muted: rgba(45, 111, 125, 0.16);
+  --color-accent-cyan: #c8eedc;
+  --color-accent-cyan-glow: rgba(142, 197, 217, 0.55);
+  --color-accent-cyan-glow-soft: rgba(142, 197, 217, 0.35);
+  --color-accent-cyan-glow-very-soft: rgba(142, 197, 217, 0.22);
+  --color-border-primary: rgba(63, 107, 82, 0.2);
+  --color-border-secondary: rgba(63, 107, 82, 0.14);
+  --gradient-surface: linear-gradient(180deg, #fcfdf9 0%, #f5f8f2 100%);
+  --gradient-panel: linear-gradient(180deg, #fcfdf9 0%, #f5f8f2 100%);
+  --gradient-skeleton: linear-gradient(90deg, #eff4eb 25%, #f5f8f2 50%, #eff4eb 75%);
+}
+
+/* Spring · Dark (Hemlock & River Mist) */
+[data-season='spring'].dark,
+[data-season='spring'] .dark {
+  --color-bg-primary: rgba(21, 28, 25, 0.97);
+  --color-bg-secondary: rgba(17, 23, 20, 0.97);
+  --color-bg-tertiary: rgba(14, 19, 17, 0.97);
+  --color-bg-glass: rgba(23, 31, 27, 0.92);
+  --color-bg-glass-subtle: rgba(29, 38, 34, 0.78);
+  --color-bg-surface: rgba(29, 38, 34, 0.78);
+  --color-bg-surface-hover: rgba(37, 49, 44, 0.85);
+  --color-text-primary: #d8e0da;
+  --color-text-secondary: #b9c7be;
+  --color-text-tertiary: #a7b8ae;
+  --color-text-muted: #99aaa0;
+  --color-vermont-green: #9fd0b0;
+  --color-vermont-green-light: #85ba9a;
+  --color-vermont-green-lighter: rgba(159, 208, 176, 0.4);
+  --color-vermont-green-subtle: rgba(159, 208, 176, 0.22);
+  --color-vermont-green-faint: rgba(159, 208, 176, 0.11);
+  --color-accent-cyan: #8ed6c6;
+  --color-accent-cyan-glow: rgba(142, 214, 198, 0.42);
+  --color-accent-cyan-glow-soft: rgba(142, 214, 198, 0.25);
+  --color-accent-cyan-glow-very-soft: rgba(142, 214, 198, 0.15);
+  --color-border-primary: rgba(126, 176, 146, 0.26);
+  --color-border-secondary: rgba(126, 176, 146, 0.2);
+  --gradient-surface: linear-gradient(
+    160deg,
+    rgba(29, 38, 34, 0.78) 0%,
+    rgba(22, 30, 26, 0.6) 100%
+  );
+  --gradient-panel: linear-gradient(165deg, rgba(22, 30, 26, 0.97) 0%, rgba(17, 24, 21, 0.97) 100%);
+}
+
+/* Fall · Light (Birch Parchment & Maple Bark) */
+[data-season='fall'] {
+  --color-bg-primary: #faf6ee;
+  --color-bg-secondary: #f5efe2;
+  --color-bg-tertiary: #eee5d4;
+  --color-bg-glass: rgba(250, 246, 238, 0.9);
+  --color-bg-glass-subtle: rgba(245, 239, 226, 0.78);
+  --color-bg-surface: #fefcf7;
+  --color-bg-surface-hover: #ffffff;
+  --color-text-primary: #221b15;
+  --color-text-primary-alt: #17120e;
+  --color-text-secondary: #4a3f34;
+  --color-text-tertiary: #5c4f42;
+  --color-text-muted: #695a4c;
+  --color-vermont-green: #7d4e2d;
+  --color-vermont-green-light: #8c5c38;
+  --color-vermont-green-lighter: rgba(125, 78, 45, 0.28);
+  --color-vermont-green-subtle: rgba(125, 78, 45, 0.14);
+  --color-vermont-green-faint: rgba(125, 78, 45, 0.07);
+  --color-vermont-tan: rgba(181, 154, 116, 0.4);
+  --color-vermont-tan-light: rgba(181, 154, 116, 0.22);
+  --color-vermont-cream: rgba(254, 252, 247, 0.92);
+  --color-vermont-cream-light: rgba(254, 252, 247, 0.75);
+  --color-accent-primary: #3f6659;
+  --color-accent-hover: #325449;
+  --color-accent-subtle: rgba(63, 102, 89, 0.09);
+  --color-accent-muted: rgba(63, 102, 89, 0.16);
+  --color-accent-cyan: #f0d7b0;
+  --color-accent-cyan-glow: rgba(227, 200, 158, 0.6);
+  --color-accent-cyan-glow-soft: rgba(227, 200, 158, 0.38);
+  --color-accent-cyan-glow-very-soft: rgba(227, 200, 158, 0.24);
+  --color-border-primary: rgba(125, 78, 45, 0.2);
+  --color-border-secondary: rgba(125, 78, 45, 0.14);
+  --gradient-surface: linear-gradient(180deg, #fefcf7 0%, #faf6ee 100%);
+  --gradient-panel: linear-gradient(180deg, #fefcf7 0%, #faf6ee 100%);
+  --gradient-vermont-accent: linear-gradient(
+    90deg,
+    rgba(211, 182, 141, 0) 0%,
+    rgba(211, 182, 141, 0.25) 50%,
+    rgba(211, 182, 141, 0) 100%
+  );
+  --gradient-skeleton: linear-gradient(90deg, #f5efe2 25%, #faf6ee 50%, #f5efe2 75%);
+}
+
+/* Fall · Dark (Hearth Charcoal & Birch Gold) */
+[data-season='fall'].dark,
+[data-season='fall'] .dark {
+  --color-bg-primary: rgba(27, 24, 21, 0.97);
+  --color-bg-secondary: rgba(22, 19, 16, 0.97);
+  --color-bg-tertiary: rgba(18, 15, 13, 0.97);
+  --color-bg-glass: rgba(30, 26, 22, 0.92);
+  --color-bg-glass-subtle: rgba(36, 32, 28, 0.78);
+  --color-bg-surface: rgba(36, 32, 28, 0.78);
+  --color-bg-surface-hover: rgba(46, 40, 35, 0.85);
+  --color-text-primary: #e2dad0;
+  --color-text-secondary: #c7bdb0;
+  --color-text-tertiary: #b8ad9f;
+  --color-text-muted: #aa9e91;
+  --color-vermont-green: #ddb484;
+  --color-vermont-green-light: #c89f72;
+  --color-vermont-green-lighter: rgba(221, 180, 132, 0.4);
+  --color-vermont-green-subtle: rgba(221, 180, 132, 0.22);
+  --color-vermont-green-faint: rgba(221, 180, 132, 0.11);
+  --color-vermont-tan: rgba(184, 146, 102, 0.5);
+  --color-vermont-tan-light: rgba(184, 146, 102, 0.3);
+  --color-accent-cyan: #d9b88c;
+  --color-accent-cyan-glow: rgba(217, 184, 140, 0.42);
+  --color-accent-cyan-glow-soft: rgba(217, 184, 140, 0.25);
+  --color-accent-cyan-glow-very-soft: rgba(217, 184, 140, 0.15);
+  --color-border-primary: rgba(184, 146, 102, 0.28);
+  --color-border-secondary: rgba(184, 146, 102, 0.2);
+  --gradient-surface: linear-gradient(
+    160deg,
+    rgba(36, 32, 28, 0.78) 0%,
+    rgba(28, 25, 21, 0.6) 100%
+  );
+  --gradient-panel: linear-gradient(165deg, rgba(29, 25, 21, 0.97) 0%, rgba(22, 19, 16, 0.97) 100%);
+  --gradient-vermont-accent: linear-gradient(
+    90deg,
+    rgba(221, 180, 132, 0) 0%,
+    rgba(221, 180, 132, 0.3) 50%,
+    rgba(221, 180, 132, 0) 100%
+  );
+}
+
+/* =================================================================
    Utility Classes
    ================================================================= */
 

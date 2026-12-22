@@ -26,3 +26,17 @@ export function parseSeasonOverride(search: string): MapSeason | null {
   const raw = new URLSearchParams(search).get('season')?.trim().toLowerCase();
   return MAP_SEASONS.includes(raw as MapSeason) ? (raw as MapSeason) : null;
 }
+
+/** Active map & UI season from optional URL override or current Vermont date */
+export function resolveActiveSeason(date: Date = new Date()): MapSeason {
+  if (typeof window !== 'undefined') {
+    const override = parseSeasonOverride(window.location.search);
+    if (override) return override;
+  }
+  return getMapSeason(date);
+}
+
+/** Path to the matching seasonal vintage topographic logo SVG */
+export function seasonalLogoSrc(season: MapSeason, isDark: boolean): string {
+  return `/assets/vt-liveview-${season}-${isDark ? 'dark' : 'light'}.svg`;
+}

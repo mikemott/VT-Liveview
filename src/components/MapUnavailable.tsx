@@ -8,6 +8,7 @@ import {
   type TravelIncident,
 } from '../services/travelApi';
 import { isDarkMode } from '../utils/mapStyles';
+import { resolveActiveSeason, seasonalLogoSrc } from '../config/seasons';
 import { INTERVALS } from '../utils/constants';
 import './MapUnavailable.css';
 
@@ -38,6 +39,7 @@ interface MapUnavailableProps {
  */
 export default function MapUnavailable({ reason }: MapUnavailableProps) {
   const isDark = isDarkMode();
+  const season = resolveActiveSeason();
 
   const alertsQuery = useQuery<MergedAlertData[]>({
     queryKey: ['fallback', 'alerts', 'VT'],
@@ -78,10 +80,10 @@ export default function MapUnavailable({ reason }: MapUnavailableProps) {
   })).filter((group) => group.items.length > 0);
 
   return (
-    <div className={`map-unavailable ${isDark ? 'dark' : ''}`}>
+    <div data-season={season} className={`map-unavailable ${isDark ? 'dark' : ''}`}>
       <header className="map-unavailable-header">
         <img
-          src={isDark ? '/assets/vt-liveview-vintage-dark.svg' : '/assets/vt-liveview-vintage.svg'}
+          src={seasonalLogoSrc(season, isDark)}
           alt="VT LiveView"
           className="map-unavailable-logo"
         />
