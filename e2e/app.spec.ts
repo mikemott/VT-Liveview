@@ -368,6 +368,29 @@ test.describe('check a drive', () => {
   });
 });
 
+test.describe('camera gallery', () => {
+  test('opens from the Cameras layer and selects a camera into the detail panel', async ({
+    page,
+    isMobile,
+    consoleErrors,
+  }) => {
+    await openApp(page);
+    const controls = await openControls(page, isMobile);
+    await controls.getByRole('button', { name: 'Cameras', exact: true }).click();
+    await controls.getByRole('button', { name: 'Open camera gallery' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Vermont traffic camera gallery' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: /I-89/ }).first().click();
+
+    await expect(dialog).toBeHidden();
+    const panel = page.locator('.detail-panel');
+    await expect(panel).toHaveClass(/\bopen\b/);
+    await expect(panel.getByRole('heading', { name: 'Traffic camera' })).toBeVisible();
+    expect(consoleErrors).toEqual([]);
+  });
+});
+
 test.describe('degraded backend', () => {
   test('the map and controls still work when the backend is unreachable', async ({
     page,

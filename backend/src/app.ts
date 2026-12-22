@@ -15,7 +15,11 @@ import { dirname, join } from 'path';
 import { resolvers } from './resolvers/index.js';
 import { clearStationsCache } from './services/noaa.js';
 import { fetchSkiConditions } from './services/skiConditions.js';
-import { createTrafficCameraService } from './services/trafficCameras.js';
+import {
+  createTrafficCameraService,
+  FRAME_ID_PATTERN,
+  HISTORY_POLL_INTERVAL_MS,
+} from './services/trafficCameras.js';
 import { createCameraLocationService } from './services/cameraLocations.js';
 import { createRoadWeatherService } from './services/roadWeather.js';
 import { createHighwaySignService } from './services/highwaySigns.js';
@@ -101,6 +105,8 @@ interface ErrorResponse {
 export interface BuildServerOptions {
   /** Fastify logger setting; tests pass false */
   logger?: boolean;
+  /** Run the 15-minute background camera snapshot history recorder (true in server.ts, false in tests) */
+  enableCameraHistoryRecorder?: boolean;
 }
 
 /**
@@ -331,11 +337,27 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
   proxyVt511('/api/vt511/traffic-conditions', 'trafficCondData', 'traffic condition');
   proxyVt511('/api/vt511/network', 'networkData', 'network');
 
-  // Traffic cameras (VTL-56). One service per server instance: its caches are
-  // per-process, and tests get a fresh one with each buildServer().
+  // Traffic cameras (VTL-56) + rolling snapshot history for time-lapse playback.
+  // One service per server instance: its caches are per-process, and tests get a
+  // fresh one with each buildServer().
   const cameras = createTrafficCameraService(
     `VT-Liveview/1.0 (${env.CONTACT_EMAIL ?? 'weather-app'})`,
   );
+  if (options.enableCameraHistoryRecorder) {
+    const capture = (): void => {
+      cameras.captureHistoryNow().catch((err: unknown) => {
+        fastify.log.warn({ err }, 'Background camera history capture failed');
+      });
+    };
+    const initialTimer = setTimeout(capture, 15_000);
+    initialTimer.unref();
+    const interval = setInterval(capture, HISTORY_POLL_INTERVAL_MS);
+    interval.unref();
+    fastify.addHook('onClose', () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    });
+  }
   const cameraLocations = createCameraLocationService();
 
   // Road weather stations (VTL-61): pavement temperature, surface condition
@@ -643,6 +665,40 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
         fastify.log.warn({ err: error }, 'Traffic camera snapshot fetch failed');
         reply.code(502).send({ error: 'Traffic camera images are unavailable' });
       }
+    },
+  );
+
+  // Rolling snapshot history for camera time-lapse playback
+  fastify.get<{ Params: { id: string } }>('/api/cameras/:id/history', async (request, reply) => {
+    try {
+      const frames = await cameras.getHistory(request.params.id);
+      reply.header('Cache-Control', 'public, max-age=60');
+      return { frames };
+    } catch (error) {
+      fastify.log.warn({ err: error }, 'Traffic camera history fetch failed');
+      reply.code(502);
+      return { error: 'Traffic camera history is unavailable' };
+    }
+  });
+
+  fastify.get<{ Params: { id: string; frameId: string } }>(
+    '/api/cameras/:id/history/:frameId.jpg',
+    async (request, reply): Promise<void> => {
+      const { id, frameId } = request.params;
+      if (!FRAME_ID_PATTERN.test(frameId)) {
+        reply.code(400).send({ error: 'Invalid frame id' });
+        return;
+      }
+      const frame = cameras.getHistoryFrame(id, frameId);
+      if (!frame) {
+        reply.code(404).send({ error: 'Historical camera frame not found' });
+        return;
+      }
+      reply.type('image/jpeg').header('Cache-Control', 'public, max-age=3600, immutable');
+      if (frame.takenAt) {
+        reply.header('Last-Modified', new Date(frame.takenAt).toUTCString());
+      }
+      reply.send(frame.jpeg);
     },
   );
 

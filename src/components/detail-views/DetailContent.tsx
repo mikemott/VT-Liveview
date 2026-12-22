@@ -33,10 +33,17 @@ interface DetailContentProps {
   content: DetailPanelContent;
   /** Open another item in the panel (from "What's here?" alerts and nearby) */
   onNavigate?: ((content: DetailPanelContent) => void) | undefined;
+  /** Open the in-app camera gallery modal */
+  onOpenCameraGallery?: (() => void) | undefined;
   isDark: boolean;
 }
 
-export default function DetailContent({ content, onNavigate, isDark }: DetailContentProps) {
+export default function DetailContent({
+  content,
+  onNavigate,
+  onOpenCameraGallery,
+  isDark,
+}: DetailContentProps) {
   if (!content) return null;
 
   switch (content.type) {
@@ -54,6 +61,7 @@ export default function DetailContent({ content, onNavigate, isDark }: DetailCon
           camera={content.data}
           views={content.views}
           onSelectView={onNavigate && ((camera) => onNavigate({ type: 'camera', data: camera }))}
+          onOpenGallery={onOpenCameraGallery}
           isDark={isDark}
         />
       );

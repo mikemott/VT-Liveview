@@ -1,16 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import CameraDetail from '../CameraDetail';
-import { fetchCameraImage, type TrafficCamera } from '../../../services/cameraApi';
+import {
+  fetchCameraHistory,
+  fetchCameraImage,
+  type TrafficCamera,
+} from '../../../services/cameraApi';
 import type { RoadWeatherStation } from '../../../services/roadWeatherApi';
 import { useCameraLocation, useSiteRoadWeather } from '../../../hooks/useCameraSite';
 
-vi.mock('../../../services/cameraApi', () => ({ fetchCameraImage: vi.fn() }));
+vi.mock('../../../services/cameraApi', async () => {
+  const actual = await vi.importActual<typeof import('../../../services/cameraApi')>(
+    '../../../services/cameraApi',
+  );
+  return {
+    ...actual,
+    fetchCameraImage: vi.fn(),
+    fetchCameraHistory: vi.fn(),
+  };
+});
 vi.mock('../../../hooks/useCameraSite', () => ({
   useCameraLocation: vi.fn(),
   useSiteRoadWeather: vi.fn(),
 }));
 const imageMock = vi.mocked(fetchCameraImage);
+const historyMock = vi.mocked(fetchCameraHistory);
 const locationMock = vi.mocked(useCameraLocation);
 const siteWeatherMock = vi.mocked(useSiteRoadWeather);
 
@@ -57,6 +71,7 @@ describe('CameraDetail', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(new Date('2026-10-24T18:22:00Z'));
     revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    historyMock.mockResolvedValue([]);
     locationMock.mockReturnValue({ data: undefined } as ReturnType<typeof useCameraLocation>);
     siteWeatherMock.mockReturnValue(null);
   });
@@ -64,6 +79,7 @@ describe('CameraDetail', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     imageMock.mockReset();
+    historyMock.mockReset();
   });
 
   it('shows the image, road and how old it is', async () => {
@@ -189,5 +205,43 @@ describe('CameraDetail', () => {
     render(<CameraDetail camera={CAM} onSelectView={vi.fn()} isDark={false} />);
     await screen.findByText('This camera has no current image.');
     expect(screen.queryByRole('group', { name: 'Camera views' })).toBeNull();
+  });
+
+  it('shows a time-lapse slider when 2+ frames exist, scrubs to historical frames, and returns to Live', async () => {
+    imageMock.mockResolvedValue({ url: 'blob:live', takenAt: new Date('2026-10-24T18:20:00Z') });
+    historyMock.mockResolvedValue([
+      { frameId: '1001', takenAt: '2026-10-24T17:30:00Z' },
+      { frameId: '1002', takenAt: '2026-10-24T17:50:00Z' },
+      { frameId: '1003', takenAt: '2026-10-24T18:20:00Z' },
+    ]);
+    const onOpenGallery = vi.fn();
+    render(<CameraDetail camera={CAM} onOpenGallery={onOpenGallery} isDark={false} />);
+
+    const slider = await screen.findByRole('slider', { name: 'Camera time-lapse' });
+    expect(slider).toHaveAttribute('max', '2');
+
+    // Scrub back to frame 0
+    fireEvent.change(slider, { target: { value: '0' } });
+    const img = screen.getByRole('img', { name: /Historical view from I-89 SB Berlin/ });
+    expect(img.getAttribute('src')).toContain('/api/cameras/I-89%20SB%20BERLIN/history/1001.jpg');
+
+    // Jump back to Live
+    fireEvent.click(screen.getByRole('button', { name: 'Live' }));
+    expect(screen.getByAltText('Latest view from I-89 SB Berlin')).toHaveAttribute(
+      'src',
+      'blob:live',
+    );
+
+    // Play advances frames
+    fireEvent.click(screen.getByRole('button', { name: 'Play time-lapse' }));
+    expect(screen.getByRole('button', { name: 'Pause time-lapse' })).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(800));
+    expect(
+      screen.getByRole('img', { name: /Historical view from I-89 SB Berlin/ }).getAttribute('src'),
+    ).toContain('/history/1002.jpg');
+
+    // Gallery button triggers callback
+    fireEvent.click(screen.getByRole('button', { name: /Browse all Vermont cameras/ }));
+    expect(onOpenGallery).toHaveBeenCalledTimes(1);
   });
 });

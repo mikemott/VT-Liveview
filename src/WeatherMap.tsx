@@ -7,6 +7,7 @@ import WeatherStationsLayer from './components/WeatherStationsLayer';
 import SkiLayer from './components/SkiLayer';
 import TrafficFlowLayer from './components/TrafficFlowLayer';
 import CameraLayer from './components/CameraLayer';
+import CameraGallery from './components/CameraGallery';
 import type { TrafficCamera } from './services/cameraApi';
 import { siteViewsFor } from './utils/cameraSites';
 import RoadWeatherLayer from './components/RoadWeatherLayer';
@@ -1308,8 +1309,20 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     if (station) setDetailPanelContent({ type: 'station', data: station });
   }, []);
 
-  // Traffic cameras (VTL-56): latest list for search, and shared-link restore
+  // Traffic cameras (VTL-56): latest list for search, gallery, and shared-link restore
   const [cameras, setCameras] = useState<TrafficCamera[]>([]);
+  const [cameraGalleryOpen, setCameraGalleryOpen] = useState(false);
+  const handleSelectGalleryCamera = useCallback((camera: TrafficCamera): void => {
+    setCameraGalleryOpen(false);
+    setDroppedPin(null);
+    setLayerVisibility((prev) => ({ ...prev, trafficCameras: true }));
+    setDetailPanelContent({ type: 'camera', data: camera });
+    map.current?.flyTo({
+      center: [camera.lng, camera.lat],
+      zoom: Math.max(map.current.getZoom(), 11),
+      duration: 900,
+    });
+  }, []);
   const handleCamerasLoaded = useCallback((loaded: TrafficCamera[]): void => {
     setCameras(loaded);
     const pending = pendingSelection.current;
@@ -2013,6 +2026,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           onToggleWeatherStations={toggleWeatherStations}
           showCameras={isLayerVisible('trafficCameras')}
           onToggleCameras={() => toggleLayer('trafficCameras')}
+          onOpenCameraGallery={() => setCameraGalleryOpen(true)}
           showRoadWeather={isLayerVisible('roadWeather')}
           onToggleRoadWeather={() => toggleLayer('roadWeather')}
           showHighwaySigns={isLayerVisible('highwaySigns')}
@@ -2382,6 +2396,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         onClose={closeDetailPanel}
         getShare={getShare}
         onNavigate={handlePanelNavigate}
+        onOpenCameraGallery={() => setCameraGalleryOpen(true)}
         isDark={isDark}
         {...(isMobile
           ? {
@@ -2392,6 +2407,14 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
               },
             }
           : {})}
+      />
+
+      <CameraGallery
+        open={cameraGalleryOpen}
+        cameras={cameras}
+        onSelectCamera={handleSelectGalleryCamera}
+        onClose={() => setCameraGalleryOpen(false)}
+        isDark={isDark}
       />
     </div>
   );

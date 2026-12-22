@@ -10,7 +10,7 @@ import { startScheduler, stopScheduler } from './scheduler/index.js';
 
 async function start(): Promise<void> {
   const env = validateEnv();
-  const fastify = await buildServer();
+  const fastify = await buildServer({ enableCameraHistoryRecorder: true });
 
   const port = env.PORT;
   const host = env.HOST;

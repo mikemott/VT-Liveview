@@ -37,6 +37,7 @@ interface TravelLayerProps {
   /** Traffic cameras chip (VTL-56); omitted props hide the chip. */
   showCameras?: boolean;
   onToggleCameras?: () => void;
+  onOpenCameraGallery?: () => void;
   /** Seasonal road closures chip (VTL-55); omitted props hide the chip. */
   showSeasonalRoads?: boolean;
   onToggleSeasonalRoads?: () => void;
@@ -263,6 +264,7 @@ function TravelLayer({
   onToggleWeatherStations,
   showCameras = false,
   onToggleCameras,
+  onOpenCameraGallery,
   showSeasonalRoads = false,
   onToggleSeasonalRoads,
   showRoadWeather = false,
@@ -607,6 +609,16 @@ function TravelLayer({
                     <FilterChip key={chip.chipType} {...chip} />
                   ))}
                 </div>
+                {id === 'roads' && showCameras && onOpenCameraGallery && (
+                  <button
+                    type="button"
+                    className="camera-gallery-inline-btn"
+                    onClick={onOpenCameraGallery}
+                  >
+                    <span>Open camera gallery</span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                )}
               </div>
             );
           })}
