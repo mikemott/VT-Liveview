@@ -2301,7 +2301,9 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           {panelBody}
         </BottomSheet>
       ) : (
-        <div className={`controls-panel ${controlsCollapsed ? 'controls-collapsed' : ''} ${isDark ? 'dark' : ''}`}>
+        <div
+          className={`controls-panel ${controlsCollapsed ? 'controls-collapsed' : ''} ${isDark ? 'dark' : ''}`}
+        >
           <button
             type="button"
             className="desktop-controls-toggle"
@@ -2319,7 +2321,11 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
             hidden={controlsCollapsed}
           >
             <div className="logo-container">
-              <img src={seasonalLogoSrc(mapSeason, isDark)} alt="VT LiveView" className="app-logo" />
+              <img
+                src={seasonalLogoSrc(mapSeason, isDark)}
+                alt="VT LiveView"
+                className="app-logo"
+              />
             </div>
             {searchBox}
             {nearMeButton}

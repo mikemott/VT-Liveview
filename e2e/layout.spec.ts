@@ -149,7 +149,9 @@ test.describe('layout at other sizes', () => {
     'desktop Chromium only',
   );
 
-  test('compact desktop starts with collapsed groups and can hide map controls', async ({ page }) => {
+  test('compact desktop starts with collapsed groups and can hide map controls', async ({
+    page,
+  }) => {
     for (const [width, height] of [
       [1280, 720],
       [1366, 768],

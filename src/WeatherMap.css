@@ -961,7 +961,6 @@
   outline-offset: 2px;
 }
 
-
 /* Compact desktop controls; keep the mounted layers alive when the panel is hidden. */
 .weather-map-container {
   --desktop-controls-width: 360px;
