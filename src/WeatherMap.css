@@ -1017,13 +1017,22 @@
   flex: 0 0 auto;
   height: auto;
   min-height: 0;
+  /* Cover the panel's one-pixel frame at the top and sides. */
+  margin: -1px -1px 0;
+  padding: 0;
+  border-radius: var(--panel-border-radius) var(--panel-border-radius) 0 0;
+  overflow: hidden;
 }
 
 .controls-panel .app-logo {
   display: block;
-  width: 100%;
+  /* The SVG has a narrow intrinsic pale margin: overscan it on both sides. */
+  flex: 0 0 auto;
+  width: 103%;
+  max-width: none;
   height: auto;
   object-fit: contain;
+  border-radius: 0;
 }
 
 .controls-panel .control-section {

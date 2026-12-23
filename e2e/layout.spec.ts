@@ -168,13 +168,25 @@ test.describe('layout at other sizes', () => {
         .poll(() =>
           logo.evaluate((el: HTMLImageElement) => {
             const rect = el.getBoundingClientRect();
-            const header = el.parentElement?.getBoundingClientRect();
+            const container = el.parentElement;
+            if (!container) return false;
+            const header = container.getBoundingClientRect();
+            const style = getComputedStyle(container);
+            const panel = el.closest('.controls-panel')?.getBoundingClientRect();
             return (
               el.naturalWidth > 0 &&
-              !!header &&
+              !!panel &&
               Math.abs(rect.height - (rect.width * el.naturalHeight) / el.naturalWidth) < 1 &&
-              rect.top >= header.top &&
-              rect.bottom <= header.bottom
+              rect.left <= header.left - 3 &&
+              rect.right >= header.right + 3 &&
+              Math.abs(rect.top - header.top) < 1 &&
+              Math.abs(header.top - panel.top) < 1 &&
+              Math.abs(header.left - panel.left) < 1 &&
+              Math.abs(header.right - panel.right) < 1 &&
+              rect.bottom <= header.bottom &&
+              parseFloat(style.borderTopLeftRadius) > 0 &&
+              parseFloat(style.borderTopRightRadius) > 0 &&
+              style.overflow === 'hidden'
             );
           }),
         )
