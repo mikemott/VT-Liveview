@@ -1013,11 +1013,16 @@
 }
 
 .controls-panel .logo-container {
-  height: 64px;
-  min-height: 64px;
+  /* Keep the seasonal banner at its intrinsic aspect ratio, even in short windows. */
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
 }
 
 .controls-panel .app-logo {
+  display: block;
+  width: 100%;
+  height: auto;
   object-fit: contain;
 }
 
@@ -1029,11 +1034,6 @@
 @media (max-width: 1440px), (max-height: 820px) {
   .weather-map-container {
     --desktop-controls-width: 300px;
-  }
-
-  .controls-panel .logo-container {
-    height: 56px;
-    min-height: 56px;
   }
 
   .controls-panel .controls-panel-scroll {
