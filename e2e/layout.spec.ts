@@ -169,12 +169,19 @@ test.describe('layout at other sizes', () => {
           logo.evaluate((el: HTMLImageElement) => {
             const rect = el.getBoundingClientRect();
             const header = el.parentElement?.getBoundingClientRect();
+            const style = getComputedStyle(el);
             return (
               el.naturalWidth > 0 &&
               !!header &&
               Math.abs(rect.height - (rect.width * el.naturalHeight) / el.naturalWidth) < 1 &&
-              rect.top >= header.top &&
-              rect.bottom <= header.bottom
+              rect.left >= header.left + 6 &&
+              rect.right <= header.right - 6 &&
+              rect.top >= header.top + 4 &&
+              rect.bottom <= header.bottom - 4 &&
+              style.borderTopLeftRadius === '0px' &&
+              style.borderTopRightRadius === '0px' &&
+              style.borderBottomLeftRadius === '0px' &&
+              style.borderBottomRightRadius === '0px'
             );
           }),
         )

@@ -1017,6 +1017,8 @@
   flex: 0 0 auto;
   height: auto;
   min-height: 0;
+  /* Inset the rectangular artwork from the panel's rounded corners. */
+  padding: 6px 8px;
 }
 
 .controls-panel .app-logo {
@@ -1024,6 +1026,7 @@
   width: 100%;
   height: auto;
   object-fit: contain;
+  border-radius: 0;
 }
 
 .controls-panel .control-section {
