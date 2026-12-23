@@ -1049,3 +1049,60 @@
     padding: 10px 14px 12px;
   }
 }
+
+/* Mobile primary actions remain visible without raising the sheet. */
+.sheet-primary-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.sheet-primary-actions .search-box {
+  min-width: 0;
+}
+.sheet-primary-actions .search-input {
+  padding-left: 30px;
+}
+.sheet-primary-actions .search-icon {
+  left: 10px;
+}
+.sheet-primary-actions .search-results {
+  right: auto;
+  width: calc(100vw - 2 * var(--space-5));
+}
+.sheet-primary-actions .check-road {
+  padding: 0;
+}
+.sheet-primary-actions .check-road-button {
+  min-height: 44px;
+  gap: 5px;
+  padding: 0 10px;
+  white-space: nowrap;
+  border-radius: var(--radius-full);
+  background: #456b45;
+  border-color: #456b45;
+  color: #fff;
+  font-size: 13px;
+}
+.sheet-primary-actions .check-road-button:hover,
+.sheet-primary-actions .check-road-button:focus-visible {
+  background: #365736;
+}
+.sheet-primary-actions .check-road-hint {
+  display: none;
+}
+.sheet-primary-actions .check-road-button svg {
+  flex: none;
+}
+@media (max-width: 360px) {
+  .sheet-primary-actions .search-input {
+    font-size: 16px;
+    padding-right: 10px;
+  }
+  .sheet-primary-actions .search-input:not(:placeholder-shown) {
+    padding-right: 32px;
+  }
+  .sheet-primary-actions .search-clear {
+    right: 8px;
+  }
+}

@@ -758,32 +758,34 @@
 
 .chip-strip {
   display: flex;
-  gap: var(--space-2);
-  height: 36px;
   align-items: center;
+  gap: 4px;
   padding: 0 var(--space-5);
+  min-width: 0;
+}
+.chip-strip-scroll {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 2px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
   /* Fade the scrolling edges so a cut-off chip reads as "more this way" */
-  mask-image: linear-gradient(
-    90deg,
-    transparent 0,
-    #000 var(--space-5),
-    #000 calc(100% - var(--space-5)),
-    transparent 100%
-  );
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 8px), transparent 100%);
 }
 
-.chip-strip::-webkit-scrollbar {
+.chip-strip-scroll::-webkit-scrollbar {
   display: none;
 }
 
 .chip-strip .filter-chip {
   flex: none;
-  height: 32px;
-  padding: 0 var(--space-4);
+  height: 40px;
+  padding: 0 9px;
   scroll-snap-align: start;
 }
 
@@ -791,6 +793,13 @@
 .chip-strip .chip-strip-all {
   border-style: dashed;
   color: var(--color-vermont-green);
+  flex: none;
+  height: 44px;
+}
+@media (max-width: 360px) {
+  .chip-strip .chip-strip-all .chip-label {
+    display: none;
+  }
 }
 
 .filter-group-toggle {

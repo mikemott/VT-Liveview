@@ -210,11 +210,9 @@ export default function CurrentWeather({
               <span className="weather-description">{weatherData.description}</span>
             )}
           </span>
-          {!showMinimalView && (
-            <span className={`expand-indicator ${isExpanded ? 'expanded' : ''}`} aria-hidden="true">
-              <ChevronDown size={18} />
-            </span>
-          )}
+          <span className={`expand-indicator ${isExpanded ? 'expanded' : ''}`} aria-hidden="true">
+            <ChevronDown size={18} />
+          </span>
         </span>
 
         {!showMinimalView && (
@@ -285,11 +283,6 @@ export default function CurrentWeather({
               AQI {aqNow.aqi}
             </span>
             <span className="weather-aqi-label">{aqiShortName(aqNow.category)}</span>
-          </span>
-        )}
-        {showMinimalView && (
-          <span className="expand-indicator" aria-hidden="true">
-            <ChevronDown size={20} />
           </span>
         )}
       </button>
