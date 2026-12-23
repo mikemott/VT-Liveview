@@ -165,6 +165,44 @@ describe('buildDriveReport', () => {
     expect(report.status.reasons.some((r) => r.includes('+8 min traffic delay'))).toBe(true);
   });
 
+  it('keeps the Notch Road closure sign on I-89 informational for St. Albans to Burlington', () => {
+    const route: DriveRoute = {
+      distanceMi: 29.8,
+      durationSec: 2760,
+      trafficDelaySec: 0,
+      points: [
+        [44.81, -73.08],
+        [44.72, -73.11],
+        [44.6, -73.17],
+        [44.48, -73.21],
+      ],
+    };
+    const notchSign: HighwaySign = {
+      id: 'notch-on-i89',
+      name: 'I-89 SB MM 114.9 - St Albans',
+      lat: 44.81,
+      lng: -73.08,
+      roadway: 'I-89',
+      direction: 'South',
+      pages: [['VT-108 NOTCH RD CLOSED'], ['FOR THE SEASON']],
+      postedAt: null,
+    };
+    const result = buildDriveReport(
+      route,
+      { ...EMPTY_SOURCES, signs: [notchSign] },
+      new Date('2026-12-23T18:00:00Z'),
+    );
+    expect(result.signs).toEqual([notchSign]);
+    expect(result.seasonalWarnings).toEqual([]);
+    expect(result.status.tone).toBe('ok');
+    expect(result.status.reasons).toEqual([]);
+    const localSafety = { ...notchSign, id: 'ice', pages: [['ICY ROAD CONDITIONS']] };
+    const warned = buildDriveReport(route, { ...EMPTY_SOURCES, signs: [notchSign, localSafety] });
+    expect(warned.status.tone).toBe('warn');
+    expect(warned.status.headline).toContain('ICY ROAD CONDITIONS');
+    expect(warned.status.reasons.join(' ')).not.toContain('NOTCH RD');
+  });
+
   it('flags when a route crosses a seasonally closed notch in winter', () => {
     const notchRoute: DriveRoute = {
       distanceMi: 12.1,

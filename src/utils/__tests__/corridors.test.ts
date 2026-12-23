@@ -181,6 +181,25 @@ describe('buildCorridorReport', () => {
     expect(r.status.reasons).toEqual(['Pavement at or below freezing at 1 of 1 station']);
   });
 
+  it('does not turn a Notch Road message posted on I-89 into a corridor warning', () => {
+    const result = buildCorridorReport(i89, {
+      ...empty,
+      signs: [
+        sign('I-89 Richmond', 44.4, -72.99, 'I-89', [
+          ['VT-108 NOTCH RD CLOSED'],
+          ['FOR THE SEASON'],
+        ]),
+        sign('I-89 Williston', 44.43, -73.06, 'I-89', [['VT-108'], ['CHAIN UP REQUIRED']]),
+      ],
+    });
+    expect(result.signs).toHaveLength(2);
+    expect(result.status).toEqual({
+      tone: 'ok',
+      headline: 'No problems reported right now',
+      reasons: [],
+    });
+  });
+
   it('reports closures, collisions and alerts covering the towns', () => {
     const alert: AlertFeature = {
       type: 'Feature',
