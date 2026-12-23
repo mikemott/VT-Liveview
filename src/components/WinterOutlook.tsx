@@ -17,6 +17,8 @@ interface WinterOutlookProps {
   as?: 'div' | 'span';
   /** Desktop minimized weather card: lead with the most important hazard. */
   compact?: boolean;
+  /** Optional visible location of the forecast (for route reports). */
+  contextLabel?: string;
 }
 
 export default function WinterOutlook({
@@ -25,6 +27,7 @@ export default function WinterOutlook({
   className = '',
   as: Tag = 'div',
   compact = false,
+  contextLabel,
 }: WinterOutlookProps) {
   const { data } = useWinterOutlook(lat, lng);
   if (!data) return null;
@@ -62,6 +65,7 @@ export default function WinterOutlook({
               {text.details.join(', ')}
             </span>
           )}
+          {contextLabel && <span className="winter-outlook-when"> · {contextLabel}</span>}
         </span>
       )}
     </Tag>

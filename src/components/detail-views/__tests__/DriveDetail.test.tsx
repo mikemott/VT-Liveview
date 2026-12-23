@@ -4,8 +4,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import DriveDetail from '../DriveDetail';
 import { endpointFromPlace, findDrivePlace } from '../../../data/drivePlaces';
 import { buildDriveReport } from '../../../utils/driveReport';
+import {
+  makeAlertFeature,
+  makeRoadWeatherStation,
+  makeVT511Incident,
+} from '../../../__fixtures__/components/data';
 
-vi.mock('../NearbyCameras', () => ({ CameraStrip: () => null }));
+vi.mock('../NearbyCameras', () => ({
+  CameraStrip: ({ label }: { label: string }) => <section aria-label={label} />,
+}));
 vi.mock('../../WinterOutlook', () => ({ default: () => null }));
 
 const burlington = endpointFromPlace(findDrivePlace('town:burlington')!);
@@ -81,8 +88,51 @@ describe('DriveDetail', () => {
 
     expect(screen.getByText('49 min')).toBeInTheDocument();
     expect(screen.getByText('36.3 mi')).toBeInTheDocument();
-    expect(screen.getByText('+6 min traffic')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('+6 min traffic delay');
+    expect(screen.getByText('+6 min')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Traffic delays reported');
+  });
+
+  it('puts cameras immediately after the summary and keeps each detailed report accessible', () => {
+    const alert = makeAlertFeature();
+    const incident = makeVT511Incident({ title: 'Crash near Richmond' });
+    const station = makeRoadWeatherStation({ surface: 'Ice' });
+    const base = buildDriveReport(
+      {
+        distanceMi: 36.3,
+        durationSec: 2940,
+        trafficDelaySec: 0,
+        points: [
+          [44.4759, -73.2121],
+          [44.5303, -72.7817],
+        ],
+      },
+      { alerts: [], roadWeather: [], cameras: [], signs: [], incidents: [], plows: [] },
+    );
+    const onOpen = vi.fn();
+    const report = {
+      ...base,
+      alerts: [alert],
+      incidents: [incident],
+      stations: [station],
+      coldest: station,
+      status: {
+        tone: 'bad' as const,
+        headline: 'Collision reported: Crash near Richmond',
+        reasons: [alert.properties.event, 'Slippery surface reported at ' + station.name],
+      },
+    };
+    renderDrive(
+      <DriveDetail from={burlington} to={stowe} report={report} onOpen={onOpen} isDark={false} />,
+    );
+    const summary = screen.getByRole('status').closest('.drive-summary-card');
+    const cameras = screen.getByRole('region', { name: 'Cameras along the way' });
+    const reports = screen.getByRole('region', { name: 'Weather alerts and road reports' });
+    expect(summary?.nextElementSibling).toBe(cameras);
+    expect(cameras.nextElementSibling).toBe(reports);
+    expect(screen.getAllByText(alert.properties.event)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /Winter Storm Warning/ }));
+    expect(onOpen).toHaveBeenCalledWith({ type: 'alert', data: alert });
+    expect(screen.getByText('1 hazardous surface report')).toBeInTheDocument();
   });
 
   it('shows a clear message when routing is not configured on the backend', () => {

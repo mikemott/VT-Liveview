@@ -14,6 +14,7 @@ import {
   ArrowRight,
   ArrowUpDown,
   Clock,
+  ChevronRight,
   Compass,
   LocateFixed,
   MapPin,
@@ -39,8 +40,11 @@ import {
 import { resolveActiveSeason } from '../../config/seasons';
 import { LAYER_STYLES, layerColorVars } from '../../config/layers';
 import type { HighwaySign } from '../../services/highwaySignApi';
-import { signMessage } from '../../utils/highwaySigns';
-import { describeFriction } from '../../utils/roadWeather';
+import { SIGN_CHAINS, SIGN_CLOSED, SIGN_WINTER, signMessage } from '../../utils/highwaySigns';
+import { describeFriction, describeRoadRisk, getRoadRisk } from '../../utils/roadWeather';
+import { isFullClosure } from '../../utils/seasonalRoads';
+import { sortAlerts, severityColor } from '../../utils/alerts';
+import { formatDateTime } from '../../utils/formatDateTime';
 import { getObservationAge } from '../../utils/observationAge';
 import { formatDistance, formatDuration, type DriveReport } from '../../utils/driveReport';
 import { SOURCES } from '../../utils/sourceLinks';
@@ -426,13 +430,62 @@ export default function DriveDetail({
   const coldest = report?.coldest ?? null;
   const lowestGrip = report?.lowestGrip ?? null;
   const coldestAge = coldest ? getObservationAge(coldest.observedAt) : null;
+  const hazardStations =
+    report?.stations.filter((station) => getRoadRisk(station) === 'hazard') ?? [];
+  const freezingStations =
+    report?.stations.filter((station) => getRoadRisk(station) === 'freezing') ?? [];
+  const closureCount =
+    (report?.incidents.filter(isFullClosure).length ?? 0) +
+    (report?.seasonalWarnings.filter(
+      ({ status }) => status.status === 'closed511' || status.status === 'seasonal',
+    ).length ?? 0);
+  const collisionCount =
+    report?.incidents.filter((incident) => incident.type === 'ACCIDENT').length ?? 0;
+  const hazardCount =
+    report?.incidents.filter(
+      (incident) => incident.type === 'FLOODING' || incident.type === 'HAZARD',
+    ).length ?? 0;
+  const severeAlertCount =
+    report?.alerts.filter(
+      ({ properties }) => properties.severity === 'Severe' || properties.severity === 'Extreme',
+    ).length ?? 0;
+  const urgentSignCount = new Set(
+    report?.signs
+      .map(signMessage)
+      .filter(
+        (text) => SIGN_CHAINS.test(text) || SIGN_CLOSED.test(text) || SIGN_WINTER.test(text),
+      ) ?? [],
+  ).size;
+  const conditionCounts: string[] = [
+    closureCount > 0 ? `${closureCount} closure${closureCount === 1 ? '' : 's'}` : '',
+    collisionCount > 0 ? `${collisionCount} collision${collisionCount === 1 ? '' : 's'}` : '',
+    hazardCount > 0 ? `${hazardCount} road hazard${hazardCount === 1 ? '' : 's'}` : '',
+    severeAlertCount > 0
+      ? `${severeAlertCount} severe/extreme weather alert${severeAlertCount === 1 ? '' : 's'}`
+      : '',
+    hazardStations.length > 0
+      ? `${hazardStations.length} slippery-road report${hazardStations.length === 1 ? '' : 's'}`
+      : '',
+    urgentSignCount > 0
+      ? `${urgentSignCount} highway warning${urgentSignCount === 1 ? '' : 's'}`
+      : '',
+    freezingStations.length > 0
+      ? `${freezingStations.length} freezing pavement report${freezingStations.length === 1 ? '' : 's'}`
+      : '',
+  ].filter(Boolean);
+  const reportCount =
+    (report?.alerts.length ?? 0) +
+    (report?.incidents.length ?? 0) +
+    (report?.seasonalWarnings.length ?? 0);
 
   return (
     <div className={`detail-view drive-detail ${isDark ? 'dark' : ''}`}>
-      <p className="detail-note drive-intro">
-        Pick a start and destination in Vermont to check live road temperatures, incidents, alerts
-        and cameras along your route.
-      </p>
+      {!bothSelected && (
+        <p className="detail-note drive-intro">
+          Pick a start and destination in Vermont to check live road temperatures, incidents, alerts
+          and cameras along your route.
+        </p>
+      )}
 
       <div className="drive-picker">
         <div className="drive-track" aria-hidden="true">
@@ -602,34 +655,99 @@ export default function DriveDetail({
       {/* Live Drive Report */}
       {bothSelected && report && (
         <div className="drive-report">
-          <div className="drive-trip-summary" aria-label="Trip summary">
-            <span className="drive-trip-stat">
-              <strong>{formatDuration(report.route.durationSec)}</strong>
-            </span>
-            <span className="drive-trip-sep" aria-hidden="true">
-              ·
-            </span>
-            <span className="drive-trip-stat">{formatDistance(report.route.distanceMi)}</span>
-            {report.route.trafficDelaySec >= 120 && (
-              <span className="drive-traffic-badge">
-                +{Math.round(report.route.trafficDelaySec / 60)} min traffic
+          <div className="drive-summary-card">
+            <dl className="drive-trip-summary" aria-label="Trip summary">
+              <div className="drive-trip-stat">
+                <dt>Drive time</dt>
+                <dd>{formatDuration(report.route.durationSec)}</dd>
+              </div>
+              <div className="drive-trip-stat">
+                <dt>Distance</dt>
+                <dd>{formatDistance(report.route.distanceMi)}</dd>
+              </div>
+              <div
+                className={`drive-trip-stat ${report.route.trafficDelaySec >= 120 ? 'has-delay' : ''}`}
+              >
+                <dt>Traffic delay</dt>
+                <dd>
+                  {report.route.trafficDelaySec > 0 && report.route.trafficDelaySec < 60
+                    ? '<1 min'
+                    : `${report.route.trafficDelaySec >= 60 ? '+' : ''}${Math.max(0, Math.round(report.route.trafficDelaySec / 60))} min`}
+                </dd>
+              </div>
+            </dl>
+            <DetailStatus tone={TONE[report.status.tone]}>
+              <span className="drive-status-title">
+                {/traffic delay reported along this route/.test(report.status.headline)
+                  ? 'Traffic delays reported'
+                  : report.status.headline}
               </span>
+              {conditionCounts.length > 0 && (
+                <span className="drive-status-counts">{conditionCounts.join(' · ')}</span>
+              )}
+              {reportCount > 0 && (
+                <span className="drive-status-counts">
+                  {reportCount} route report{reportCount === 1 ? '' : 's'} below
+                </span>
+              )}
+            </DetailStatus>
+            {report.unavailable.length > 0 && (
+              <p className="detail-note drive-availability">
+                Not loaded right now: {report.unavailable.join(' and ')}. Conditions may be
+                incomplete.
+              </p>
             )}
           </div>
 
-          <DetailStatus tone={TONE[report.status.tone]}>{report.status.headline}</DetailStatus>
-          {report.status.reasons.length > 0 && (
-            <ul className="corridor-reasons">
-              {report.status.reasons.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-          )}
+          <CameraStrip
+            label="Cameras along the way"
+            items={report.cameras.map(({ camera, views }) => ({ camera, views }))}
+            onOpen={
+              onOpen &&
+              ((camera, views) =>
+                onOpen({ type: 'camera', data: camera, ...(views.length ? { views } : {}) }))
+            }
+          />
 
-          {report.seasonalWarnings.length > 0 && (
-            <section className="detail-section" aria-label="Seasonal road notices">
-              <div className="section-label">Seasonal roads on route</div>
+          {reportCount > 0 && (
+            <section className="detail-section" aria-label="Weather alerts and road reports">
+              <h3 className="section-label">Weather alerts &amp; road reports</h3>
               <ul className="corridor-signs">
+                {sortAlerts(report.alerts).map((a, i) => (
+                  <li key={a.properties.id ?? `alert-${i}`}>
+                    <button
+                      type="button"
+                      className="location-nearby-item drive-alert-item"
+                      style={{
+                        borderInlineStart: `3px solid ${severityColor(a.properties.severity)}`,
+                      }}
+                      onClick={() => onOpen?.({ type: 'alert', data: a })}
+                      disabled={!onOpen}
+                    >
+                      <AlertTriangle
+                        size={16}
+                        aria-hidden="true"
+                        className="location-nearby-icon"
+                      />
+                      <span className="location-nearby-text">
+                        <span className="location-nearby-title">{a.properties.event}</span>
+                        <span className="location-nearby-detail">
+                          {[
+                            a.properties.severity,
+                            formatDateTime(a.properties.expires) &&
+                              `Until ${formatDateTime(a.properties.expires)}`,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                        {a.properties.areaDesc && (
+                          <span className="location-nearby-detail">{a.properties.areaDesc}</span>
+                        )}
+                      </span>
+                      <ChevronRight size={16} aria-hidden="true" className="drive-report-chevron" />
+                    </button>
+                  </li>
+                ))}
                 {report.seasonalWarnings.map(({ road, status }) => (
                   <li key={road.id}>
                     <button
@@ -646,8 +764,35 @@ export default function DriveDetail({
                       />
                       <span className="location-nearby-text">
                         <span className="location-nearby-title">{road.name}</span>
-                        <span className="location-nearby-detail">{status.label}</span>
+                        <span className="location-nearby-detail">
+                          Seasonal road · {status.label}
+                        </span>
                       </span>
+                      <ChevronRight size={16} aria-hidden="true" className="drive-report-chevron" />
+                    </button>
+                  </li>
+                ))}
+                {report.incidents.map((i) => (
+                  <li key={i.id}>
+                    <button
+                      type="button"
+                      className="location-nearby-item"
+                      style={layerColorVars(i.type)}
+                      onClick={() => onOpen?.({ type: 'incident', data: i })}
+                      disabled={!onOpen}
+                    >
+                      <AlertTriangle
+                        size={16}
+                        aria-hidden="true"
+                        className="location-nearby-icon"
+                      />
+                      <span className="location-nearby-text">
+                        <span className="location-nearby-title">{i.title}</span>
+                        <span className="location-nearby-detail">
+                          {LAYER_STYLES[i.type].label} · {i.roadName}
+                        </span>
+                      </span>
+                      <ChevronRight size={16} aria-hidden="true" className="drive-report-chevron" />
                     </button>
                   </li>
                 ))}
@@ -656,44 +801,84 @@ export default function DriveDetail({
           )}
 
           {(report.stations.length > 0 || report.plows.length > 0) && (
-            <DetailRows
-              rows={[
-                [
-                  'Coldest pavement',
-                  coldest && coldest.pavementTempC !== null ? (
-                    <>
-                      <Temp value={coldest.pavementTempC} unit="C" /> at {coldest.name}
-                      {coldestAge?.isStale ? ' (old reading)' : ''}
-                    </>
-                  ) : null,
-                ],
-                [
-                  'Lowest grip',
-                  lowestGrip && lowestGrip.friction !== null
-                    ? `${lowestGrip.friction.toFixed(2)} (${describeFriction(lowestGrip.friction)}) at ${lowestGrip.name}`
-                    : null,
-                ],
-                [
-                  'Road weather sensors',
-                  report.stations.length > 0 ? `${report.stations.length} along this drive` : null,
-                ],
-                [
-                  'Active plow trucks',
-                  report.plows.length > 0 ? `${report.plows.length} reported near route` : null,
-                ],
-              ]}
-            />
+            <section className="detail-section drive-road-conditions" aria-label="Road conditions">
+              <h3 className="section-label">Road conditions</h3>
+              <DetailRows
+                rows={[
+                  [
+                    'Coldest pavement',
+                    coldest && coldest.pavementTempC !== null ? (
+                      <>
+                        <Temp value={coldest.pavementTempC} unit="C" /> at {coldest.name}
+                        {coldestAge?.isStale ? ' (old reading)' : ''}
+                      </>
+                    ) : null,
+                  ],
+                  [
+                    'Lowest grip',
+                    lowestGrip && lowestGrip.friction !== null
+                      ? `${lowestGrip.friction.toFixed(2)} (${describeFriction(lowestGrip.friction)}) at ${lowestGrip.name}`
+                      : null,
+                  ],
+                  [
+                    'Road weather sensors',
+                    report.stations.length > 0
+                      ? `${report.stations.length} along this drive`
+                      : null,
+                  ],
+                  [
+                    'Plow trucks',
+                    report.plows.length > 0 ? `${report.plows.length} reported near route` : null,
+                  ],
+                ]}
+              />
+              {hazardStations.length > 0 && (
+                <details className="drive-sensor-details">
+                  <summary>
+                    {hazardStations.length} hazardous surface report
+                    {hazardStations.length === 1 ? '' : 's'}
+                  </summary>
+                  <ul className="corridor-signs">
+                    {hazardStations.map((station) => (
+                      <li key={station.id}>
+                        <button
+                          type="button"
+                          className="location-nearby-item"
+                          style={layerColorVars('roadWeather')}
+                          onClick={() => onOpen?.({ type: 'roadWeather', data: station })}
+                          disabled={!onOpen}
+                        >
+                          <AlertTriangle
+                            size={16}
+                            aria-hidden="true"
+                            className="location-nearby-icon"
+                          />
+                          <span className="location-nearby-text">
+                            <span className="location-nearby-title">{station.name}</span>
+                            <span className="location-nearby-detail">
+                              {describeRoadRisk(station)}
+                              {getObservationAge(station.observedAt).isStale
+                                ? ' (old reading)'
+                                : ''}
+                            </span>
+                          </span>
+                          <ChevronRight
+                            size={16}
+                            aria-hidden="true"
+                            className="drive-report-chevron"
+                          />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </section>
           )}
-
-          <WinterOutlook
-            lat={report.forecastPoint.lat}
-            lng={report.forecastPoint.lng}
-            className="location-winter-outlook corridor-outlook"
-          />
 
           {report.signs.length > 0 && (
             <section className="detail-section" aria-label="Highway messages">
-              <div className="section-label">Highway messages</div>
+              <h3 className="section-label">Highway messages</h3>
               <ul className="corridor-signs">
                 {groupSigns(report.signs).map(({ text, signs }) => (
                   <li key={text}>
@@ -723,75 +908,22 @@ export default function DriveDetail({
             </section>
           )}
 
-          {(report.incidents.length > 0 || report.alerts.length > 0) && (
-            <section className="detail-section" aria-label="Reports">
-              <div className="section-label">Reports</div>
-              <ul className="corridor-signs">
-                {report.alerts.map((a, i) => (
-                  <li key={a.properties.id ?? `alert-${i}`}>
-                    <button
-                      type="button"
-                      className="location-alert"
-                      onClick={() => onOpen?.({ type: 'alert', data: a })}
-                      disabled={!onOpen}
-                    >
-                      <AlertTriangle size={16} aria-hidden="true" />
-                      <span>{a.properties.event}</span>
-                    </button>
-                  </li>
-                ))}
-                {report.incidents.map((i) => (
-                  <li key={i.id}>
-                    <button
-                      type="button"
-                      className="location-nearby-item"
-                      style={layerColorVars(i.type)}
-                      onClick={() => onOpen?.({ type: 'incident', data: i })}
-                      disabled={!onOpen}
-                    >
-                      <AlertTriangle
-                        size={16}
-                        aria-hidden="true"
-                        className="location-nearby-icon"
-                      />
-                      <span className="location-nearby-text">
-                        <span className="location-nearby-title">{i.title}</span>
-                        <span className="location-nearby-detail">
-                          {LAYER_STYLES[i.type].label} · {i.roadName}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <CameraStrip
-            label="Cameras along the way"
-            items={report.cameras.map(({ camera, views }) => ({ camera, views }))}
-            onOpen={
-              onOpen &&
-              ((camera, views) =>
-                onOpen({ type: 'camera', data: camera, ...(views.length ? { views } : {}) }))
-            }
+          <WinterOutlook
+            lat={report.forecastPoint.lat}
+            lng={report.forecastPoint.lng}
+            className="location-winter-outlook corridor-outlook"
+            contextLabel="Route midpoint"
           />
 
-          {report.unavailable.length > 0 && (
-            <p className="detail-note">
-              Not loaded right now: {report.unavailable.join(' and ')}. This card may be missing
-              reports.
-            </p>
-          )}
           <p className="detail-note">
-            Shows what agencies report at sensors, signs and cameras near this route. Conditions
-            between them can be worse, especially on bridges, in shade and at elevation.
+            Conditions are based on reports near your route. Unreported hazards may exist,
+            especially on bridges, in shade and at elevation.
           </p>
         </div>
       )}
 
       <p className="detail-note corridor-page-link">
-        <a href="/roads">All roads on one page</a>, handy to bookmark or share.
+        <a href="/roads">All Vermont road conditions</a>
       </p>
       <DetailSource
         sources={[SOURCES.vtrans, SOURCES.newEngland511, SOURCES.nws, SOURCES.tomtom]}
