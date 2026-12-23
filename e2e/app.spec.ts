@@ -375,7 +375,7 @@ test.describe('check a drive', () => {
     // Backend TomTom fixture answers 36.3 mi / 49 min / +3 min traffic
     await expect(panel.getByText('49 min')).toBeVisible({ timeout: 10_000 });
     await expect(panel.getByText('36.3 mi')).toBeVisible();
-    await expect(panel.getByText('+3 min traffic')).toBeVisible();
+    await expect(panel.getByText('+3 min', { exact: true })).toBeVisible();
     expect(consoleErrors).toEqual([]);
   });
 });
