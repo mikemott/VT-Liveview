@@ -40,7 +40,7 @@ import {
 import { resolveActiveSeason } from '../../config/seasons';
 import { LAYER_STYLES, layerColorVars } from '../../config/layers';
 import type { HighwaySign } from '../../services/highwaySignApi';
-import { SIGN_CHAINS, SIGN_CLOSED, SIGN_WINTER, signMessage } from '../../utils/highwaySigns';
+import { routeSignRisk, SIGN_CLOSED, signMessage } from '../../utils/highwaySigns';
 import { describeFriction, describeRoadRisk, getRoadRisk } from '../../utils/roadWeather';
 import { isFullClosure } from '../../utils/seasonalRoads';
 import { sortAlerts, severityColor } from '../../utils/alerts';
@@ -450,11 +450,7 @@ export default function DriveDetail({
       ({ properties }) => properties.severity === 'Severe' || properties.severity === 'Extreme',
     ).length ?? 0;
   const urgentSignCount = new Set(
-    report?.signs
-      .map(signMessage)
-      .filter(
-        (text) => SIGN_CHAINS.test(text) || SIGN_CLOSED.test(text) || SIGN_WINTER.test(text),
-      ) ?? [],
+    report?.signs.filter((sign) => routeSignRisk(sign) !== null).map(signMessage) ?? [],
   ).size;
   const conditionCounts: string[] = [
     closureCount > 0 ? `${closureCount} closure${closureCount === 1 ? '' : 's'}` : '',
@@ -900,6 +896,11 @@ export default function DriveDetail({
                           {signs.length > 1 ? `${signs.length} signs: ` : ''}
                           {signs.map((s) => s.name).join(', ')}
                         </span>
+                        {SIGN_CLOSED.test(text) && (
+                          <span className="location-nearby-detail">
+                            Informational closure notice · location not verified by sign
+                          </span>
+                        )}
                       </span>
                     </button>
                   </li>

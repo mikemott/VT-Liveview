@@ -31,7 +31,7 @@ import {
   isFullClosure,
   type RoadStatus,
 } from './seasonalRoads';
-import { SIGN_CHAINS, SIGN_CLOSED, SIGN_WINTER, signMessage } from './highwaySigns';
+import { routeSignRisk, signMessage } from './highwaySigns';
 
 /** Match sensors, cameras, incidents, signs and plows within 1.5 mi of the driving polyline */
 export const DRIVE_BUFFER_MI = 1.5;
@@ -266,9 +266,12 @@ function driveStatus(r: {
     if (getRoadRisk(s) === 'hazard') bad.push(`${describeRoadRisk(s)} at ${s.name}`);
   }
 
-  const signTexts = r.signs.map(signMessage);
-  for (const text of signTexts) {
-    if (SIGN_CHAINS.test(text)) bad.push(`Highway message: ${text}`);
+  const routeSigns = r.signs.map((sign) => ({
+    text: signMessage(sign),
+    risk: routeSignRisk(sign),
+  }));
+  for (const { text, risk } of routeSigns) {
+    if (risk === 'bad') bad.push(`Highway message: ${text}`);
   }
 
   const areaAlerts: string[] = [];
@@ -277,10 +280,8 @@ function driveStatus(r: {
     (severe ? bad : areaAlerts).push(a.properties.event);
   }
 
-  for (const text of signTexts) {
-    if (!SIGN_CHAINS.test(text) && (SIGN_CLOSED.test(text) || SIGN_WINTER.test(text))) {
-      caution.push(`Highway message: ${text}`);
-    }
+  for (const { text, risk } of routeSigns) {
+    if (risk === 'warn') caution.push(`Highway message: ${text}`);
   }
 
   const freezing = r.stations.filter((s) => getRoadRisk(s) === 'freezing').length;
