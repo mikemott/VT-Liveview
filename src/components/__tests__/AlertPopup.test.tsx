@@ -29,7 +29,7 @@ function renderPopup(alerts: AlertFeature[], selectedKey: string | null = null) 
   return { onSelect, onDetails, onDismiss };
 }
 
-/** Advisories and statements start as a pill: open it */
+/** Alerts start as a pill: open it */
 const open = () => fireEvent.click(screen.getByRole('button', { name: /^Show / }));
 
 const card = (event: string) =>
@@ -52,6 +52,7 @@ describe('AlertPopup (VTL-85)', () => {
 
   it('shows the first alert, with the rest a click away', () => {
     renderPopup([WARNING, ADVISORY, STATEMENT]);
+    open();
     expect(screen.getByRole('heading', { name: 'Active alerts (3)' })).toBeInTheDocument();
     expect(card('Flash Flood Warning')).toBeInTheDocument();
     expect(card('Wind Advisory')).toBeNull();
@@ -99,6 +100,7 @@ describe('AlertPopup (VTL-85)', () => {
 
   it('minimizes to a pill and back', () => {
     renderPopup([WARNING, STATEMENT]);
+    open();
     fireEvent.click(screen.getByRole('button', { name: 'Minimize weather alerts' }));
     expect(screen.queryByRole('heading')).toBeNull();
     const pill = screen.getByRole('button', { name: 'Show 2 weather alerts' });
@@ -114,13 +116,13 @@ describe('AlertPopup (VTL-85)', () => {
     );
   });
 
-  it('starts minimized for advisories and statements, open for warnings', () => {
-    renderPopup([ADVISORY, STATEMENT]);
+  it('starts minimized even for warnings', () => {
+    renderPopup([WARNING, ADVISORY]);
     expect(screen.queryByRole('heading')).toBeNull();
     expect(screen.getByRole('button', { name: 'Show 2 weather alerts' })).toBeInTheDocument();
   });
 
-  it('opens when a warning arrives or an alert is chosen on the map', () => {
+  it('stays minimized for new warnings, opens on selection and clears on minimize', () => {
     const props = {
       isDark: false,
       onSelect: vi.fn(),
@@ -130,14 +132,17 @@ describe('AlertPopup (VTL-85)', () => {
     const { rerender } = render(<AlertPopup alerts={[ADVISORY]} selectedKey={null} {...props} />);
     expect(screen.queryByRole('heading')).toBeNull();
 
-    rerender(<AlertPopup alerts={[ADVISORY]} selectedKey={ADVISORY.properties.id!} {...props} />);
-    expect(screen.getByRole('heading', { name: 'Active alerts (1)' })).toBeInTheDocument();
+    rerender(<AlertPopup alerts={[WARNING, ADVISORY]} selectedKey={null} {...props} />);
+    expect(screen.queryByRole('heading')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Minimize weather alerts' }));
     rerender(
       <AlertPopup alerts={[WARNING, ADVISORY]} selectedKey={ADVISORY.properties.id!} {...props} />,
     );
-    expect(card('Flash Flood Warning') ?? card('Wind Advisory')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Active alerts (2)' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize weather alerts' }));
+    expect(props.onSelect).toHaveBeenCalledWith(ADVISORY);
+    expect(screen.queryByRole('heading')).toBeNull();
   });
 
   it('keeps an advisory minimized even when NWS rates it Severe', () => {

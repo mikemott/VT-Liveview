@@ -1,6 +1,17 @@
 import type { Page } from '@playwright/test';
 import { expect, openApp, openControls, test } from './fixtures';
 
+async function openLayerControls(page: Page, isMobile: boolean) {
+  const controls = await openControls(page, isMobile);
+  if (!isMobile) {
+    await expect(controls.locator('.filter-group-toggle').first()).toBeVisible();
+    for (const group of await controls.locator('.filter-group-toggle').all()) {
+      if ((await group.getAttribute('aria-expanded')) === 'false') await group.click();
+    }
+  }
+  return controls;
+}
+
 test.describe('app shell', () => {
   test('loads the map, panel and current weather without console errors', async ({
     page,
@@ -195,6 +206,9 @@ test.describe('radar controls', () => {
     await openApp(page);
     await openControls(page, isMobile);
 
+    const radar = page.getByRole('button', { name: 'Weather radar' });
+    await expect(radar).toHaveAttribute('aria-expanded', 'false');
+    await radar.click();
     const hide = page.getByRole('button', { name: 'Hide radar overlay' });
     await expect(hide).toHaveAttribute('aria-pressed', 'true');
     await hide.click();
@@ -218,7 +232,7 @@ test.describe('map features', () => {
     isMobile,
   }) => {
     await openApp(page);
-    const controls = await openControls(page, isMobile);
+    const controls = await openLayerControls(page, isMobile);
 
     const chips = controls.locator('button.filter-chip');
     await expect(chips.first()).toBeVisible();
@@ -239,7 +253,7 @@ test.describe('map features', () => {
 
   test('weather station toggle adds and removes markers', async ({ page, isMobile }) => {
     await openApp(page);
-    const controls = await openControls(page, isMobile);
+    const controls = await openLayerControls(page, isMobile);
 
     const chip = controls.locator('button.filter-chip[data-chip-type="weather"]');
     const markers = page.locator('.weather-station-marker');
@@ -256,7 +270,7 @@ test.describe('map features', () => {
 
   test('clicking a weather station opens the detail panel', async ({ page, isMobile }) => {
     await openApp(page);
-    const controls = await openControls(page, isMobile);
+    const controls = await openLayerControls(page, isMobile);
 
     const chip = controls.locator('button.filter-chip[data-chip-type="weather"]');
     if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
@@ -288,7 +302,7 @@ test.describe('plows', () => {
     isMobile,
   }) => {
     await openApp(page);
-    const controls = await openControls(page, isMobile);
+    const controls = await openLayerControls(page, isMobile);
     // Mid-October on the E2E clock: plows wait in the out-of-season group
     const offSeason = controls.locator('.filter-offseason-toggle');
     if (await offSeason.count()) await offSeason.click();
@@ -322,7 +336,7 @@ test.describe('right now', () => {
         page.getByRole('group', { name: 'Right now' }).getByRole('button').first(),
       ).toBeVisible();
     }
-    const controls = await openControls(page, isMobile);
+    const controls = await openLayerControls(page, isMobile);
     const region = controls.getByRole('region', { name: 'Right now' });
     // Starts collapsed, like "Check a road"
     const toggle = region.getByRole('button', { name: /^Right now/ });
@@ -376,6 +390,7 @@ test.describe('camera gallery', () => {
   }) => {
     await openApp(page);
     const controls = await openControls(page, isMobile);
+    if (!isMobile) await controls.getByRole('button', { name: /^Travel/ }).click();
     await controls.getByRole('button', { name: 'Cameras', exact: true }).click();
     await controls.getByRole('button', { name: 'Open camera gallery' }).click();
 
@@ -404,6 +419,7 @@ test.describe('degraded backend', () => {
     await expect(page.locator('.weather-map-container')).toHaveClass(/\bdark\b/);
 
     // Radar comes straight from RainViewer, so it keeps working without the backend.
+    await page.getByRole('button', { name: 'Weather radar' }).click();
     await expect(page.getByRole('slider', { name: 'Radar timeline' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Active alerts/ })).toHaveCount(0);
     await expect(page.locator('.alert-popup-pill')).toHaveCount(0);

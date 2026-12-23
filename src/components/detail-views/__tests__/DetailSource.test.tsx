@@ -3,7 +3,7 @@
  * to a public page in a new tab (VTL-96).
  */
 import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import DetailContent from '../DetailContent';
 import AlertPopup from '../../AlertPopup';
 import { DetailSource } from '../DetailParts';
@@ -415,6 +415,7 @@ describe('source line in every detail window (VTL-96)', () => {
         onDismiss={() => {}}
       />,
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Show the weather alert' }));
     expectSourceLine(container, [['National Weather Service', /zoneid=VTZ003$/]]);
   });
 });

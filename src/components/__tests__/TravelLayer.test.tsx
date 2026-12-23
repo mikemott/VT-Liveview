@@ -379,7 +379,7 @@ describe('TravelLayer', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const chipTypes = (name: string): (string | null)[] =>
       Array.from(
-        screen.getByRole('group', { name }).querySelectorAll(':scope > .filter-chips > button'),
+        screen.getByRole('group', { name }).querySelectorAll('.filter-chips > button'),
       ).map((el) => el.getAttribute('data-chip-type'));
     expect(chipTypes('Weather')).toEqual(['weather', 'rivers']);
     // Most important first: traffic and road reports (tier 1) before cameras (tier 2)
@@ -387,6 +387,19 @@ describe('TravelLayer', () => {
     expect(chipTypes('Places')).toEqual(['ski', 'stargazing']);
     const groups = screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'));
     expect(groups.slice(0, 3)).toEqual(['Roads', 'Weather', 'Places']);
+  });
+
+  it('keeps desktop groups collapsed while preserving layer controls on expansion', async () => {
+    render(<TravelLayer {...props} compact />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const travel = screen.getByRole('button', { name: /^Travel/ });
+    expect(travel).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: /^Traffic$/ })).toBeNull();
+    fireEvent.click(travel);
+    expect(screen.getByRole('button', { name: /^Traffic$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Road reports/ })).toBeInTheDocument();
+    fireEvent.click(travel);
+    expect(screen.queryByRole('button', { name: /^Traffic$/ })).toBeNull();
   });
 
   it('one Road reports chip turns every report off and on', async () => {
