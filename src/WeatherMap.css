@@ -969,6 +969,8 @@
 .controls-panel {
   box-sizing: border-box;
   width: var(--desktop-controls-width);
+  /* The banner is rectangular and bleeds to the top edge. */
+  border-radius: 0 0 var(--panel-border-radius) var(--panel-border-radius);
 }
 
 .desktop-controls-content {
@@ -1017,8 +1019,10 @@
   flex: 0 0 auto;
   height: auto;
   min-height: 0;
-  /* Move the full-width banner below the rounded top edge without scaling it. */
-  padding: var(--panel-border-radius) 0 0;
+  /* Cover the panel's one-pixel frame at the top and sides. */
+  margin: -1px -1px 0;
+  padding: 0;
+  border-radius: 0;
 }
 
 .controls-panel .app-logo {

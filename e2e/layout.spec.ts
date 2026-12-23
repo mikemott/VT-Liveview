@@ -170,13 +170,18 @@ test.describe('layout at other sizes', () => {
             const rect = el.getBoundingClientRect();
             const header = el.parentElement?.getBoundingClientRect();
             const style = getComputedStyle(el);
+            const panel = el.closest('.controls-panel')?.getBoundingClientRect();
             return (
               el.naturalWidth > 0 &&
               !!header &&
+              !!panel &&
               Math.abs(rect.height - (rect.width * el.naturalHeight) / el.naturalWidth) < 1 &&
               Math.abs(rect.left - header.left) < 1 &&
               Math.abs(rect.right - header.right) < 1 &&
-              rect.top >= header.top + 4 &&
+              Math.abs(rect.top - header.top) < 1 &&
+              Math.abs(rect.top - panel.top) < 1 &&
+              Math.abs(rect.left - panel.left) < 1 &&
+              Math.abs(rect.right - panel.right) < 1 &&
               rect.bottom <= header.bottom &&
               style.borderTopLeftRadius === '0px' &&
               style.borderTopRightRadius === '0px' &&
