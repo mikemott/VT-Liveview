@@ -22,7 +22,7 @@ import {
 import { FLOOD_LEVELS, worstCategory } from './rivers';
 import { aqiCategory } from './aqi';
 import { fireLevel } from './fireDanger';
-import { formatOutageCount } from './powerOutages';
+import { formatOutageCount, preferredOutageTown, type OutageViewport } from './powerOutages';
 import { describeRoadRisk } from './roadWeather';
 import { signMessage, signRoad } from './highwaySigns';
 
@@ -49,6 +49,7 @@ export interface RightNowSources {
   roadWeather: readonly RoadWeatherStation[];
   signs: readonly HighwaySign[];
   outages?: PowerOutagesSnapshot | null | undefined;
+  outageViewport?: OutageViewport | null;
 }
 
 export function rightNowItems(
@@ -154,7 +155,7 @@ export function rightNowItems(
 
   const outageSev = outageSeverity(src.outages);
   if (src.outages && outageSev >= RIGHT_NOW_SEVERITY) {
-    const topTown = src.outages.towns[0];
+    const topTown = preferredOutageTown(src.outages.towns, src.outageViewport);
     if (topTown) {
       const townCount = src.outages.summary.affectedTowns;
       add({

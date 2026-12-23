@@ -90,6 +90,20 @@ describe('RiverLayer (VTL-81)', () => {
     expect(liveMarkers()).toHaveLength(2);
   });
 
+  it('shows only flooding or forecast flooding in automatic mode, but all gauges manually', async () => {
+    const fake = new FakeMap();
+    const onSelect = vi.fn();
+    const { rerender } = render(
+      <RiverLayer map={fake.asMap()} visible floodOnly onSelect={onSelect} />,
+    );
+    await waitFor(() => expect(liveMarkers()).toHaveLength(1));
+    expect(liveMarkers()[0]!.getElement().className).toContain('flood-minor');
+    rerender(<RiverLayer map={fake.asMap()} visible onSelect={onSelect} />);
+    expect(liveMarkers()).toHaveLength(2);
+    rerender(<RiverLayer map={fake.asMap()} visible={false} onSelect={onSelect} />);
+    expect(liveMarkers()).toHaveLength(0);
+  });
+
   it('colors gauges by the worse of observed and forecast, dims those without a reading', async () => {
     const fake = new FakeMap();
     const onSelect = vi.fn();

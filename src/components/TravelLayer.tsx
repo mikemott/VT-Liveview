@@ -58,6 +58,7 @@ interface TravelLayerProps {
   onToggleAirQuality?: () => void;
   /** River gauges chip (VTL-81) */
   showRivers?: boolean;
+  riversAutomatic?: boolean;
   onToggleRivers?: () => void;
   /** EV chargers chip (VTL-81) */
   showEvChargers?: boolean;
@@ -181,10 +182,19 @@ interface FilterChipProps {
   onClick: () => void;
   count?: number;
   suggestion?: string;
+  automatic?: boolean;
 }
 
 /** A layer toggle; label, icon and color come from the layer registry (VTL-64). */
-function FilterChip({ layer, chipType, active, onClick, count = 0, suggestion }: FilterChipProps) {
+function FilterChip({
+  layer,
+  chipType,
+  active,
+  onClick,
+  count = 0,
+  suggestion,
+  automatic,
+}: FilterChipProps) {
   const {
     label,
     icon: Icon,
@@ -197,16 +207,26 @@ function FilterChip({ layer, chipType, active, onClick, count = 0, suggestion }:
       aria-pressed={active}
       data-chip-type={chipType}
       {...(layer === 'roadReports' ? {} : { style: layerColorVars(layer) })}
-      {...(suggestion
-        ? { title: suggestion, 'aria-description': suggestion }
-        : description
-          ? { title: description }
-          : {})}
+      {...(automatic
+        ? {
+            title: 'Automatic: only current or forecast flooding. Toggle for manual control.',
+            'aria-description': 'Automatic flooding only',
+          }
+        : suggestion
+          ? { title: suggestion, 'aria-description': suggestion }
+          : description
+            ? { title: description }
+            : {})}
     >
       <span className="chip-icon">
         <Icon size={14} strokeWidth={2.5} aria-hidden="true" />
       </span>
       <span className="chip-label">{label}</span>
+      {automatic && (
+        <span className="chip-count" aria-hidden="true">
+          Auto
+        </span>
+      )}
       {count > 0 && <span className="chip-count">{count}</span>}
     </button>
   );
@@ -291,6 +311,7 @@ function TravelLayer({
   showAirQuality = false,
   onToggleAirQuality,
   showRivers = false,
+  riversAutomatic = false,
   onToggleRivers,
   showEvChargers = false,
   onToggleEvChargers,
@@ -541,6 +562,7 @@ function TravelLayer({
       onClick,
       ...(count ? { count } : {}),
       ...(suggestion ? { suggestion } : {}),
+      ...(layer === 'riverGauges' && riversAutomatic ? { automatic: true } : {}),
     });
   };
   addChip('weather', 'weatherStations', 'weather', showWeatherStations, onToggleWeatherStations);
