@@ -16,6 +16,7 @@ import type { DarkSkySite } from '../types/stargazing';
 import { LAYER_STYLES, layerColorVars, type LayerStyleKey } from '../config/layers';
 import { isChipInSeason } from '../config/seasonalLayers';
 import { byTier, layerTier } from '../config/layerTiers';
+import type { LayerSuggestions } from '../utils/layerSuggestions';
 import CampingContent from './CampingContent';
 import './TravelLayer.css';
 
@@ -28,6 +29,7 @@ interface TravelLayerProps {
   visible: boolean;
   /** Desktop: show layer categories as compact disclosures. */
   compact?: boolean;
+  suggestions?: LayerSuggestions;
   /** Mobile: also render the layer chips as a one-row strip here (VTL-93). */
   chipStripContainer?: HTMLElement | null;
   /** Phone: "All layers" at the end of the chip row opens the full set */
@@ -178,10 +180,11 @@ interface FilterChipProps {
   active: boolean;
   onClick: () => void;
   count?: number;
+  suggestion?: string;
 }
 
 /** A layer toggle; label, icon and color come from the layer registry (VTL-64). */
-function FilterChip({ layer, chipType, active, onClick, count = 0 }: FilterChipProps) {
+function FilterChip({ layer, chipType, active, onClick, count = 0, suggestion }: FilterChipProps) {
   const {
     label,
     icon: Icon,
@@ -189,12 +192,16 @@ function FilterChip({ layer, chipType, active, onClick, count = 0 }: FilterChipP
   } = layer === 'roadReports' ? ROAD_REPORTS : LAYER_STYLES[layer];
   return (
     <button
-      className={`filter-chip ${active ? 'active' : ''}`}
+      className={`filter-chip ${active ? 'active' : suggestion ? 'suggested' : ''}`}
       onClick={onClick}
       aria-pressed={active}
       data-chip-type={chipType}
       {...(layer === 'roadReports' ? {} : { style: layerColorVars(layer) })}
-      {...(description ? { title: description } : {})}
+      {...(suggestion
+        ? { title: suggestion, 'aria-description': suggestion }
+        : description
+          ? { title: description }
+          : {})}
     >
       <span className="chip-icon">
         <Icon size={14} strokeWidth={2.5} aria-hidden="true" />
@@ -263,6 +270,7 @@ function TravelLayer({
   map,
   visible,
   compact = false,
+  suggestions,
   chipStripContainer = null,
   onOpenAllLayers,
   currentZoom,
@@ -524,7 +532,16 @@ function TravelLayer({
     count?: number,
   ): void => {
     if (!onClick) return;
-    chips.push({ group, layer, chipType, active, onClick, ...(count ? { count } : {}) });
+    const suggestion = !active && layer !== 'roadReports' ? suggestions?.[layer] : undefined;
+    chips.push({
+      group,
+      layer,
+      chipType,
+      active,
+      onClick,
+      ...(count ? { count } : {}),
+      ...(suggestion ? { suggestion } : {}),
+    });
   };
   addChip('weather', 'weatherStations', 'weather', showWeatherStations, onToggleWeatherStations);
   addChip('weather', 'airQuality', 'air', showAirQuality, onToggleAirQuality);
@@ -565,12 +582,15 @@ function TravelLayer({
   // One that's on always stays in its group, so it can be found to turn off.
   const month = new Date().getMonth() + 1;
   const isOffSeason = (chip: GroupedChip): boolean =>
-    !chip.active && chip.layer !== 'roadReports' && !isChipInSeason(chip.layer, month);
+    !chip.active &&
+    !chip.suggestion &&
+    chip.layer !== 'roadReports' &&
+    !isChipInSeason(chip.layer, month);
   const seasonChips = chips.filter((chip) => !isOffSeason(chip));
   const offSeasonChips = chips.filter(isOffSeason);
   // Within a group, the most important layers come first (config/layerTiers.ts)
   const chipTier = (chip: GroupedChip): number =>
-    chip.layer === 'roadReports' ? 1 : layerTier(chip.layer, month);
+    chip.suggestion ? 0 : chip.layer === 'roadReports' ? 1 : layerTier(chip.layer, month);
   // Phone bar: what's on, then the important layers that are off (tiers 1-2,
   // and places in season), most important first
   const isCommon = (chip: GroupedChip): boolean =>
@@ -632,6 +652,7 @@ function TravelLayer({
               : label;
             const groupOpen = !compact || openGroups[id];
             const activeCount = groupChips.filter((chip) => chip.active).length;
+            const suggested = groupChips.filter((chip) => chip.suggestion);
             if (groupChips.length === 0) return null;
             return (
               <div key={id} className="filter-group" role="group" aria-label={groupLabel}>
@@ -644,8 +665,14 @@ function TravelLayer({
                     onClick={() => setOpenGroups((groups) => ({ ...groups, [id]: !groups[id] }))}
                   >
                     <span>{groupLabel}</span>
-                    {activeCount > 0 && (
-                      <span className="group-active-count">{activeCount} on</span>
+                    {suggested.length > 0 ? (
+                      <span className="group-active-count group-suggested-count">
+                        {suggested.length} suggested
+                      </span>
+                    ) : (
+                      activeCount > 0 && (
+                        <span className="group-active-count">{activeCount} on</span>
+                      )
                     )}
                     {groupOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                   </button>
@@ -658,6 +685,11 @@ function TravelLayer({
                       <FilterChip key={chip.chipType} {...chip} />
                     ))}
                   </div>
+                  {suggested.map((chip) => (
+                    <p key={chip.chipType} className="layer-suggestion-note">
+                      {chip.suggestion}
+                    </p>
+                  ))}
                   {id === 'roads' && showCameras && onOpenCameraGallery && (
                     <button
                       type="button"

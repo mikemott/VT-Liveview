@@ -389,6 +389,45 @@ describe('TravelLayer', () => {
     expect(groups.slice(0, 3)).toEqual(['Roads', 'Weather', 'Places']);
   });
 
+  it('promotes an off layer without toggling it, and clears the hint when enabled', async () => {
+    const toggle = vi.fn();
+    const { rerender, container } = render(
+      <TravelLayer
+        {...props}
+        compact
+        showRoadWeather={false}
+        onToggleRoadWeather={toggle}
+        suggestions={{ roadWeather: 'Freezing pavement reported' }}
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Travel' });
+    const header = within(group).getByRole('button', { name: /Travel/ });
+    expect(header).toHaveTextContent('1 suggested');
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(header);
+    const chip = container.querySelector<HTMLButtonElement>('[data-chip-type="roadwx"]')!;
+    expect(chip).toHaveAttribute('aria-pressed', 'false');
+    expect(chip).toHaveClass('suggested');
+    expect(chip).toHaveAttribute('aria-description', 'Freezing pavement reported');
+    expect(within(group).getByText('Freezing pavement reported')).toBeVisible();
+    expect(toggle).not.toHaveBeenCalled();
+    fireEvent.click(chip);
+    expect(toggle).toHaveBeenCalledTimes(1);
+    rerender(
+      <TravelLayer
+        {...props}
+        compact
+        showRoadWeather
+        onToggleRoadWeather={toggle}
+        suggestions={{ roadWeather: 'Freezing pavement reported' }}
+      />,
+    );
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    expect(chip).not.toHaveClass('suggested');
+    expect(header).not.toHaveTextContent('suggested');
+    await waitFor(() => expect(statusMock).toHaveBeenCalled());
+  });
+
   it('keeps desktop groups collapsed while preserving layer controls on expansion', async () => {
     render(<TravelLayer {...props} compact />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());

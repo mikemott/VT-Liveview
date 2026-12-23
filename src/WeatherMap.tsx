@@ -99,6 +99,7 @@ import RightNow from './components/RightNow';
 import NearMeButton from './components/NearMeButton';
 import { buildNearMe } from './utils/nearMe';
 import { rightNowItems, type RightNowItem } from './utils/rightNow';
+import { suggestLayers, shouldLoadPlowSuggestions } from './utils/layerSuggestions';
 import { panelPoint } from './utils/panelPoint';
 import { sheetHeights } from './utils/bottomSheet';
 import { panelItemKey } from './utils/panelItemKey';
@@ -1699,6 +1700,14 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     [handleAlertClick, isMobile],
   );
 
+  // Re-evaluate freshness even if a feed stops returning successful updates.
+  const [suggestionTime, setSuggestionTime] = useState(() => new Date());
+  useVisibleInterval(() => setSuggestionTime(new Date()), 60_000);
+  const layerSuggestions = useMemo(
+    () => suggestLayers({ roadWeather, plowTrucks, airMonitors, fireDanger }, suggestionTime),
+    [roadWeather, plowTrucks, airMonitors, fireDanger, suggestionTime],
+  );
+
   // "Right now": serious things in layers that are off (utils/rightNow.ts)
   const rightNow = useMemo(
     () =>
@@ -1944,6 +1953,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           map={map.current}
           visible={true}
           compact={!isMobile}
+          suggestions={layerSuggestions}
           chipStripContainer={isMobile ? chipStripEl : null}
           onOpenAllLayers={() => setSheetDetent('half')}
           currentZoom={currentZoom}
@@ -2089,6 +2099,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         <PlowLayer
           map={map.current}
           visible={isLayerVisible('plowTrucks')}
+          load={shouldLoadPlowSuggestions(suggestionTime, layerSuggestions.roadWeather)}
           isDark={isDark}
           currentZoom={currentZoom}
           mapStyleVersion={mapStyleVersion}
