@@ -10,7 +10,7 @@ import type { DetailPanelContent } from '../../types/detailPanel';
 import type { CorridorReport } from '../../utils/corridors';
 import type { CorridorKind } from '../../data/corridors';
 import type { HighwaySign } from '../../services/highwaySignApi';
-import { signMessage } from '../../utils/highwaySigns';
+import { SIGN_CLOSED, signMessage } from '../../utils/highwaySigns';
 import { describeFriction } from '../../utils/roadWeather';
 import { getObservationAge } from '../../utils/observationAge';
 import { LAYER_STYLES, layerColorVars } from '../../config/layers';
@@ -126,6 +126,11 @@ export default function CorridorDetail({ report, onOpen, isDark }: CorridorDetai
                       {signs.length > 1 ? `${signs.length} signs: ` : ''}
                       {signs.map((s) => s.name).join(', ')}
                     </span>
+                    {SIGN_CLOSED.test(text) && (
+                      <span className="location-nearby-detail">
+                        Informational closure notice · location not verified by sign
+                      </span>
+                    )}
                   </span>
                 </button>
               </li>

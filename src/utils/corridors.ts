@@ -20,7 +20,7 @@ import { groupCameraSites, type CameraView } from './cameraSites';
 import { pointInGeometry } from './geo';
 import { describeRoadRisk, getRoadRisk } from './roadWeather';
 import { isFullClosure } from './seasonalRoads';
-import { SIGN_CHAINS, SIGN_CLOSED, SIGN_WINTER, signMessage } from './highwaySigns';
+import { routeSignRisk, signMessage } from './highwaySigns';
 
 /** Town label points sit a few miles off the road; the route match is the strict part */
 export const CORRIDOR_BUFFER_MI = 5;
@@ -168,10 +168,6 @@ function spread<T>(items: T[], max: number): T[] {
   );
 }
 
-const CHAINS = SIGN_CHAINS;
-const WINTER_SIGN = SIGN_WINTER;
-const CLOSED_SIGN = SIGN_CLOSED;
-
 export function corridorStatus(r: Omit<CorridorReport, 'status'>): CorridorStatus {
   // Most serious first. Routine work (construction, a lane closed) is listed
   // under Reports but doesn't set the tone: it's there most days.
@@ -189,9 +185,12 @@ export function corridorStatus(r: Omit<CorridorReport, 'status'>): CorridorStatu
   for (const s of r.stations) {
     if (getRoadRisk(s) === 'hazard') bad.push(`${describeRoadRisk(s)} at ${s.name}`);
   }
-  const signTexts = r.signs.map(signMessage);
-  for (const text of signTexts) {
-    if (CHAINS.test(text)) bad.push(`Highway message: ${text}`);
+  const routeSigns = r.signs.map((sign) => ({
+    text: signMessage(sign),
+    risk: routeSignRisk(sign, r.corridor.route),
+  }));
+  for (const { text, risk } of routeSigns) {
+    if (risk === 'bad') bad.push(`Highway message: ${text}`);
   }
   // Severe alerts lead; others follow what's measured or posted on this road
   const areaAlerts: string[] = [];
@@ -199,10 +198,8 @@ export function corridorStatus(r: Omit<CorridorReport, 'status'>): CorridorStatu
     const severe = a.properties.severity === 'Extreme' || a.properties.severity === 'Severe';
     (severe ? bad : areaAlerts).push(a.properties.event);
   }
-  for (const text of signTexts) {
-    if (!CHAINS.test(text) && (CLOSED_SIGN.test(text) || WINTER_SIGN.test(text))) {
-      caution.push(`Highway message: ${text}`);
-    }
+  for (const { text, risk } of routeSigns) {
+    if (risk === 'warn') caution.push(`Highway message: ${text}`);
   }
   const freezing = r.stations.filter((s) => getRoadRisk(s) === 'freezing').length;
   if (freezing) {

@@ -135,6 +135,45 @@ describe('DriveDetail', () => {
     expect(screen.getByText('1 hazardous surface report')).toBeInTheDocument();
   });
 
+  it('shows the Notch Road sign as information without counting it as a highway warning', () => {
+    const report = buildDriveReport(
+      {
+        distanceMi: 29.8,
+        durationSec: 2760,
+        trafficDelaySec: 0,
+        points: [
+          [44.81, -73.08],
+          [44.48, -73.21],
+        ],
+      },
+      {
+        alerts: [],
+        roadWeather: [],
+        cameras: [],
+        incidents: [],
+        plows: [],
+        signs: [
+          {
+            id: 'notch',
+            name: 'I-89 SB MM 114.9 - St Albans',
+            roadway: 'I-89',
+            direction: 'South',
+            lat: 44.81,
+            lng: -73.08,
+            pages: [['VT-108 NOTCH RD CLOSED'], ['FOR THE SEASON']],
+            postedAt: null,
+          },
+        ],
+      },
+    );
+    renderDrive(<DriveDetail from={burlington} to={stowe} report={report} isDark={false} />);
+    expect(screen.getByRole('status')).not.toHaveTextContent(/highway warning|NOTCH RD/);
+    expect(screen.getByRole('region', { name: 'Highway messages' })).toHaveTextContent(
+      'VT-108 NOTCH RD CLOSED',
+    );
+    expect(screen.getByText(/Informational closure notice/)).toBeInTheDocument();
+  });
+
   it('shows a clear message when routing is not configured on the backend', () => {
     renderDrive(
       <DriveDetail
