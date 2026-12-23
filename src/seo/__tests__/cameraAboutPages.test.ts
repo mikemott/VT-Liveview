@@ -6,6 +6,9 @@ import { loadRoadData } from '../data';
 import { renderCamerasPage, sortRoadways } from '../cameraPage';
 import { renderAboutPage } from '../aboutPage';
 import { onRequestGet as camerasHandler } from '../../../functions/cameras';
+import { onRequestGet as regionHandler } from '../../../functions/cameras/[region]';
+import { CAMERA_REGIONS } from '../cameraRegions';
+import { VT_COUNTIES } from '../../data/vtTowns';
 import { onRequestGet as aboutHandler } from '../../../functions/about';
 
 const NOW = new Date('2026-12-22T15:00:00Z');
@@ -84,6 +87,29 @@ describe('/cameras page', () => {
   it('renders a clear fallback when the camera feed is unavailable', () => {
     const html = renderCamerasPage({ cameras: null, api: API, fetchedAt: NOW });
     expect(html).toContain("isn't answering right now");
+  });
+});
+
+describe('/cameras/<region> pages', () => {
+  it('puts every county in exactly one region', () => {
+    expect(CAMERA_REGIONS.flatMap((r) => r.counties).sort()).toEqual([...VT_COUNTIES].sort());
+  });
+
+  it('shows only the cameras in that region, with its own title and canonical', async () => {
+    server.use(http.get(`${API}/api/cameras`, () => HttpResponse.json({ cameras: CAMS })));
+    const get = (region: string) => regionHandler({ env: { API_URL: API }, params: { region } });
+    const south = await (await get('southern-vermont')).text();
+    expect(south).toContain('<title>Southern Vermont webcams');
+    expect(south).toContain('cameras&#x2F;southern-vermont">');
+    expect(south).toContain('data-tl-id="I-91 SB Brattleboro"');
+    expect(south).not.toContain('I-89 NB Berlin');
+    expect(await (await get('central-vermont')).text()).toContain('I-89 NB Berlin');
+  });
+
+  it('serves a noindex 404 for an unknown region', async () => {
+    const res = await regionHandler({ env: { API_URL: API }, params: { region: 'ohio' } });
+    expect(res.status).toBe(404);
+    expect(await res.text()).toContain('content="noindex"');
   });
 });
 

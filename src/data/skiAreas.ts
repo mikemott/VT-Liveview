@@ -35,7 +35,7 @@ export const SKI_AREAS: SkiArea[] = [
     name: 'Bromley Mountain',
     lat: 43.2267,
     lng: -72.9628,
-    road: 'us7-bennington-rutland',
+    road: 'vt11-manchester-springfield',
   },
   {
     id: 'burke-mountain',
@@ -51,7 +51,13 @@ export const SKI_AREAS: SkiArea[] = [
     lng: -73.1772,
     road: 'i89-burlington-montpelier',
   },
-  { id: 'jay-peak', name: 'Jay Peak', lat: 44.9383, lng: -72.5032 },
+  {
+    id: 'jay-peak',
+    name: 'Jay Peak',
+    lat: 44.9383,
+    lng: -72.5032,
+    road: 'vt105-st-albans-newport',
+  },
   {
     id: 'killington',
     name: 'Killington',
@@ -66,7 +72,13 @@ export const SKI_AREAS: SkiArea[] = [
     lng: -72.9209,
     road: 'vt17-app-gap',
   },
-  { id: 'magic-mountain', name: 'Magic Mountain', lat: 43.1642, lng: -72.8214 },
+  {
+    id: 'magic-mountain',
+    name: 'Magic Mountain',
+    lat: 43.1642,
+    lng: -72.8214,
+    road: 'vt11-manchester-springfield',
+  },
   {
     id: 'middlebury-snow-bowl',
     name: 'Middlebury Snow Bowl',
@@ -81,7 +93,13 @@ export const SKI_AREAS: SkiArea[] = [
     lng: -72.9203,
     road: 'vt9-brattleboro-bennington',
   },
-  { id: 'okemo', name: 'Okemo', lat: 43.4019, lng: -72.7176 },
+  {
+    id: 'okemo',
+    name: 'Okemo',
+    lat: 43.4019,
+    lng: -72.7176,
+    road: 'vt103-rutland-rockingham',
+  },
   {
     id: 'pico-mountain',
     name: 'Pico Mountain',

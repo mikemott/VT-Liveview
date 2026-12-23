@@ -2,6 +2,7 @@
  * Every page for search engines. public/sitemap.xml is this, written out; a
  * test fails if they drift (regenerate with: npx tsx -e "import('./src/seo/sitemap').then(m => process.stdout.write(m.renderSitemap()))" > public/sitemap.xml).
  */
+import { CAMERA_REGION_PATHS } from './cameraRegions';
 import { SITE_URL } from './page';
 import { ROAD_PAGE_PATHS } from './roadPages';
 import { SEASONAL_PAGE_PATHS } from './seasonalPages';
@@ -12,6 +13,7 @@ export const SITE_PAGE_PATHS = [
   '/',
   ...ROAD_PAGE_PATHS,
   '/cameras',
+  ...CAMERA_REGION_PATHS,
   ...SEASONAL_PAGE_PATHS,
   '/plows',
   ...SKI_PAGE_PATHS,
