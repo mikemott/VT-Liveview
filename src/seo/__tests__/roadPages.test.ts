@@ -118,7 +118,9 @@ describe('renderCorridorPage', () => {
         windDirection: null,
       },
     ]);
-    expect(html).toContain('<title>I-89 Burlington – Montpelier road conditions now');
+    expect(html).toContain(
+      '<title>I-89 accidents and road conditions today: Burlington – Montpelier',
+    );
     expect(html).toContain(
       '<link rel="canonical" href="https:&#x2F;&#x2F;vtliveview.com&#x2F;roads&#x2F;i-89-burlington-montpelier">',
     );
@@ -144,7 +146,49 @@ describe('renderCorridorPage', () => {
   });
 });
 
+describe('VT-103 page', () => {
+  const vt103 = corridorBySlug('vt-103-rutland-rockingham')!;
+
+  it('uses the names people search for and lists reports from along the road', () => {
+    const chester = {
+      ...crash,
+      title: 'Crash on VT-103',
+      description: 'Crash on VT-103',
+      roadName: 'VT-103 in Chester',
+      location: { lat: 43.28, lng: -72.6 },
+    };
+    const mountHolly = station({
+      name: 'VT-103 MOUNT HOLLY',
+      roadway: 'VT-103',
+      lat: 43.45159,
+      lng: -72.78669,
+    });
+    const html = renderCorridorPage(
+      vt103,
+      data({ incidents: [chester, crash], roadWeather: [mountHolly] }),
+      [],
+    );
+    expect(html).toContain('<title>Route 103 Vermont accidents and road conditions today');
+    expect(html).toContain('<h1>VT-103 (Route 103) road conditions and accidents');
+    expect(html).toContain('Collision reported: Crash on VT-103');
+    expect(html).toContain('VT-103 MOUNT HOLLY');
+    expect(html).not.toContain('Crash on I-89');
+  });
+
+  it('does not suggest a clear list means nothing happened today', () => {
+    expect(renderCorridorPage(vt103, data(), [])).toContain(
+      'An accident that has been cleared may no longer be listed',
+    );
+  });
+});
+
 describe('renderRoadsIndex', () => {
+  it('names VT 511 without passing for the official service', () => {
+    const html = renderRoadsIndex(data());
+    expect(html).toContain('not run by VTrans or VT 511');
+    expect(html).toContain('href="https://newengland511.org"');
+  });
+
   it('lists every corridor with its status and the notable statewide reports', () => {
     const roadwork = { ...crash, id: 'w', type: 'CONSTRUCTION' as const, title: 'Paving' };
     const html = renderRoadsIndex(

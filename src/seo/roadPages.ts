@@ -144,6 +144,18 @@ const NO_511 = 'VT 511 reports are unavailable right now, so crashes and closure
 
 const title = (c: Corridor): string => `${c.route} ${c.name}`;
 
+/** How people search for the road: "Route 103 Vermont", but "I-89" and "US-4" as they are */
+export function searchName(c: Pick<Corridor, 'route'>): string {
+  const vt = /^VT-(.+)$/.exec(c.route);
+  return vt ? `Route ${vt[1]} Vermont` : c.route;
+}
+
+/** "VT-103 (Route 103)": the feeds' name, with the everyday one for state routes */
+const headingName = (c: Corridor): string => {
+  const vt = /^VT-(.+)$/.exec(c.route);
+  return vt ? `${c.route} (Route ${vt[1]})` : c.route;
+};
+
 export function renderCorridorPage(
   corridor: Corridor,
   data: RoadData,
@@ -164,13 +176,13 @@ export function renderCorridorPage(
       : `<h2>Pavement temperatures</h2><p>No VTrans road weather station is reporting on this stretch right now.</p>`,
   );
   sections.push(
-    `<h2>Crashes, closures and roadwork</h2>${
+    `<h2>Accidents, closures and roadwork today</h2>${
       r.incidents.length
         ? incidentList(r.incidents)
         : no511(data)
           ? `<p>${NO_511}</p>`
           : `<p>No VT 511 reports on ${esc(corridor.route)} between ${esc(corridor.name)}.</p>`
-    }`,
+    }<p class="small">These are the reports active on VT 511 now. An accident that has been cleared may no longer be listed.</p>`,
   );
   if (r.signs.length) {
     sections.push(
@@ -204,7 +216,7 @@ export function renderCorridorPage(
   }
   sections.push(forecastList(corridor.forecastTown, forecast));
 
-  const body = `<h1>${esc(corridor.route)} road conditions: ${esc(corridor.name)}</h1>
+  const body = `<h1>${esc(headingName(corridor))} road conditions and accidents: ${esc(corridor.name)}</h1>
 ${updatedLine(data.fetchedAt)}
 <p>Live conditions on the ${esc(corridor.route)} ${kind} between ${esc(corridor.name)}${esc(via)}: pavement temperatures, crashes and closures, highway messages, cameras and weather alerts.</p>
 ${statusBox(r, data)}
@@ -214,8 +226,8 @@ ${sections.join('\n')}
 ${otherRoads(corridor)}`;
 
   return renderPage({
-    title: `${title(corridor)} road conditions now | VT LiveView`,
-    description: `Check live ${title(corridor)} road conditions in Vermont: pavement temperatures, crashes, closures, highway messages, traffic cameras and weather alerts.`,
+    title: `${searchName(corridor)} accidents and road conditions today: ${corridor.name} | VT LiveView`,
+    description: `Live ${title(corridor)} road conditions in Vermont: accidents, closures and roadwork from VT 511, pavement temperatures, traffic cameras and the forecast.`,
     path: corridorPath(corridor),
     crumbs: [
       { name: 'Road conditions', path: '/roads' },
@@ -268,13 +280,15 @@ ${unavailableLine(data.unavailable)}
 ${notable.length ? incidentList(notable) : no511(data) ? `<p>${NO_511}</p>` : '<p>None reported on VT 511 right now.</p>'}
 <h2>More</h2>
 <ul><li><a href="/roads/seasonal">Seasonal road closures</a>: Smugglers' Notch, Lincoln Gap and other roads that close for winter</li><li><a href="/plows">Plow tracker</a>: where VTrans plow trucks are now</li><li><a href="/ski">Ski conditions</a>: new snow, base and trails open at every Vermont ski area</li></ul>
+<h2>VT 511 reports, plows and cameras in one place</h2>
+<p>VT LiveView shows VT 511 crash and closure reports on one map with <a href="/plows">plow trucks</a>, <a href="/cameras">traffic cameras</a> and pavement temperatures. It's an independent site, not run by VTrans or VT 511. The official service is <a href="https://newengland511.org">New England 511</a>.</p>
 <h2>About these reports</h2>
 <p>Road temperatures and surface readings come from VTrans road weather stations, reports from VT 511, highway messages from VTrans message signs, and alerts and forecasts from the National Weather Service. Each road page lists what's on that route within a few miles of the road.</p>`;
 
   return renderPage({
-    title: 'Vermont road conditions now: closures, ice and cameras | VT LiveView',
+    title: 'Vermont road conditions now: VT 511 reports and cameras | VT LiveView',
     description:
-      'Check live Vermont road conditions on I-89, I-91, major highways and mountain passes. Pavement temperatures, crashes, closures, highway messages and traffic cameras.',
+      'Live Vermont road conditions on I-89, I-91, major highways and mountain passes: VT 511 crash and closure reports, plows, pavement temperatures and cameras.',
     path: '/roads',
     crumbs: [{ name: 'Road conditions', path: '/roads' }],
     body,

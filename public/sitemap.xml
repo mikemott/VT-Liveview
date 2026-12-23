@@ -45,7 +45,23 @@
     <changefreq>hourly</changefreq>
   </url>
   <url>
+    <loc>https://vtliveview.com/roads/us-302-barre-wells-river</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
     <loc>https://vtliveview.com/roads/vt-9-brattleboro-bennington</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/roads/vt-11-manchester-springfield</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/roads/vt-103-rutland-rockingham</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/roads/vt-105-st-albans-newport</loc>
     <changefreq>hourly</changefreq>
   </url>
   <url>
@@ -62,6 +78,18 @@
   </url>
   <url>
     <loc>https://vtliveview.com/cameras</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/cameras/northern-vermont</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/cameras/central-vermont</loc>
+    <changefreq>hourly</changefreq>
+  </url>
+  <url>
+    <loc>https://vtliveview.com/cameras/southern-vermont</loc>
     <changefreq>hourly</changefreq>
   </url>
   <url>

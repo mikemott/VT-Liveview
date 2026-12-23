@@ -4,6 +4,7 @@ import { groupCameraSites, type CameraSite } from '../utils/cameraSites';
 import { nearestTown } from '../utils/geo';
 import { DEFAULT_API } from './data';
 import { esc, renderPage } from './page';
+import { cameraRegionPath, CAMERA_REGIONS, type CameraRegion } from './cameraRegions';
 import { updatedLine } from './roadPages';
 
 export interface CameraPageData {
@@ -11,6 +12,8 @@ export interface CameraPageData {
   cameras: TrafficCamera[] | null;
   /** Optional highway filter from ?road=I-89 */
   road?: string | null | undefined;
+  /** Only this part of the state (/cameras/<region>) */
+  region?: CameraRegion | undefined;
   /** Public API origin used for camera snapshot & history URLs */
   api?: string | undefined;
   fetchedAt: Date;
@@ -195,7 +198,13 @@ document.querySelectorAll('.cam-tl-btn').forEach(function(btn){
 
 export function renderCamerasPage(data: CameraPageData): string {
   const api = data.api ?? DEFAULT_API;
-  const sites = groupCameraSites(data.cameras ?? []);
+  const { region } = data;
+  const inRegion = (site: CameraSite): boolean => {
+    if (!region) return true;
+    const county = nearestTown(site.primary.lat, site.primary.lng)?.county;
+    return county !== undefined && region.counties.includes(county);
+  };
+  const sites = groupCameraSites(data.cameras ?? []).filter(inRegion);
   const onlineSites = sites.filter((s) => s.primary.online);
   const offlineSites = sites.filter((s) => !s.primary.online);
 
@@ -220,7 +229,7 @@ export function renderCamerasPage(data: CameraPageData): string {
       : '';
 
   const filterBar =
-    roadways.length > 1
+    roadways.length > 1 && !region
       ? `<nav class="filter-pills" aria-label="Filter cameras by highway">
 <a href="/cameras"${activeRoad === null ? ' aria-current="true"' : ''}>All (${onlineSites.length})</a>
 ${roadways
@@ -273,17 +282,49 @@ ${roadways
     content = `${toolbar}${filterBar}${sections}${offlineSection}${dialog}`;
   }
 
+  const regionNav = `<nav class="filter-pills" aria-label="Cameras by region">
+<a href="/cameras"${region ? '' : ' aria-current="true"'}>All Vermont</a>
+${CAMERA_REGIONS.map(
+  (x) =>
+    `<a href="${cameraRegionPath(x)}"${x === region ? ' aria-current="true"' : ''}>${esc(x.name)}</a>`,
+).join('')}
+</nav>`;
+
   const countLine =
     data.cameras === null
-      ? 'Live VTrans highway cameras across Vermont.'
-      : activeRoad
-        ? `Showing ${byRoad.get(activeRoad)?.length ?? 0} live VTrans camera locations along ${activeRoad}.`
-        : `${onlineSites.length} live VTrans camera locations online across Vermont (${data.cameras.length} total feeds).`;
+      ? `Live VTrans highway cameras across ${region?.name ?? 'Vermont'}.`
+      : region
+        ? `${onlineSites.length} live VTrans camera locations online in ${region.name}: ${region.places}.`
+        : activeRoad
+          ? `Showing ${byRoad.get(activeRoad)?.length ?? 0} live VTrans camera locations along ${activeRoad}.`
+          : `${onlineSites.length} live VTrans camera locations online across Vermont (${data.cameras.length} total feeds).`;
+
+  if (region) {
+    return renderPage({
+      title: `${region.name} webcams: live road and weather cameras | VT LiveView`,
+      description: `Live ${region.name} webcams on the roads around ${region.places}. See current weather and road conditions, with time-lapse, from VTrans cameras.`,
+      path: cameraRegionPath(region),
+      crumbs: [
+        { name: 'Traffic cameras', path: '/cameras' },
+        { name: region.name, path: cameraRegionPath(region) },
+      ],
+      body: `<h1>${esc(region.name)} webcams, live</h1>
+${updatedLine(data.fetchedAt)}
+<p>${esc(countLine)} See the weather and the road surface now, or play a time-lapse of recent pictures.</p>
+<a class="cta" href="/#layers=cameras,roadwx">Open cameras on the live map</a>
+${regionNav}
+${content}
+<h2>More ${esc(region.name)} conditions</h2>
+<ul><li><a href="/roads">Road conditions</a>: accidents, closures and pavement temperatures</li><li><a href="/#layers=ski">Ski areas on the live map</a>, with mountain webcams where the resort has one</li><li><a href="/towns">Town weather</a></li></ul>`,
+      updated: data.fetchedAt,
+    });
+  }
 
   const body = `<h1>Vermont live traffic cameras${activeRoad ? `: ${esc(activeRoad)}` : ''}</h1>
 ${updatedLine(data.fetchedAt)}
 <p>${esc(countLine)} Click any camera to view its live feed and time-lapse, or open it on the map alongside road temperatures and alerts.</p>
 <a class="cta" href="/#layers=cameras,roadwx">Open cameras on the live map</a>
+${regionNav}
 ${content}`;
 
   return renderPage({
@@ -298,5 +339,19 @@ ${content}`;
     crumbs: [{ name: 'Traffic cameras', path: '/cameras' }],
     body,
     updated: data.fetchedAt,
+  });
+}
+
+export function renderCamerasNotFound(): string {
+  return renderPage({
+    title: 'Camera page not found | VT LiveView',
+    description: 'That camera page does not exist.',
+    path: '/cameras',
+    crumbs: [{ name: 'Traffic cameras', path: '/cameras' }],
+    body: `<h1>We don't have a camera page for that area</h1><ul><li><a href="/cameras">All Vermont cameras</a></li>${CAMERA_REGIONS.map(
+      (r) => `<li><a href="${cameraRegionPath(r)}">${esc(r.name)}</a></li>`,
+    ).join('')}</ul>`,
+    updated: new Date(),
+    noindex: true,
   });
 }
