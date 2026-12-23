@@ -48,6 +48,9 @@ import { buildLocationContext } from './utils/locationContext';
 import { buildCorridorReport, corridorBounds } from './utils/corridors';
 import { CORRIDORS } from './data/corridors';
 import { endpointFromPlace, findDrivePlace } from './data/drivePlaces';
+import FavoritesMenu from './components/FavoritesMenu';
+import { useFavorites } from './hooks/useFavorites';
+import { favoriteForContent, favoriteKey, type Favorite } from './utils/favorites';
 import { useDriveRoute } from './hooks/useDriveRoute';
 import { buildDriveReport, routeBounds } from './utils/driveReport';
 import { SEASONAL_ROADS, type SeasonalRoad } from './data/seasonalRoads';
@@ -325,6 +328,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   // DetailPanel state
   const [detailPanelContent, setDetailPanelContent] = useState<DetailPanelContent>(null);
+  const { favorites, toggleFavorite } = useFavorites();
   // "What's here?" pin dropped by long-press / right-click (VTL-65)
   const [droppedPin, setDroppedPin] = useState<{ lat: number; lng: number } | null>(null);
   // Map event handlers are bound once at map creation; they reach these through refs
@@ -1457,6 +1461,14 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     (item: SearchItem): void => {
       const m = map.current;
       if (!m) return;
+      pendingSelection.current = undefined;
+      setDroppedPin(null);
+      if (item.kind === 'town') {
+        setDetailPanelContent({
+          type: 'location',
+          coordinates: { lat: item.lat, lng: item.lng },
+        });
+      }
       if (item.bounds) {
         const [w, s, e, n] = item.bounds;
         m.fitBounds(
@@ -1557,6 +1569,32 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       openPoi,
     ],
   );
+
+  const openFavorite = (favorite: Favorite): void => {
+    if (favorite.kind === 'drive') {
+      const from = findDrivePlace(favorite.fromId);
+      const to = findDrivePlace(favorite.toId);
+      if (!from || !to) {
+        showMapNotice('This saved drive is no longer available.');
+        return;
+      }
+      pendingSelection.current = undefined;
+      setDroppedPin(null);
+      setDetailPanelContent({
+        type: 'drive',
+        from: endpointFromPlace(from),
+        to: endpointFromPlace(to),
+      });
+      if (isMobile) setSheetDetent('peek');
+      return;
+    }
+    const item = searchItems.find((candidate) => candidate.id === favorite.id);
+    if (!item) {
+      showMapNotice('This favorite is not available right now. Please try again shortly.');
+      return;
+    }
+    handleSearchSelect(item);
+  };
 
   // What the share menu offers (VTL-70): a link whose query carries the view
   // (so link previews can describe it) and a line naming what's shown
@@ -1959,6 +1997,11 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     />
   );
 
+  const currentFavorite = favoriteForContent(shownPanelContent, searchItems);
+  const favoritesMenu = (
+    <FavoritesMenu favorites={favorites} onOpen={openFavorite} onRemove={toggleFavorite} />
+  );
+
   const radarControls = mapLoaded && (
     <div className="control-section">
       <RadarOverlay
@@ -2338,6 +2381,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
             </>
           }
         >
+          {favoritesMenu}
           {nearMeButton}
           {rightNowList}
           <div className="sheet-actions">
@@ -2376,6 +2420,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
             {searchBox}
             {nearMeButton}
             {checkRoadButton}
+            {favoritesMenu}
             {rightNowList}
             {panelBody}
           </div>
@@ -2406,6 +2451,14 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         onClose={closeDetailPanel}
         getShare={getShare}
         onNavigate={handlePanelNavigate}
+        {...(currentFavorite
+          ? {
+              favorite: {
+                saved: favorites.some((item) => favoriteKey(item) === favoriteKey(currentFavorite)),
+                onToggle: () => toggleFavorite(currentFavorite),
+              },
+            }
+          : {})}
         onOpenCameraGallery={() => setCameraGalleryOpen(true)}
         isDark={isDark}
         {...(isMobile

@@ -91,6 +91,15 @@
   transition: var(--transition-spring);
 }
 
+.detail-panel-favorite {
+  margin-left: auto;
+  margin-right: var(--space-2);
+}
+
+.detail-panel-favorite[aria-pressed='true'] {
+  color: #b67b00;
+}
+
 .detail-panel-close:hover {
   background: var(--color-vermont-green-subtle);
   border-color: var(--color-vermont-green-lighter);
