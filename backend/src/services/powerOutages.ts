@@ -189,7 +189,7 @@ const toNonNegInt = (v: unknown): number => {
 };
 
 const toNullableNum = (v: unknown): number | null => {
-  if (v === null || v === undefined || v === '') return null;
+  if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return null;
   const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
   return Number.isFinite(n) ? n : null;
 };
@@ -262,22 +262,25 @@ export function parseVtoUtilities(body: unknown): UtilityOutageSummary[] {
 
 export function parseGmpTownTotals(
   body: unknown,
-): Map<string, { totalCustomers: number; affectedPercent: number }> {
-  const map = new Map<string, { totalCustomers: number; affectedPercent: number }>();
+): Map<string, { totalCustomers: number; affectedPercent: number | null }> {
+  const map = new Map<string, { totalCustomers: number; affectedPercent: number | null }>();
   if (!Array.isArray(body)) return map;
   for (const raw of body as (RawGmpTown | null)[]) {
     const name = toNonEmptyStr(raw?.town_name);
     const total = toNonNegInt(raw?.total_customers);
     if (!name || total <= 0) continue;
-    const pct = toNullableNum(raw?.affected_percent) ?? 0;
-    map.set(normalizeTownKey(name), { totalCustomers: total, affectedPercent: pct });
+    const pct = toNullableNum(raw?.affected_percent);
+    map.set(normalizeTownKey(name), {
+      totalCustomers: total,
+      affectedPercent: pct !== null && pct >= 0 && pct <= 100 ? pct : null,
+    });
   }
   return map;
 }
 
 export function parseVtoTowns(
   body: unknown,
-  gmpTownTotals?: ReadonlyMap<string, { totalCustomers: number; affectedPercent: number }>,
+  gmpTownTotals?: ReadonlyMap<string, { totalCustomers: number; affectedPercent: number | null }>,
 ): TownOutage[] {
   if (!Array.isArray(body)) return [];
   const out: TownOutage[] = [];
@@ -308,10 +311,8 @@ export function parseVtoTowns(
 
     const gmpMeta = gmpTownTotals?.get(normalizeTownKey(name));
     const totalCustomers = gmpMeta ? gmpMeta.totalCustomers : null;
-    const affectedPercent =
-      gmpMeta && gmpMeta.totalCustomers > 0
-        ? Math.min(100, Math.round((customersOut / gmpMeta.totalCustomers) * 1000) / 10)
-        : null;
+    // The statewide town count can include other utilities; use GMP's own percentage.
+    const affectedPercent = gmpMeta?.affectedPercent ?? null;
 
     out.push({
       code,
@@ -451,6 +452,24 @@ async function fetchJson(url: string, userAgent: string): Promise<unknown> {
   return res.json();
 }
 
+/** A missing or malformed required town feed must not look like zero outages. */
+function isValidTownFeed(body: unknown): boolean {
+  return (
+    Array.isArray(body) &&
+    body.length > 0 &&
+    body.every((raw: RawVtoTown | null) => {
+      const count = toNullableNum(raw?.totalCustomers);
+      return (
+        !!toNonEmptyStr(raw?.code) &&
+        !!toNonEmptyStr(raw?.name) &&
+        count !== null &&
+        Number.isSafeInteger(count) &&
+        count >= 0
+      );
+    })
+  );
+}
+
 export function createPowerOutageService(userAgent: string) {
   const outages = cachedLoader<PowerOutagesSnapshot>(TTL_MS, async () => {
     // Primary required source: vtoutages.org (all 17 VT utilities)
@@ -458,6 +477,10 @@ export function createPowerOutageService(userAgent: string) {
       fetchJson(VTOUTAGES_TOWNS_URL, userAgent),
       fetchJson(VTOUTAGES_UTILITIES_URL, userAgent),
     ]);
+
+    if (!isValidTownFeed(rawTowns)) {
+      throw new Error('vtoutages.org returned missing or invalid town data');
+    }
 
     const utilities = parseVtoUtilities(rawUtilities);
     if (utilities.length === 0) {

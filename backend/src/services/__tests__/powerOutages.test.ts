@@ -14,6 +14,7 @@ import {
   parseGmpBoundaries,
   parseGmpIncidents,
   parseGmpPlanned,
+  parseGmpTownTotals,
   parseVtoTowns,
   parseVtoUtilities,
   VTOUTAGES_TOWNS_URL,
@@ -82,6 +83,20 @@ describe('powerOutages parsers', () => {
     expect(towns[0]?.totalCustomers).toBe(1120);
     expect(towns[0]?.affectedPercent).toBe(1.1);
     expect(towns[1]?.totalCustomers).toBeNull();
+  });
+
+  it('uses the GMP percentage instead of dividing all utility outages by GMP customers', () => {
+    const towns = parseVtoTowns(
+      [{ code: 'danville', name: 'Danville', totalCustomers: 30 }],
+      parseGmpTownTotals([{ town_name: 'Danville', total_customers: 100, affected_percent: 12 }]),
+    );
+    expect(towns[0]).toMatchObject({
+      customersOut: 30,
+      totalCustomers: 100,
+      affectedPercent: 12,
+    });
+    const missing = parseGmpTownTotals([{ town_name: 'Danville', total_customers: 100 }]);
+    expect(missing.get('danville')?.affectedPercent).toBeNull();
   });
 
   it('merges multi-piece GMP boundaries into a MultiPolygon and strips crew_name', () => {
@@ -163,6 +178,33 @@ describe('createPowerOutageService', () => {
     expect(data.gmpIncidents).toHaveLength(1);
     expect(data.gmpIncidents[0]?.boundary?.type).toBe('Polygon');
     expect(data.gmpPlanned).toHaveLength(1);
+  });
+
+  it('rejects invalid required town feeds rather than reporting no local outages', async () => {
+    const invalidFeeds: JsonBodyType[] = [
+      { error: 'temporarily unavailable' },
+      [],
+      [{ code: 'danville', name: 'Danville', totalCustomers: '' }],
+      [{ code: 'danville', name: 'Danville', totalCustomers: 'invalid' }],
+    ];
+    for (const body of invalidFeeds) {
+      installHappyHandlers();
+      server.use(http.get(pathOf(VTOUTAGES_TOWNS_URL), () => HttpResponse.json(body)));
+      const svc = createPowerOutageService('VT-Liveview-Test/1.0');
+      await expect(svc.get()).rejects.toThrow('missing or invalid town data');
+    }
+  });
+
+  it('accepts genuine zero-outage town reports', async () => {
+    installHappyHandlers();
+    server.use(
+      http.get(pathOf(VTOUTAGES_TOWNS_URL), () =>
+        HttpResponse.json([{ code: 'addison', name: 'Addison', totalCustomers: '0' }]),
+      ),
+    );
+    const svc = createPowerOutageService('VT-Liveview-Test/1.0');
+    const snapshot = await svc.get();
+    expect(snapshot.towns).toEqual([]);
   });
 
   it('degrades cleanly to vtoutages.org baseline when GMP endpoints fail', async () => {
