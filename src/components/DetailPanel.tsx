@@ -4,7 +4,7 @@
  */
 
 import { lazy, Suspense, useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { Star, X } from 'lucide-react';
 import type { DetailPanelContent } from '../types';
 import ShareMenu from './ShareMenu';
 import BottomSheet, { type SheetDetent } from './BottomSheet';
@@ -28,6 +28,7 @@ interface DetailPanelProps {
   /** Open the in-app traffic camera gallery modal */
   onOpenCameraGallery?: () => void;
   isDark: boolean;
+  favorite?: { saved: boolean; onToggle: () => void };
   /**
    * Phones: the card is a bottom sheet over the map instead of a full-screen
    * panel, opening at half height so the map stays in view above it
@@ -47,6 +48,7 @@ export default function DetailPanel({
   onNavigate,
   onOpenCameraGallery,
   isDark,
+  favorite,
   sheet,
 }: DetailPanelProps) {
   const isOpen = content !== null;
@@ -161,6 +163,18 @@ export default function DetailPanel({
   const header = (
     <div className="detail-panel-header">
       <h2>{getTitle()}</h2>
+      {favorite && (
+        <button
+          type="button"
+          className="detail-panel-close detail-panel-favorite"
+          aria-label={favorite.saved ? 'Remove from favorites' : 'Save to favorites'}
+          aria-pressed={favorite.saved}
+          title={favorite.saved ? 'Remove from favorites' : 'Save to favorites'}
+          onClick={favorite.onToggle}
+        >
+          <Star size={20} fill={favorite.saved ? 'currentColor' : 'none'} aria-hidden="true" />
+        </button>
+      )}
       {/* Incidents aren't in the shareable URL yet, and a plow won't be where a link
           says by the time it's opened, so no share button for them */}
       {/* "Near me" isn't shared either: the map is centred on the person's location */}
