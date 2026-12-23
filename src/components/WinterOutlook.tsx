@@ -3,7 +3,7 @@
  * (NWS gridpoint forecast). Shows nothing when the outlook is quiet or the
  * request fails, so it can sit in any panel.
  */
-import { Snowflake } from 'lucide-react';
+import { AlertTriangle, Snowflake } from 'lucide-react';
 import { useWinterOutlook } from '../hooks/useWinterOutlook';
 import { describeWinterOutlook } from '../utils/winterOutlook';
 import { getObservationAge } from '../utils/observationAge';
@@ -15,6 +15,8 @@ interface WinterOutlookProps {
   /** Extra class for where it sits (weather card, detail panel) */
   className?: string;
   as?: 'div' | 'span';
+  /** Desktop minimized weather card: lead with the most important hazard. */
+  compact?: boolean;
 }
 
 export default function WinterOutlook({
@@ -22,6 +24,7 @@ export default function WinterOutlook({
   lng,
   className = '',
   as: Tag = 'div',
+  compact = false,
 }: WinterOutlookProps) {
   const { data } = useWinterOutlook(lat, lng);
   if (!data) return null;
@@ -30,6 +33,7 @@ export default function WinterOutlook({
 
   const updated = getObservationAge(data.updatedAt);
   const lead = text.headline ?? 'Next 24 hours';
+  const Icon = compact ? AlertTriangle : Snowflake;
   return (
     <Tag
       className={`winter-outlook ${className}`}
@@ -38,17 +42,28 @@ export default function WinterOutlook({
         updated.ago ? `, updated ${updated.ago}` : ''
       }`}
     >
-      <Snowflake size={14} aria-hidden="true" className="winter-outlook-icon" />
-      <span>
-        <span className="winter-outlook-headline">{lead}</span>
-        {text.headline && <span className="winter-outlook-when"> in the next {data.hours} h</span>}
-        {text.details.length > 0 && (
-          <span className="winter-outlook-details">
-            {text.headline ? ', ' : ': '}
-            {text.details.join(', ')}
+      <Icon size={14} aria-hidden="true" className="winter-outlook-icon" />
+      {compact ? (
+        <span>
+          <span className="winter-outlook-when">Next {data.hours} h: </span>
+          <span className="winter-outlook-headline">
+            {text.headline ?? text.details.join(' · ')}
           </span>
-        )}
-      </span>
+        </span>
+      ) : (
+        <span>
+          <span className="winter-outlook-headline">{lead}</span>
+          {text.headline && (
+            <span className="winter-outlook-when"> in the next {data.hours} h</span>
+          )}
+          {text.details.length > 0 && (
+            <span className="winter-outlook-details">
+              {text.headline ? ', ' : ': '}
+              {text.details.join(', ')}
+            </span>
+          )}
+        </span>
+      )}
     </Tag>
   );
 }

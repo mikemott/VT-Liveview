@@ -207,37 +207,59 @@ export default function CurrentWeather({
               )}
             </span>
             {!showMinimalView && (
-              <span className="weather-metrics">
-                {weatherData.windSpeed && (
-                  <>
-                    <Wind size={14} />
-                    <span>
-                      {weatherData.windSpeed} {weatherData.windDirection}
-                    </span>
-                  </>
-                )}
-                {weatherData.humidity !== null && weatherData.humidity !== undefined && (
+              <span className="weather-description">{weatherData.description}</span>
+            )}
+          </span>
+          {!showMinimalView && (
+            <span className={`expand-indicator ${isExpanded ? 'expanded' : ''}`} aria-hidden="true">
+              <ChevronDown size={18} />
+            </span>
+          )}
+        </span>
+
+        {!showMinimalView && (
+          <span className="weather-brief">
+            {forecast[0] && !(isExpanded && vsNormal) && (
+              <span className="weather-high-low">
+                {forecast[0].isDaytime ? 'High' : 'Low tonight'}{' '}
+                {Math.round(forecast[0].temperature)}°
+              </span>
+            )}
+            <span className="weather-metrics">
+              {weatherData.windSpeed && (
+                <>
+                  <Wind size={14} aria-hidden="true" />
+                  <span>
+                    {weatherData.windSpeed} {weatherData.windDirection}
+                  </span>
+                </>
+              )}
+              {isExpanded &&
+                weatherData.humidity !== null &&
+                weatherData.humidity !== undefined && (
                   <>
                     {weatherData.windSpeed && <span className="metric-separator">•</span>}
-                    <Droplets size={14} />
+                    <Droplets size={14} aria-hidden="true" />
                     <span>{Math.round(weatherData.humidity)}%</span>
                   </>
                 )}
-              </span>
-            )}
+            </span>
           </span>
-        </span>
-
-        {/* Hide description when mobile collapsed */}
-        {!showMinimalView && <span className="weather-description">{weatherData.description}</span>}
+        )}
 
         {/* Snow, ice, wind chill and gusts in the next 24 hours, when there are any */}
         {!showMinimalView && (
-          <WinterOutlook lat={qLat} lng={qLon} className="in-weather-card" as="span" />
+          <WinterOutlook
+            lat={qLat}
+            lng={qLon}
+            className="in-weather-card"
+            as="span"
+            compact={!isExpanded}
+          />
         )}
 
         {/* Today's forecast high (or tonight's low) against the normal (VTL-81) */}
-        {!showMinimalView && vsNormal && (
+        {isExpanded && vsNormal && (
           <span
             className="weather-normal"
             title={`Normal ${vsNormal.kind} for today: ${vsNormal.normalF}° (${climate?.station.name}, 1991–2020)`}
@@ -254,7 +276,7 @@ export default function CurrentWeather({
         )}
 
         {/* Air quality (VTL-75): nearest AirNow monitor, last so it doesn't crowd the conditions */}
-        {!showMinimalView && aqNow && (
+        {!showMinimalView && aqNow && (isExpanded || aqNow.category >= 3) && (
           <span
             className="weather-aqi"
             title={`${pollutantLabel(aqNow.pollutant)} at the ${aqNow.name} monitor, ${Math.round(aqNow.distanceMi)} mi away (EPA AirNow)`}
@@ -265,9 +287,11 @@ export default function CurrentWeather({
             <span className="weather-aqi-label">{aqiShortName(aqNow.category)}</span>
           </span>
         )}
-        <span className={`expand-indicator ${isExpanded ? 'expanded' : ''}`} aria-hidden="true">
-          <ChevronDown size={20} />
-        </span>
+        {showMinimalView && (
+          <span className="expand-indicator" aria-hidden="true">
+            <ChevronDown size={20} />
+          </span>
+        )}
       </button>
 
       <div id={detailsId} hidden={!isExpanded}>

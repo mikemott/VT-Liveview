@@ -109,7 +109,11 @@ describe('CurrentWeather', () => {
     expect(await screen.findByText('51')).toBeInTheDocument();
     expect(screen.getByText('°F')).toBeInTheDocument();
     expect(screen.getByText('12 mph SW')).toBeInTheDocument();
+    expect(screen.queryByText('88%')).toBeNull();
+    expect(await screen.findByText('Low tonight 40°')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Light Rain'));
     expect(screen.getByText('88%')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Light Rain'));
     expect(screen.getByText('Light Rain')).toBeInTheDocument();
     // Rounded to about 1 km so pans and the backend cache share entries (VTL-86)
     expect(weatherMock).toHaveBeenCalledWith(44.26, -72.58);
@@ -267,6 +271,9 @@ describe('CurrentWeather', () => {
         ),
       );
       renderWithClient(<CurrentWeather />);
+      await screen.findByText('Light Rain');
+      expect(screen.queryByText('AQI 59')).toBeNull();
+      fireEvent.click(screen.getByText('Light Rain'));
       const badge = await screen.findByText('AQI 59');
       expect(badge).toHaveClass('aqi-tone');
       expect(badge.style.getPropertyValue('--aqi-color')).toBe('#a16207');
@@ -274,6 +281,35 @@ describe('CurrentWeather', () => {
       expect(badge.closest('.weather-aqi')).toHaveAttribute(
         'title',
         'Fine particles (PM2.5) at the Rutland State St monitor, 8 mi away (EPA AirNow)',
+      );
+    });
+
+    it('shows air quality for sensitive groups while minimized', async () => {
+      server.use(
+        http.get('*/api/air-quality', () =>
+          HttpResponse.json({
+            current: {
+              id: '500210002',
+              name: 'Rutland State St',
+              agency: null,
+              lat: 43.61,
+              lng: -72.98,
+              aqi: 120,
+              category: 3,
+              pollutant: 'PM2.5',
+              readings: [{ pollutant: 'PM2.5', aqi: 120, category: 3 }],
+              observedAt: '2026-10-26T14:00:00Z',
+              distanceMi: 8.4,
+            },
+            forecast: [],
+          }),
+        ),
+      );
+      renderWithClient(<CurrentWeather />);
+      expect(await screen.findByText('AQI 120')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Weather forecast:/ })).toHaveAttribute(
+        'aria-expanded',
+        'false',
       );
     });
 
@@ -306,11 +342,13 @@ describe('CurrentWeather', () => {
       server.use(http.get('*/api/climate/today', () => HttpResponse.json(CLIMATE)));
       // The first period (night, 40.4°) starts Oct 16 in Vermont
       renderWithClient(<CurrentWeather />);
+      expect(await screen.findByText('Low tonight 40°')).toBeInTheDocument();
+      expect(screen.queryByText('3° above normal')).toBeNull();
+      fireEvent.click(screen.getByText('Light Rain'));
       const diff = await screen.findByText('3° above normal');
       expect(diff).toHaveClass('warm');
       expect(diff.closest('.weather-normal')).toHaveTextContent('Low tonight 40°, 3° above normal');
 
-      fireEvent.click(screen.getByText('Light Rain'));
       expect(screen.getByText('Today in Montpelier')).toBeInTheDocument();
       expect(screen.getByText('56° / 37°')).toBeInTheDocument();
       expect(screen.getByText('78° (1947)')).toBeInTheDocument();
@@ -338,6 +376,7 @@ describe('CurrentWeather', () => {
         }),
       );
       renderWithClient(<CurrentWeather />);
+      fireEvent.click(await screen.findByText('Light Rain'));
       await screen.findByText('3° above normal');
       expect(requested).toBe('2026-10-16');
     });

@@ -19,6 +19,13 @@
   height: auto;
 }
 
+.current-weather:not(.mobile).collapsed {
+  box-sizing: border-box;
+  width: 246px;
+  max-width: calc(100vw - 80px);
+  padding: 12px 14px;
+}
+
 .current-weather.expanded {
   min-width: 160px;
   height: auto;
@@ -96,7 +103,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-5);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 .weather-icon {
@@ -118,6 +125,7 @@
   flex-direction: column;
   gap: var(--space-1);
   flex: 1;
+  min-width: 0;
 }
 
 .temperature {
@@ -175,11 +183,42 @@
 
 .weather-description {
   display: block;
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-md);
   color: var(--color-vermont-green);
-  margin-bottom: var(--space-4);
+  line-height: 1.25;
   text-transform: capitalize;
   font-weight: var(--font-weight-medium);
+}
+
+/* A single secondary line for the next high/low and wind (humidity on expansion). */
+.weather-brief {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.weather-high-low {
+  font-weight: var(--font-weight-medium);
+}
+
+.current-weather.collapsed .weather-metrics {
+  font-size: var(--font-size-sm);
+  gap: var(--space-1);
+}
+
+.current-weather .winter-outlook.in-weather-card {
+  width: auto;
+  min-width: 0;
+  margin: var(--space-3) 0 0;
+}
+
+.current-weather.collapsed .winter-outlook.in-weather-card {
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: var(--space-2);
 }
 
 /* Forecast Section */
@@ -374,35 +413,18 @@ button.forecast-card:focus-visible,
   transition:
     transform var(--transition-base),
     color var(--transition-base);
-  animation: subtle-bounce 3s ease-in-out infinite;
+  flex: none;
+  align-self: flex-start;
   pointer-events: none;
 }
 
 .expand-indicator.expanded {
   transform: rotate(180deg);
-  animation: none;
 }
 
 .weather-summary:hover .expand-indicator,
 .weather-summary:focus-visible .expand-indicator {
   color: var(--color-vermont-green);
-  animation-play-state: paused;
-}
-
-@keyframes subtle-bounce {
-  0%,
-  20%,
-  50%,
-  80%,
-  100% {
-    transform: translateY(0);
-  }
-  40% {
-    transform: translateY(-2px);
-  }
-  60% {
-    transform: translateY(-1px);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -498,9 +520,7 @@ button.forecast-card:focus-visible,
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  /* Tucked under the description, clear of the expand arrow below */
-  margin-top: calc(-1 * var(--space-2));
-  margin-bottom: var(--space-3);
+  margin-top: var(--space-2);
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
@@ -516,8 +536,7 @@ button.forecast-card:focus-visible,
 /* Today vs normal (VTL-81): a line under the description, details when expanded */
 .weather-normal {
   display: block;
-  margin-top: calc(-1 * var(--space-2));
-  margin-bottom: var(--space-3);
+  margin-top: var(--space-2);
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }

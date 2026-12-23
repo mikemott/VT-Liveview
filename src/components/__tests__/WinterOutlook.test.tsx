@@ -43,6 +43,18 @@ describe('WinterOutlook', () => {
     expect(asked).toEqual({ lat: 44.48, lon: -73.21 }); // rounded like the weather card
   });
 
+  it('summarizes a notable outlook when compact and restores the timing on expansion', async () => {
+    server.use(
+      graphql.query('WinterOutlook', () => HttpResponse.json({ data: { winterOutlook: storm } })),
+    );
+    const { wrapper } = createQueryWrapper();
+    const { rerender } = render(<WinterOutlook lat={44.2} lng={-72.5} compact />, { wrapper });
+    expect(await screen.findByRole('note')).toHaveTextContent('About 1.5″ of snow');
+    expect(screen.getByRole('note')).not.toHaveTextContent('heaviest');
+    rerender(<WinterOutlook lat={44.2} lng={-72.5} />);
+    expect(screen.getByRole('note')).toHaveTextContent('heaviest');
+  });
+
   it('renders nothing on a quiet day or when the request fails', async () => {
     const { wrapper } = createQueryWrapper();
     const quiet = render(<WinterOutlook lat={44.2} lng={-72.5} />, { wrapper });
