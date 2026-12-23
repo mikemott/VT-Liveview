@@ -960,3 +960,84 @@
   outline: 2px solid var(--color-accent-primary);
   outline-offset: 2px;
 }
+
+
+/* Compact desktop controls; keep the mounted layers alive when the panel is hidden. */
+.weather-map-container {
+  --desktop-controls-width: 360px;
+}
+
+.controls-panel {
+  box-sizing: border-box;
+  width: var(--desktop-controls-width);
+}
+
+.desktop-controls-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: inherit;
+}
+
+.desktop-controls-content[hidden] {
+  display: none;
+}
+
+.desktop-controls-toggle {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--color-vermont-green-subtle);
+  border-radius: var(--radius-md);
+  background: var(--gradient-panel);
+  color: var(--color-vermont-green);
+  box-shadow: var(--shadow-lg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.controls-panel.controls-collapsed {
+  width: auto;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.controls-collapsed .desktop-controls-toggle {
+  position: static;
+}
+
+.controls-panel .logo-container {
+  height: 64px;
+  min-height: 64px;
+}
+
+.controls-panel .app-logo {
+  object-fit: contain;
+}
+
+.controls-panel .control-section {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 1440px), (max-height: 820px) {
+  .weather-map-container {
+    --desktop-controls-width: 300px;
+  }
+
+  .controls-panel .logo-container {
+    height: 56px;
+    min-height: 56px;
+  }
+
+  .controls-panel .controls-panel-scroll {
+    padding: 10px 14px 12px;
+  }
+}

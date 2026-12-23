@@ -4,9 +4,8 @@
  * shades and zooms to its area, leaving the map in view; "Details" opens it in
  * the side panel. The popup can be minimized to a small pill.
  *
- * Advisories, watches and statements start minimized, so a routine Winter
- * Weather Advisory doesn't cover the map. Warnings, emergencies and Extreme
- * alerts open it, as does a new warning arriving or choosing an alert on the map.
+ * All alerts start minimized. Severity stays visible on the pill; selecting
+ * an alert (including via a shared link) opens the popup and shades its area.
  */
 import { memo, useState } from 'react';
 import {
@@ -19,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AlertFeature } from '../types';
-import { alertKey, isUrgentAlert } from '../utils/alerts';
+import { alertKey } from '../utils/alerts';
 import { formatDateTime } from '../utils/formatDateTime';
 import { nwsAlertSource } from '../utils/sourceLinks';
 import { DetailSource } from './detail-views/DetailParts';
@@ -60,16 +59,7 @@ function AlertPopup({
   onDismiss,
 }: AlertPopupProps) {
   const [expanded, setExpanded] = useState(false);
-  const urgentKeys = alerts.filter(isUrgentAlert).map(alertKey);
-  const [minimized, setMinimized] = useState(urgentKeys.length === 0);
-
-  // Open again when a warning arrives that wasn't there before, or when an
-  // alert is chosen on the map (state adjusted during render, not in an effect)
-  const [seenUrgent, setSeenUrgent] = useState(urgentKeys);
-  if (urgentKeys.join('|') !== seenUrgent.join('|')) {
-    setSeenUrgent(urgentKeys);
-    if (urgentKeys.some((k) => !seenUrgent.includes(k))) setMinimized(false);
-  }
+  const [minimized, setMinimized] = useState(selectedKey === null);
   const [seenSelected, setSeenSelected] = useState(selectedKey);
   if (selectedKey !== seenSelected) {
     setSeenSelected(selectedKey);
@@ -108,7 +98,10 @@ function AlertPopup({
           <button
             type="button"
             className="alert-popup-minimize"
-            onClick={() => setMinimized(true)}
+            onClick={() => {
+              setMinimized(true);
+              if (selected) onSelect(selected);
+            }}
             aria-label="Minimize weather alerts"
           >
             <ChevronUp size={16} />

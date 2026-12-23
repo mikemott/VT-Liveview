@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties } from 'react';
-import maplibregl, { type MapLayerMouseEvent } from 'maplibre-gl';
+import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './WeatherMap.css';
 import TravelLayer from './components/TravelLayer';
@@ -94,7 +94,7 @@ import { useIsMobile } from './hooks/useIsMobile';
 import { useSeasonalLayers } from './hooks/useSeasonalLayers';
 import { useVisibleInterval } from './hooks/useVisibleInterval';
 import { SEASONAL_LAYERS } from './config/seasonalLayers';
-import { X, Mail } from 'lucide-react';
+import { X, Mail, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import RightNow from './components/RightNow';
 import NearMeButton from './components/NearMeButton';
 import { buildNearMe } from './utils/nearMe';
@@ -104,15 +104,7 @@ import { sheetHeights } from './utils/bottomSheet';
 import { panelItemKey } from './utils/panelItemKey';
 import BottomSheet, { type SheetDetent } from './components/BottomSheet';
 import AlertPopup from './components/AlertPopup';
-import {
-  alertBounds,
-  alertKey,
-  isShadedByDefault,
-  SEVERITY_COLORS,
-  severityColor,
-  sortAlerts,
-  UNKNOWN_SEVERITY_COLOR,
-} from './utils/alerts';
+import { alertBounds, alertKey, severityColor, sortAlerts } from './utils/alerts';
 import { fetchMergedAlerts, type MergedAlertData } from './services/graphqlClient';
 
 // =============================================================================
@@ -155,20 +147,6 @@ const POI_LAYER: Partial<Record<PoiKind, string>> = {
   park: 'campingSites',
 };
 
-// Alert colours by severity, for MapLibre paint
-const SEVERITY_MATCH: maplibregl.ExpressionSpecification = [
-  'match',
-  ['get', 'severity'],
-  'Extreme',
-  SEVERITY_COLORS.Extreme,
-  'Severe',
-  SEVERITY_COLORS.Severe,
-  'Moderate',
-  SEVERITY_COLORS.Moderate,
-  'Minor',
-  SEVERITY_COLORS.Minor,
-  UNKNOWN_SEVERITY_COLOR,
-];
 // The open alert's area (VTL-85)
 const HIGHLIGHT_SOURCE = 'alert-highlight';
 const HIGHLIGHT_FILL = 'alert-highlight-fill';
@@ -244,17 +222,11 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   // Refs to avoid stale closures in WebGL context event listeners
   const isDarkRef = useRef(isDark);
-  const alertsRef = useRef(visibleAlerts);
-  const addAlertsToMapRef = useRef<((alerts: AlertFeature[]) => void) | null>(null);
 
   // Keep refs in sync
   useEffect(() => {
     isDarkRef.current = isDark;
   }, [isDark]);
-
-  useEffect(() => {
-    alertsRef.current = visibleAlerts;
-  }, [visibleAlerts]);
 
   const [mapCenter, setMapCenter] = useState<MapCenterState>({
     lat: initialView.lat,
@@ -334,6 +306,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   // Mobile responsiveness
   const isMobile = useIsMobile();
+  const [controlsCollapsed, setControlsCollapsed] = useState(false);
   // Phone: the bottom sheet's height; it rests at "peek" (search and layers that are on)
   const [sheetDetent, setSheetDetent] = useState<SheetDetent>('peek');
   const [sheetPeek, setSheetPeek] = useState(140);
@@ -370,113 +343,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     const timer = setTimeout(() => setMapNotice(null), 6000);
     return () => clearTimeout(timer);
   }, [mapNotice]);
-
-  // Alert layer event handlers. These must keep a stable identity so map.off() can
-  // remove them: off(type, layerId) without the listener is a no-op in maplibre, and
-  // delegated layer listeners survive setStyle(), so they would otherwise accumulate.
-  const handleAlertFillClick = useCallback((e: MapLayerMouseEvent): void => {
-    const feature = e.features?.[0];
-    if (!feature) return;
-
-    // Rendered features carry tile-clipped shapes and flattened properties:
-    // open the alert as fetched
-    const id = (feature.properties as { id?: string } | null)?.id;
-    const alert = alertsRef.current.find((a) => a.properties.id === id);
-    if (!alert) return;
-    setSelectedAlertKey(alertKey(alert));
-    setDetailPanelContent({ type: 'alert', data: alert });
-  }, []);
-
-  const handleAlertFillEnter = useCallback((): void => {
-    if (map.current) {
-      map.current.getCanvas().style.cursor = 'pointer';
-    }
-  }, []);
-
-  const handleAlertFillLeave = useCallback((): void => {
-    if (map.current) {
-      map.current.getCanvas().style.cursor = '';
-    }
-  }, []);
-
-  // Add alerts to map
-  const addAlertsToMap = useCallback(
-    (alertFeatures: AlertFeature[]): void => {
-      if (!map.current) return;
-
-      // Remove existing event handlers to prevent duplicate handlers
-      map.current.off('click', 'alert-fills', handleAlertFillClick);
-      map.current.off('mouseenter', 'alert-fills', handleAlertFillEnter);
-      map.current.off('mouseleave', 'alert-fills', handleAlertFillLeave);
-
-      // Remove existing alert layers if present
-      if (map.current.getLayer('alert-fills')) {
-        map.current.removeLayer('alert-fills');
-      }
-      if (map.current.getLayer('alert-borders')) {
-        map.current.removeLayer('alert-borders');
-      }
-      if (map.current.getSource('alerts')) {
-        map.current.removeSource('alerts');
-      }
-
-      // Add alerts source
-      map.current.addSource('alerts', {
-        type: 'geojson',
-        data: {
-          type: 'FeatureCollection',
-          // Statements and advisories shade only when opened (VTL-85)
-          features: alertFeatures.filter(
-            (f) => f.geometry && isShadedByDefault(f),
-          ) as GeoJSON.Feature[],
-        },
-      });
-
-      // Under the highlighted alert, if one is open
-      const beforeId = map.current.getLayer(HIGHLIGHT_FILL) ? HIGHLIGHT_FILL : undefined;
-
-      // Add alert polygons with color based on severity
-      map.current.addLayer(
-        {
-          id: 'alert-fills',
-          type: 'fill',
-          source: 'alerts',
-          paint: {
-            'fill-color': SEVERITY_MATCH,
-            'fill-opacity': 0.3,
-          },
-        },
-        beforeId,
-      );
-
-      // Add alert borders
-      map.current.addLayer(
-        {
-          id: 'alert-borders',
-          type: 'line',
-          source: 'alerts',
-          paint: {
-            'line-color': SEVERITY_MATCH,
-            'line-width': 2,
-          },
-        },
-        beforeId,
-      );
-
-      // Add click handlers for alerts - open DetailPanel
-      map.current.on('click', 'alert-fills', handleAlertFillClick);
-
-      // Change cursor on hover
-      map.current.on('mouseenter', 'alert-fills', handleAlertFillEnter);
-      map.current.on('mouseleave', 'alert-fills', handleAlertFillLeave);
-    },
-    [handleAlertFillClick, handleAlertFillEnter, handleAlertFillLeave],
-  );
-
-  // Store addAlertsToMap in ref for WebGL context restore handler
-  useEffect(() => {
-    addAlertsToMapRef.current = addAlertsToMap;
-  }, [addAlertsToMap]);
 
   // Shade an alert's area (highlight effect below) and zoom out to it
   const selectAlert = useCallback((alert: AlertFeature): void => {
@@ -534,7 +400,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   const fetchAlertsFromBackend = useCallback(async (): Promise<void> => {
     try {
       const mergedAlerts = await fetchMergedAlerts('VT');
-      // The map layer follows visibleAlerts (see the sync effect below)
       setAlerts(mergedAlerts.map(mergedAlertToFeature));
       // Only after success: a failed fetch must not discard a pending shared alert
       setAlertsLoaded(true);
@@ -544,20 +409,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       }
     }
   }, [mergedAlertToFeature]);
-
-  // Keep the alert polygons in sync with the non-dismissed alerts. After a style
-  // swap the style.load handlers re-add them from alertsRef.
-  useEffect(() => {
-    if (!mapLoaded) return;
-    try {
-      addAlertsToMap(visibleAlerts);
-    } catch (error) {
-      // The style is being replaced; its style.load handler re-adds the alerts.
-      if (import.meta.env.DEV) {
-        console.warn('Could not update alert layers:', error);
-      }
-    }
-  }, [mapLoaded, visibleAlerts, addAlertsToMap]);
 
   const handleDismissAlert = useCallback((alert: AlertFeature): void => {
     const key = alertKey(alert);
@@ -684,11 +535,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           map.current.setCenter(currentCenter);
           map.current.setZoom(currentZoom);
 
-          // Re-add alerts if we have them (use refs for latest values)
-          if (alertsRef.current.length > 0 && addAlertsToMapRef.current) {
-            addAlertsToMapRef.current(alertsRef.current);
-          }
-
           // Same as a theme swap: layers keyed on mapStyleVersion re-add themselves
           setMapStyleVersion((v) => v + 1);
         });
@@ -782,8 +628,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       // Check if clicking on any interactive feature (alerts, highlights)
       // Filter to only layers that exist to avoid MapLibre errors
       const interactiveLayers = [
-        'alert-fills',
-        'alert-borders',
         'alert-highlight-fill',
         'alert-highlight-border',
         'incident-highlight',
@@ -900,11 +744,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
         map.current.setCenter(center);
         map.current.setZoom(zoom);
-
-        // Re-add alerts layer if we have alerts (use refs to avoid stale closure)
-        if (alertsRef.current.length > 0 && addAlertsToMapRef.current) {
-          addAlertsToMapRef.current(alertsRef.current);
-        }
 
         // Increment mapStyleVersion to trigger radar layer recreation
         setMapStyleVersion((v) => v + 1);
@@ -2104,6 +1943,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         <TravelLayer
           map={map.current}
           visible={true}
+          compact={!isMobile}
           chipStripContainer={isMobile ? chipStripEl : null}
           onOpenAllLayers={() => setSheetDetent('half')}
           currentZoom={currentZoom}
@@ -2399,7 +2239,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   return (
     <div
       data-season={mapSeason}
-      className={`weather-map-container ${isMobile ? 'phone' : ''} ${!mapTurned ? 'map-unturned' : ''} ${currentZoom < COMPACT_BELOW_ZOOM ? 'map-far' : ''} ${isDark ? 'dark' : ''}`}
+      className={`weather-map-container ${isMobile ? 'phone' : controlsCollapsed ? 'controls-hidden' : ''} ${!mapTurned ? 'map-unturned' : ''} ${currentZoom < COMPACT_BELOW_ZOOM ? 'map-far' : ''} ${isDark ? 'dark' : ''}`}
       style={Object.keys(containerStyle).length > 0 ? containerStyle : undefined}
     >
       <div ref={mapContainer} className="map-container" />
@@ -2461,15 +2301,32 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           {panelBody}
         </BottomSheet>
       ) : (
-        <div className={`controls-panel ${isDark ? 'dark' : ''}`}>
-          <div className="logo-container">
-            <img src={seasonalLogoSrc(mapSeason, isDark)} alt="VT LiveView" className="app-logo" />
+        <div className={`controls-panel ${controlsCollapsed ? 'controls-collapsed' : ''} ${isDark ? 'dark' : ''}`}>
+          <button
+            type="button"
+            className="desktop-controls-toggle"
+            onClick={() => setControlsCollapsed((collapsed) => !collapsed)}
+            aria-label={controlsCollapsed ? 'Expand map controls' : 'Collapse map controls'}
+            aria-expanded={!controlsCollapsed}
+            aria-controls="desktop-controls-content"
+          >
+            {controlsCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            {controlsCollapsed && <span>Map controls</span>}
+          </button>
+          <div
+            id="desktop-controls-content"
+            className="desktop-controls-content"
+            hidden={controlsCollapsed}
+          >
+            <div className="logo-container">
+              <img src={seasonalLogoSrc(mapSeason, isDark)} alt="VT LiveView" className="app-logo" />
+            </div>
+            {searchBox}
+            {nearMeButton}
+            {checkRoadButton}
+            {rightNowList}
+            {panelBody}
           </div>
-          {searchBox}
-          {nearMeButton}
-          {checkRoadButton}
-          {rightNowList}
-          {panelBody}
         </div>
       )}
 

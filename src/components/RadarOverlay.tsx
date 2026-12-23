@@ -1,6 +1,16 @@
 import { useEffect, useState, useCallback, ChangeEvent } from 'react';
 import { useRadarAnimation, type RadarFrameData } from '../hooks/useRadarAnimation';
-import { Play, Pause, SkipBack, SkipForward, RefreshCw, Eye, EyeOff } from 'lucide-react';
+import {
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  RefreshCw,
+  Eye,
+  EyeOff,
+  ChevronDown,
+  ChevronRight,
+} from 'lucide-react';
 import { RADAR_CONFIG } from '../utils/constants';
 import type { MapLibreMap } from '../types';
 import './RadarOverlay.css';
@@ -9,13 +19,16 @@ interface RadarOverlayProps {
   map: MapLibreMap | null;
   isDark?: boolean;
   collapsed?: boolean;
+  initiallyExpanded?: boolean;
 }
 
 export default function RadarOverlay({
   map,
   isDark = false,
   collapsed = false,
+  initiallyExpanded = false,
 }: RadarOverlayProps) {
+  const [expanded, setExpanded] = useState(initiallyExpanded);
   const [visible, setVisible] = useState(true);
   const [opacity, setOpacity] = useState(0.7);
   // Number of frame layers the current add loop has put on the map
@@ -200,8 +213,20 @@ export default function RadarOverlay({
 
   return (
     <div className={`radar-overlay ${isDark ? 'dark' : ''}`}>
-      <div className="radar-header">
-        <h3>Weather radar</h3>
+      <div className={`radar-header ${expanded && visible ? '' : 'radar-header-compact'}`}>
+        <h3>
+          <button
+            type="button"
+            className="radar-disclosure"
+            onClick={() => setExpanded((open) => !open)}
+            aria-expanded={expanded}
+            aria-controls={expanded && visible ? 'radar-settings' : undefined}
+            disabled={!visible}
+          >
+            Weather radar
+            {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+          </button>
+        </h3>
         <button
           className="visibility-toggle"
           onClick={() => setVisible(!visible)}
@@ -213,8 +238,8 @@ export default function RadarOverlay({
         </button>
       </div>
 
-      {visible && (
-        <>
+      {visible && expanded && (
+        <div id="radar-settings">
           <div className="radar-controls">
             <button
               onClick={prevFrame}
@@ -341,7 +366,7 @@ export default function RadarOverlay({
               </div>
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

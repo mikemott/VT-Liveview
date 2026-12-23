@@ -140,6 +140,7 @@ const EXTRA_SIZES: [name: string, width: number, height: number][] = [
   ['small tablet', 768, 1024],
   ['tablet', 810, 1080],
   ['small laptop', 1280, 720],
+  ['compact desktop', 1366, 768],
 ];
 
 test.describe('layout at other sizes', () => {
@@ -147,6 +148,33 @@ test.describe('layout at other sizes', () => {
     ({ browserName, isMobile }) => browserName !== 'chromium' || isMobile,
     'desktop Chromium only',
   );
+
+  test('compact desktop starts with collapsed groups and can hide map controls', async ({ page }) => {
+    for (const [width, height] of [
+      [1280, 720],
+      [1366, 768],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await openApp(page);
+      const panel = page.locator('.controls-panel');
+      const box = await panel.boundingBox();
+      expect(box?.width).toBeLessThanOrEqual(300);
+      await expect(page.getByRole('button', { name: 'Weather radar' })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+      await expect(page.getByRole('button', { name: /^Travel/ })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+      await page.getByRole('button', { name: 'Collapse map controls' }).click();
+      await expect(page.getByRole('combobox', { name: 'Search places' })).toBeHidden();
+      await expect(page.locator('.maplibregl-canvas')).toBeVisible();
+      await page.getByRole('button', { name: 'Expand map controls' }).click();
+      await expect(page.getByRole('combobox', { name: 'Search places' })).toBeVisible();
+      await expectTidyLayout(page);
+    }
+  });
 
   for (const [name, width, height] of EXTRA_SIZES) {
     test(`${name} (${width}×${height})`, async ({ page }) => {

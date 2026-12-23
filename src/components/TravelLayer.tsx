@@ -26,6 +26,8 @@ import './TravelLayer.css';
 interface TravelLayerProps {
   map: MapLibreMap | null;
   visible: boolean;
+  /** Desktop: show layer categories as compact disclosures. */
+  compact?: boolean;
   /** Mobile: also render the layer chips as a one-row strip here (VTL-93). */
   chipStripContainer?: HTMLElement | null;
   /** Phone: "All layers" at the end of the chip row opens the full set */
@@ -260,6 +262,7 @@ function ChipStrip({
 function TravelLayer({
   map,
   visible,
+  compact = false,
   chipStripContainer = null,
   onOpenAllLayers,
   currentZoom,
@@ -316,6 +319,11 @@ function TravelLayer({
   const [incidents, setIncidents] = useState<TravelIncident[]>([]);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(true);
+  const [openGroups, setOpenGroups] = useState<Record<ChipGroup, boolean>>({
+    roads: false,
+    weather: false,
+    places: false,
+  });
   const [showOffSeason, setShowOffSeason] = useState(false);
   // One chip for all road reports; zoom decides which show (shouldShowIncident)
   const [showReports, setShowReports] = useState(true);
@@ -530,7 +538,7 @@ function TravelLayer({
     onTogglePowerOutages,
     powerOutageCount,
   );
-  addChip('roads', 'trafficFlow', 'traffic', showTrafficFlow, onToggleTrafficFlow);
+  if (!compact) addChip('roads', 'trafficFlow', 'traffic', showTrafficFlow, onToggleTrafficFlow);
   addChip('roads', 'trafficCameras', 'cameras', showCameras, onToggleCameras);
   addChip('roads', 'roadWeather', 'roadwx', showRoadWeather, onToggleRoadWeather);
   addChip('roads', 'highwaySigns', 'signs', showHighwaySigns, onToggleHighwaySigns);
@@ -544,13 +552,14 @@ function TravelLayer({
     totalCount,
   );
   addChip('roads', 'seasonalRoads', 'seasonal', showSeasonalRoads, onToggleSeasonalRoads);
+  if (compact) addChip('roads', 'trafficFlow', 'traffic', showTrafficFlow, onToggleTrafficFlow);
   addChip('places', 'skiResorts', 'ski', showSkiResorts, onToggleSkiResorts);
   addChip('places', 'stargazing', 'stargazing', showStargazing, onToggleStargazing);
   addChip('places', 'creemeeStands', 'creemee', showCreemeeStands, onToggleCreemeeStands);
   addChip('places', 'campingSites', 'camping', showCampingSites, onToggleCampingSites);
   addChip('places', 'beachSites', 'beach', showBeachSites, onToggleBeachSites);
-  addChip('places', 'evChargers', 'ev', showEvChargers, onToggleEvChargers);
-  addChip('places', 'ferries', 'ferries', showFerries, onToggleFerries);
+  addChip(compact ? 'roads' : 'places', 'evChargers', 'ev', showEvChargers, onToggleEvChargers);
+  addChip(compact ? 'roads' : 'places', 'ferries', 'ferries', showFerries, onToggleFerries);
 
   // A chip that's off and out of season waits in the "Out of season" group.
   // One that's on always stays in its group, so it can be found to turn off.
@@ -576,6 +585,9 @@ function TravelLayer({
       chipTier,
     ),
   ];
+
+  const showReportList =
+    showReports && !showStargazing && !showCampingSites && (!compact || openGroups.roads);
 
   if (!visible) return null;
 
@@ -613,27 +625,50 @@ function TravelLayer({
           {CHIP_GROUPS.map(({ id, label }) => {
             const groupChips = byTier(
               seasonChips.filter((chip) => chip.group === id),
-              chipTier,
+              (chip) => (compact && chip.layer === 'trafficFlow' ? 5 : chipTier(chip)),
             );
+            const groupLabel = compact
+              ? { roads: 'Travel', weather: 'Weather & conditions', places: 'Recreation' }[id]
+              : label;
+            const groupOpen = !compact || openGroups[id];
+            const activeCount = groupChips.filter((chip) => chip.active).length;
             if (groupChips.length === 0) return null;
             return (
-              <div key={id} className="filter-group" role="group" aria-label={label}>
-                <h4 className="filter-group-label">{label}</h4>
-                <div className="filter-chips">
-                  {groupChips.map((chip) => (
-                    <FilterChip key={chip.chipType} {...chip} />
-                  ))}
-                </div>
-                {id === 'roads' && showCameras && onOpenCameraGallery && (
+              <div key={id} className="filter-group" role="group" aria-label={groupLabel}>
+                {compact ? (
                   <button
                     type="button"
-                    className="camera-gallery-inline-btn"
-                    onClick={onOpenCameraGallery}
+                    className="filter-group-toggle"
+                    aria-expanded={groupOpen}
+                    aria-controls={`layer-group-${id}`}
+                    onClick={() => setOpenGroups((groups) => ({ ...groups, [id]: !groups[id] }))}
                   >
-                    <span>Open camera gallery</span>
-                    <ChevronRight size={14} aria-hidden="true" />
+                    <span>{groupLabel}</span>
+                    {activeCount > 0 && (
+                      <span className="group-active-count">{activeCount} on</span>
+                    )}
+                    {groupOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                   </button>
+                ) : (
+                  <h4 className="filter-group-label">{label}</h4>
                 )}
+                <div id={`layer-group-${id}`} hidden={!groupOpen}>
+                  <div className="filter-chips">
+                    {groupChips.map((chip) => (
+                      <FilterChip key={chip.chipType} {...chip} />
+                    ))}
+                  </div>
+                  {id === 'roads' && showCameras && onOpenCameraGallery && (
+                    <button
+                      type="button"
+                      className="camera-gallery-inline-btn"
+                      onClick={onOpenCameraGallery}
+                    >
+                      <span>Open camera gallery</span>
+                      <ChevronRight size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -666,28 +701,32 @@ function TravelLayer({
 
           {/* Stargazing content - shown when stargazing chip is active */}
           {showStargazing && (
-            <StargazingLayer
-              map={map}
-              isDark={isDark}
-              key={mapStyleVersion}
-              {...(onDarkSkySiteClick ? { onSiteClick: onDarkSkySiteClick } : {})}
-            />
+            <div hidden={compact && !openGroups.places}>
+              <StargazingLayer
+                map={map}
+                isDark={isDark}
+                key={mapStyleVersion}
+                {...(onDarkSkySiteClick ? { onSiteClick: onDarkSkySiteClick } : {})}
+              />
+            </div>
           )}
 
           {/* Camping content - shown when camping chip is active */}
           {showCampingSites && (
-            <CampingContent
-              showCampgrounds={showCampgrounds}
-              onToggleCampgrounds={onToggleCampgrounds}
-              showBackcountrySites={showBackcountrySites}
-              onToggleBackcountrySites={onToggleBackcountrySites}
-              campgroundCount={campgroundCount}
-              backcountryCount={backcountryCount}
-            />
+            <div hidden={compact && !openGroups.places}>
+              <CampingContent
+                showCampgrounds={showCampgrounds}
+                onToggleCampgrounds={onToggleCampgrounds}
+                showBackcountrySites={showBackcountrySites}
+                onToggleBackcountrySites={onToggleBackcountrySites}
+                campgroundCount={campgroundCount}
+                backcountryCount={backcountryCount}
+              />
+            </div>
           )}
 
           {/* Incidents content - hidden when road reports are off, or stargazing or camping is active */}
-          {showReports && !showStargazing && !showCampingSites && (
+          {showReportList && (
             <>
               {/* Loading state with skeleton, until the first source shows something */}
               {loading && totalCount === 0 && (

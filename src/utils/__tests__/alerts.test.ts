@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AlertFeature } from '../../types';
-import { alertBounds, isShadedByDefault, severityColor, sortAlerts } from '../alerts';
+import { alertBounds, severityColor, sortAlerts } from '../alerts';
 
 const alert = (event: string, severity?: string): AlertFeature => ({
   type: 'Feature',
@@ -15,14 +15,6 @@ const alert = (event: string, severity?: string): AlertFeature => ({
 });
 
 describe('weather alerts (VTL-85)', () => {
-  it('shades only warnings (Severe/Extreme) without a click', () => {
-    expect(isShadedByDefault(alert('Tornado Warning', 'Extreme'))).toBe(true);
-    expect(isShadedByDefault(alert('Severe Thunderstorm Warning', 'Severe'))).toBe(true);
-    expect(isShadedByDefault(alert('Winter Weather Advisory', 'Moderate'))).toBe(false);
-    expect(isShadedByDefault(alert('Special Weather Statement', 'Minor'))).toBe(false);
-    expect(isShadedByDefault(alert('Test Message'))).toBe(false);
-  });
-
   it('puts the most severe first, keeping NWS order otherwise', () => {
     const sorted = sortAlerts([
       alert('Statement', 'Minor'),

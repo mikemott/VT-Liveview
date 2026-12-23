@@ -214,3 +214,13 @@
   margin-left: 2px;
   vertical-align: -1px;
 }
+
+
+/* Match the responsive desktop controls panel rather than reserving a fixed 400px. */
+.weather-map-container:not(.phone) .alert-popup-anchor {
+  left: calc(var(--desktop-controls-width, 360px) + 64px);
+}
+
+.weather-map-container.controls-hidden .alert-popup-anchor {
+  left: 180px;
+}

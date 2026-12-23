@@ -1,6 +1,6 @@
 /**
- * NWS weather alerts on the map (VTL-85): which ones shade their area without
- * a click, their colours and order, and the area to zoom to.
+ * NWS weather alerts on the map: their colours, order and the area to zoom to
+ * when selected.
  */
 import type { AlertFeature, AlertGeometry } from '../types';
 
@@ -22,16 +22,6 @@ export function severityColor(severity: string | null | undefined): string {
 /** Same alert across refetches */
 export function alertKey(alert: AlertFeature): string {
   return alert.properties.id || alert.properties.event;
-}
-
-/**
- * Warnings (Severe/Extreme: tornado, severe thunderstorm, flash flood...)
- * shade their area as soon as they arrive. Statements and advisories often
- * cover most of the state, so they shade only when opened.
- */
-export function isShadedByDefault(alert: AlertFeature): boolean {
-  const severity = alert.properties.severity;
-  return severity === 'Extreme' || severity === 'Severe';
 }
 
 /** Most severe first; equal severities keep NWS order */
