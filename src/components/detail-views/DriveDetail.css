@@ -354,34 +354,122 @@
   color: var(--color-text-secondary);
 }
 
-/* Trip summary banner */
+/* Shared drive report presentation: compact metric grid, followed by camera previews. */
+.drive-summary-card {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-primary);
+  background: var(--color-bg-surface);
+}
+
 .drive-trip-summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  font-size: var(--font-size-xl);
+  margin: 0;
+}
+
+.drive-trip-stat {
+  min-width: 0;
+}
+
+.drive-trip-stat + .drive-trip-stat {
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--color-border-secondary);
+}
+
+.drive-trip-stat dt {
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 
-.drive-trip-stat strong {
+.drive-trip-stat dd {
+  margin: 4px 0 0;
   color: var(--color-text-primary);
+  font-size: var(--font-size-xl);
+  line-height: 1.2;
   font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
-.drive-trip-sep {
+.drive-trip-stat.has-delay dd {
+  color: var(--color-warning);
+}
+
+.drive-summary-card .detail-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+}
+
+.drive-status-counts {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.drive-availability {
+  margin: var(--space-3) 0 0;
+}
+
+.drive-report .section-label {
+  margin-top: 0;
+}
+
+.drive-report .nearby-camera-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.drive-report .nearby-camera-list:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.drive-report .nearby-camera-frame {
+  width: 100%;
+}
+
+.drive-report .location-nearby-item {
+  min-height: 44px;
+}
+
+.drive-report-chevron {
+  flex: none;
+  margin-left: auto;
   color: var(--color-text-tertiary);
 }
 
-.drive-traffic-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  background: color-mix(in srgb, var(--color-warning) 18%, transparent);
-  color: var(--color-text-primary);
-  border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
+.drive-alert-item .location-nearby-icon {
+  color: var(--color-warning);
+}
+
+.drive-sensor-details {
+  margin-top: var(--space-3);
+}
+
+.drive-sensor-details summary {
+  padding: var(--space-3) 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.drive-report .detail-row dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Mobile Safari must not zoom the page when either route field is focused. */
+@media (hover: none), (pointer: coarse) {
+  .drive-input {
+    font-size: 16px;
+  }
+  .drive-input-row {
+    min-height: 44px;
+  }
+  .drive-swap-btn {
+    width: 40px;
+    height: 44px;
+  }
 }
