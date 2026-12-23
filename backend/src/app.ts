@@ -24,6 +24,7 @@ import { createCameraLocationService } from './services/cameraLocations.js';
 import { createRoadWeatherService } from './services/roadWeather.js';
 import { createHighwaySignService } from './services/highwaySigns.js';
 import { createPlowTruckService } from './services/plowTrucks.js';
+import { createSnowService } from './services/snow.js';
 import { parseIncidentData, parseLaneClosureData } from './services/vt511Events.js';
 import { createAirQualityService } from './services/airQuality.js';
 import { createSkiWebcamService } from './services/skiWebcams.js';
@@ -411,6 +412,43 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
       return { error: 'Plow trucks are unavailable' };
     }
   });
+
+  // Snow at a point: NOHRSC depth, and NWS snowfall reports nearby
+  const snow = createSnowService(`VT-Liveview/1.0 (${env.CONTACT_EMAIL ?? 'weather-app'})`);
+
+  fastify.get('/api/snow/reports', async (_request: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const reports = await snow.getReports();
+      reply.header('Cache-Control', 'public, max-age=300');
+      return { reports };
+    } catch (error) {
+      fastify.log.warn({ err: error }, 'Snowfall reports fetch failed');
+      reply.code(502);
+      return { error: 'Snowfall reports are unavailable' };
+    }
+  });
+
+  fastify.get<{ Querystring: { lat?: string; lon?: string } }>(
+    '/api/snow/depth',
+    async (request, reply) => {
+      const lat = Number(request.query.lat);
+      const lon = Number(request.query.lon);
+      // The Vermont map area (src/utils/urlState.ts)
+      if (!(lat >= 40.5 && lat <= 47.5 && lon >= -77.5 && lon <= -68.5)) {
+        reply.code(400);
+        return { error: 'lat and lon must be within the Vermont map area' };
+      }
+      try {
+        const depth = await snow.getDepth(lat, lon);
+        reply.header('Cache-Control', 'public, max-age=1800');
+        return depth;
+      } catch (error) {
+        fastify.log.warn({ err: error }, 'Snow depth fetch failed');
+        reply.code(502);
+        return { error: 'Snow depth is unavailable' };
+      }
+    },
+  );
 
   // Air quality from EPA AirNow (VTL-75)
   const airQuality = createAirQualityService(env.AIRNOW_API_KEY);

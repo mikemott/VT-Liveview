@@ -1,0 +1,11 @@
+NOUS41 KALY 211634
+PNSALY
+
+Public Information Statement
+National Weather Service Albany NY
+1134 AM EST Mon Dec 21 2026
+
+**METADATA**
+12/21/2026, 0800 AM, VT, Bennington, Bennington, , , 42.87127, -73.18925, SNOW_24, 0.5, Inch, COCORAHS, 24 hour snowfall,
+12/21/2026, 0700 AM, CT, Litchfield, Norfolk, , , 41.99, -73.2, SNOW_24, 3.0, Inch, COCORAHS, 24 hour snowfall,
+$$

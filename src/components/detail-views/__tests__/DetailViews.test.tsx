@@ -21,6 +21,10 @@ import {
 
 // The camera strip has its own tests (NearbyCameras.test.tsx)
 vi.mock('../NearbyCameras', () => ({ default: () => null }));
+// Weather now and snow have their own tests (CurrentHere/SnowHere tests)
+vi.mock('../CurrentHere', () => ({ default: () => null }));
+vi.mock('../SnowHere', () => ({ default: () => null }));
+
 vi.mock('../../../hooks/useForecast', () => ({ useForecast: vi.fn() }));
 // The snow/ice line has its own tests (WinterOutlook.test.tsx)
 vi.mock('../../../hooks/useWinterOutlook', () => ({

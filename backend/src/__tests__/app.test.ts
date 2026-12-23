@@ -11,6 +11,8 @@ import { server } from '../test/msw.js';
 import { skiWebcamHandlers } from '../test/upstreamHandlers.js';
 import { loadJson, loadText } from '../__fixtures__/load.js';
 import { PLOW_URL } from '../services/plowTrucks.js';
+import { DEPTH_URL } from '../services/snow.js';
+import { upstreamHandlers } from '../test/upstreamHandlers.js';
 
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
@@ -766,6 +768,50 @@ describe('plow trucks', () => {
     server.use(http.get(PLOW_URL, () => new HttpResponse(null, { status: 503 })));
     const app = await loadApp();
     expect((await app.inject({ method: 'GET', url: '/api/plow-trucks' })).statusCode).toBe(502);
+  });
+});
+
+describe('snow', () => {
+  it('serves snow depth for a point in the map area, and rejects others', async () => {
+    server.use(
+      http.get(DEPTH_URL, () => HttpResponse.json(loadJson<never>('nohrsc/identify.json'))),
+    );
+    const app = await loadApp();
+    const res = await app.inject({ method: 'GET', url: '/api/snow/depth?lat=44.54&lon=-72.81' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ depthIn: 6.7, validTime: '2026-12-21T12:00:00.000Z' });
+    expect(res.headers['cache-control']).toBe('public, max-age=1800');
+    const far = await app.inject({ method: 'GET', url: '/api/snow/depth?lat=10&lon=10' });
+    expect(far.statusCode).toBe(400);
+  });
+
+  it('returns 502 when the snow analysis is down', async () => {
+    server.use(http.get(DEPTH_URL, () => new HttpResponse(null, { status: 503 })));
+    const app = await loadApp();
+    const res = await app.inject({ method: 'GET', url: '/api/snow/depth?lat=44.5&lon=-72.8' });
+    expect(res.statusCode).toBe(502);
+  });
+
+  it('lists snowfall reports, and 502s when both NWS offices are down', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T18:00:00Z') });
+    try {
+      server.use(...upstreamHandlers);
+      const app = await loadApp();
+      const res = await app.inject({ method: 'GET', url: '/api/snow/reports' });
+      expect(res.statusCode).toBe(200);
+      expect(res.json<{ reports: unknown[] }>().reports).toHaveLength(5);
+
+      server.use(
+        http.get(
+          'https://api.weather.gov/products/types/PNS/locations/:office',
+          () => new HttpResponse(null, { status: 503 }),
+        ),
+      );
+      const down = await loadApp();
+      expect((await down.inject({ method: 'GET', url: '/api/snow/reports' })).statusCode).toBe(502);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
