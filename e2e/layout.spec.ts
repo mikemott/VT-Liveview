@@ -161,6 +161,24 @@ test.describe('layout at other sizes', () => {
       const panel = page.locator('.controls-panel');
       const box = await panel.boundingBox();
       expect(box?.width).toBeLessThanOrEqual(300);
+      const logo = panel.locator('.app-logo');
+      await expect(logo).toBeVisible();
+      // A fixed-height header used to squeeze the seasonal banner on small desktops.
+      await expect
+        .poll(() =>
+          logo.evaluate((el: HTMLImageElement) => {
+            const rect = el.getBoundingClientRect();
+            const header = el.parentElement?.getBoundingClientRect();
+            return (
+              el.naturalWidth > 0 &&
+              !!header &&
+              Math.abs(rect.height - (rect.width * el.naturalHeight) / el.naturalWidth) < 1 &&
+              rect.top >= header.top &&
+              rect.bottom <= header.bottom
+            );
+          }),
+        )
+        .toBe(true);
       await expect(page.getByRole('button', { name: 'Weather radar' })).toHaveAttribute(
         'aria-expanded',
         'false',
