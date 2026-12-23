@@ -2330,7 +2330,10 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
                 onOpen={openRightNow}
                 onShowAll={() => setSheetDetent('half')}
               />
-              {searchBox}
+              <div className="sheet-primary-actions">
+                {searchBox}
+                {checkRoadButton}
+              </div>
               <div ref={setChipStripEl} className="sheet-chip-strip" />
             </>
           }
@@ -2338,7 +2341,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           {nearMeButton}
           {rightNowList}
           <div className="sheet-actions">
-            {checkRoadButton}
             <ShareMenu getShare={getShare} isDark={isDark} variant="panel" />
             <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
           </div>

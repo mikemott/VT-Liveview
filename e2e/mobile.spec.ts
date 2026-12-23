@@ -19,8 +19,7 @@ test.describe('mobile layout', () => {
     expect(box.y + box.height).toBeCloseTo(viewport.height, 0);
     expect(search.y).toBeGreaterThan(box.y);
 
-    // The row: layers that are on first, then important ones that are off,
-    // then "All layers"
+    // Cameras always lead the quick layers, and All layers stays reachable.
     const row = page.getByRole('toolbar', { name: 'Layers' });
     await expect(row.locator('button.filter-chip').first()).toBeVisible();
     const pressed = await row
@@ -28,9 +27,13 @@ test.describe('mobile layout', () => {
       .evaluateAll((els) => els.map((el) => el.getAttribute('aria-pressed')));
     // (A layer that turns itself on later, like rivers in a flood, keeps its
     // place or joins at the end: the row never reshuffles under a finger)
-    expect(pressed[0]).toBe('true');
+    await expect(row.locator('button[data-chip-type]').first()).toHaveAttribute(
+      'data-chip-type',
+      'cameras',
+    );
     expect(pressed).toContain('false');
-    await expect(row.getByRole('button').last()).toHaveText('All layers');
+    await expect(row.getByRole('button', { name: 'All layers' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Check a drive' })).toBeInViewport();
 
     // No menu button, no zoom buttons
     await expect(page.locator('.mobile-menu-toggle')).toHaveCount(0);
@@ -104,6 +107,7 @@ test.describe('mobile layout', () => {
     const row = page.getByRole('toolbar', { name: 'Layers' });
     const rowChip = row.locator('button.filter-chip[data-chip-type="traffic"]');
     await expect(rowChip).toHaveAttribute('aria-pressed', 'true');
+    await rowChip.scrollIntoViewIfNeeded();
     const place = await rowChip.boundingBox();
     await rowChip.click();
     // Turned off: it stays where it was, and the list agrees
@@ -116,6 +120,28 @@ test.describe('mobile layout', () => {
     await expect(listChip).toHaveAttribute('aria-pressed', 'false');
     await listChip.click();
     await expect(rowChip).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('expanded forecast fits all day and night periods without horizontal scrolling', async ({
+    page,
+  }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: /^Weather forecast:/ }).click();
+    const periods = page.locator('.forecast-cards');
+    await expect(periods.locator('button').first()).toBeVisible();
+    expect(await periods.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const widths = await periods
+      .locator('button')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+    expect(widths.length).toBeGreaterThan(1);
+    expect(widths.every((width) => width > 150)).toBe(true);
+  });
+
+  test('Check a drive opens directly from the resting sheet', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Check a drive' }).click();
+    await expect(page.getByRole('region', { name: 'Details' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Details' })).toContainText('Check a drive');
   });
 
   test('a detail card opens at half height with the map in view, and closes back to the controls', async ({

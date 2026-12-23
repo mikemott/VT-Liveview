@@ -34,9 +34,17 @@ function hasReported(timestamp: string | null | undefined, now: Date): boolean {
 /** Suggestions are display-only; they never change layer visibility. */
 export function suggestLayers(conditions: Conditions, now: Date = new Date()): LayerSuggestions {
   const suggestions: LayerSuggestions = {};
-  const risks = conditions.roadWeather
-    .filter((s) => hasReported(s.observedAt, now) && !getObservationAge(s.observedAt, now).isStale)
-    .map(getRoadRisk);
+  const freshRoadWeather = conditions.roadWeather.filter(
+    (s) => hasReported(s.observedAt, now) && !getObservationAge(s.observedAt, now).isStale,
+  );
+  const risks = freshRoadWeather.map(getRoadRisk);
+  if (
+    freshRoadWeather.some(
+      (s) => /snow|slush/i.test(s.surface ?? '') || /snow|sleet/i.test(s.precip ?? ''),
+    )
+  ) {
+    suggestions.plowTrucks = 'Snow or winter precipitation reported at road weather stations';
+  }
   if (risks.includes('hazard')) suggestions.roadWeather = 'Slippery road conditions reported';
   else if (risks.includes('freezing')) suggestions.roadWeather = 'Freezing pavement reported';
 

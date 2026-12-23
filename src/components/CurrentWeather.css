@@ -598,3 +598,82 @@ button.forecast-card:focus-visible,
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
 }
+
+/* Center the reading as a group, leaving the disclosure affordance on the right. */
+.weather-main {
+  position: relative;
+  justify-content: center;
+  padding-right: 22px;
+  padding-left: 22px;
+}
+.weather-main .weather-info {
+  flex: 0 1 auto;
+  align-items: center;
+}
+.weather-main .expand-indicator {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.current-weather.mobile.collapsed {
+  box-sizing: border-box;
+  width: 156px;
+  padding: 8px 6px;
+}
+.current-weather.mobile.collapsed .weather-main {
+  padding: 0 18px;
+}
+.current-weather.mobile.collapsed .weather-main .expand-indicator {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.current-weather.mobile.collapsed .temp-value {
+  font-size: var(--font-size-3xl);
+}
+.current-weather.mobile.collapsed .temp-unit {
+  font-size: var(--font-size-lg);
+}
+.current-weather.mobile.expanded {
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: min(70vh, calc(100vh - var(--sheet-peek, 140px) - 24px));
+  max-height: min(70dvh, calc(100dvh - var(--sheet-peek, 140px) - 24px));
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+/* Preserve the six real day/night periods; each row opens its own hours. */
+.current-weather.mobile .forecast-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+.current-weather.mobile .forecast-cards .forecast-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px 52px;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  gap: 8px;
+  padding: 5px 10px;
+  text-align: left;
+}
+.current-weather.mobile .forecast-period-label {
+  text-align: left;
+}
+.current-weather.mobile .forecast-cards .forecast-period-label {
+  font-size: var(--font-size-sm);
+  text-transform: none;
+}
+.current-weather.mobile .forecast-cards .forecast-temperature {
+  text-align: right;
+  font-size: var(--font-size-xl);
+}
+.current-weather.mobile .forecast-hours {
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+}
+
+.current-weather.mobile.collapsed .weather-icon {
+  flex-shrink: 0;
+}

@@ -68,6 +68,14 @@ describe('layer suggestions', () => {
     ).toEqual({});
   });
 
+  it('promotes plows for fresh road weather reports of snow, even without truck telemetry', () => {
+    const snow = makeRoadWeatherStation({ observedAt: winter.toISOString(), precip: 'Snow' });
+    expect(suggestLayers({ ...empty, roadWeather: [snow] }, winter).plowTrucks).toMatch(/Snow/);
+    expect(
+      suggestLayers({ ...empty, roadWeather: [{ ...snow, observedAt: null }] }, winter).plowTrucks,
+    ).toBeUndefined();
+  });
+
   it('requires recent plow telemetry and meaningful travel, not just a truck in the feed', () => {
     expect(suggestLayers({ ...empty, plowTrucks: [truck] }, winter).plowTrucks).toBeDefined();
     expect(

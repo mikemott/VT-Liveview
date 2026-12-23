@@ -500,7 +500,7 @@ describe('TravelLayer', () => {
     expect(screen.getByRole('button', { name: 'Out of season (1)' })).toBeInTheDocument();
   });
 
-  it('phone bar: layers that are on, then important ones that are off, then All layers', async () => {
+  it('phone bar: cameras and traffic first, with stable toggles and All layers', async () => {
     const strip = document.createElement('div');
     document.body.appendChild(strip);
     const onOpenAllLayers = vi.fn();
@@ -523,7 +523,7 @@ describe('TravelLayer', () => {
       );
     // On: road reports (tier 1), rivers (3). Off but important: stations and
     // traffic (1), cameras (2), ski in December. Air quality (3) waits for All layers
-    expect(types()).toEqual(['reports', 'rivers', 'weather', 'traffic', 'cameras', 'ski']);
+    expect(types()).toEqual(['cameras', 'traffic', 'reports', 'rivers', 'weather', 'ski']);
 
     // Turning rivers off keeps its place in the row
     rerender(
@@ -537,7 +537,7 @@ describe('TravelLayer', () => {
         onToggleAirQuality={vi.fn()}
       />,
     );
-    expect(types()).toEqual(['reports', 'rivers', 'weather', 'traffic', 'cameras', 'ski']);
+    expect(types()).toEqual(['cameras', 'traffic', 'reports', 'rivers', 'weather', 'ski']);
     expect(strip.querySelector('[data-chip-type="rivers"]')).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -545,6 +545,32 @@ describe('TravelLayer', () => {
 
     fireEvent.click(within(strip).getByRole('button', { name: 'All layers' }));
     expect(onOpenAllLayers).toHaveBeenCalled();
+    strip.remove();
+  });
+
+  it('promotes plows behind cameras as snow reports arrive without enabling the layer', async () => {
+    const strip = document.createElement('div');
+    document.body.appendChild(strip);
+    const mobileProps = {
+      ...props,
+      chipStripContainer: strip,
+      onToggleCameras: vi.fn(),
+      onTogglePlows: vi.fn(),
+    };
+    const { rerender } = render(<TravelLayer {...mobileProps} />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    rerender(<TravelLayer {...mobileProps} suggestions={{ plowTrucks: 'Snow reported' }} />);
+    const chips = strip.querySelectorAll('button[data-chip-type]');
+    expect(chips[0]).toHaveAttribute('data-chip-type', 'cameras');
+    expect(chips[1]).toHaveAttribute('data-chip-type', 'plows');
+    expect(chips[1]).toHaveAttribute('aria-pressed', 'false');
+    rerender(
+      <TravelLayer {...mobileProps} showPlows suggestions={{ plowTrucks: 'Snow reported' }} />,
+    );
+    expect(strip.querySelectorAll('button[data-chip-type]')[1]).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     strip.remove();
   });
 

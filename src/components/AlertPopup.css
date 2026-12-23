@@ -151,9 +151,31 @@
 /* Phones: full width, below the weather card and the theme/share buttons */
 @media (max-width: 768px), (max-height: 500px) {
   .alert-popup-anchor {
-    top: 96px;
-    left: 16px;
-    right: 16px;
+    top: var(--space-3);
+    left: var(--space-3);
+    right: auto;
+    width: calc(100% - 168px);
+    justify-content: flex-start;
+  }
+
+  .alert-popup-pill {
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: var(--font-size-sm);
+  }
+
+  .alert-popup-pill svg {
+    flex: none;
+  }
+
+  .alert-popup-anchor:has(.alert-popup) {
+    top: var(--weather-bottom, 70px);
+    width: auto;
+    right: var(--space-3);
+  }
+
+  .weather-map-container.phone:has(.current-weather.expanded) .alert-popup-anchor {
+    visibility: hidden;
   }
 
   .alert-popup .alerts-list {

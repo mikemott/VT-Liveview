@@ -355,12 +355,10 @@ test.describe('right now', () => {
 test.describe('check a drive', () => {
   test('lets users pick two Vermont places and shows the route summary', async ({
     page,
-    isMobile,
     consoleErrors,
   }) => {
     await openApp(page);
-    const controls = await openControls(page, isMobile);
-    await controls.getByRole('button', { name: /Check a drive/ }).click();
+    await page.getByRole('button', { name: /Check a drive/ }).click();
 
     const panel = page.locator('.detail-panel');
     await expect(panel).toHaveClass(/\bopen\b/);

@@ -256,26 +256,50 @@ function ChipStrip({
   onOpenAll?: () => void;
 }) {
   const [order, setOrder] = useState<string[]>(() => chips.map((c) => c.chipType));
-  // Remember newcomers, so they keep their place once they're off again
-  // (state adjusted while rendering, React's pattern for derived state)
+  // Keep cameras first, followed by condition-based recommendations. Remember
+  // promoted chips for this session so toggling one never moves it under a finger.
+  const [promoted, setPromoted] = useState<string[]>([]);
+  const suggestions = chips.filter((c) => c.suggestion).map((c) => c.chipType);
+  const additions = suggestions.filter((type) => !promoted.includes(type));
+  if (additions.length > 0) setPromoted([...promoted, ...additions]);
   const added = chips.map((c) => c.chipType).filter((type) => !order.includes(type));
   if (added.length > 0) setOrder([...order, ...added]);
   const byType = new Map(allChips.map((c) => [c.chipType, c]));
-  const shown = [...order, ...added]
+  const priority = [...promoted, ...additions];
+  // A snow/plow recommendation earns the next spot after cameras.
+  const shown = [
+    ...new Set([
+      'cameras',
+      ...priority.filter((type) => type === 'plows'),
+      ...priority,
+      'traffic',
+      ...order,
+      ...added,
+    ]),
+  ]
     .map((type) => byType.get(type))
     .filter((c): c is FilterChipProps => c !== undefined);
 
   return (
     <div className={`chip-strip ${isDark ? 'dark' : ''}`} role="toolbar" aria-label="Layers">
-      {shown.map((chip) => (
-        <FilterChip key={chip.chipType} {...chip} />
-      ))}
+      <div className="chip-strip-scroll">
+        {shown.map((chip) => (
+          <FilterChip key={chip.chipType} {...chip} />
+        ))}
+      </div>
       {onOpenAll && (
-        <button type="button" className="filter-chip chip-strip-all" onClick={onOpenAll}>
+        <button
+          type="button"
+          className="filter-chip chip-strip-all"
+          aria-label="All layers"
+          onClick={onOpenAll}
+        >
           <span className="chip-icon">
             <Layers size={14} strokeWidth={2.5} aria-hidden="true" />
           </span>
-          <span className="chip-label">All layers</span>
+          <span className="chip-label" aria-hidden="true">
+            Layers
+          </span>
         </button>
       )}
     </div>
