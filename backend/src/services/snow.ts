@@ -182,23 +182,32 @@ export function createSnowService(userAgent: string, now: () => Date = () => new
           `${NWS_API}/products/types/PNS/locations/${office}`,
           'application/ld+json',
         );
-        const recent = (list['@graph'] ?? [])
+        if (!Array.isArray(list?.['@graph'])) {
+          throw new Error('Invalid NWS snowfall product list');
+        }
+        const recent = list['@graph']
           .filter((p) => Date.parse(p.issuanceTime) >= cutoff)
           .slice(0, MAX_STATEMENTS);
         const texts = await Promise.allSettled(
           recent.map((p) => get<{ productText?: string }>(p['@id'], 'application/ld+json')),
         );
-        return texts
-          .filter(
-            (t): t is PromiseFulfilledResult<{ productText?: string }> => t.status === 'fulfilled',
-          )
-          .map((t) => parseStatement(t.value.productText ?? ''));
+        const statements = texts.flatMap((t) => {
+          if (t.status !== 'fulfilled') return [];
+          const text = t.value?.productText;
+          return typeof text === 'string' && text.trim() ? [parseStatement(text)] : [];
+        });
+        if (recent.length > 0 && statements.length === 0) {
+          throw new Error('NWS snowfall products are unavailable');
+        }
+        return statements;
       }),
     );
-    if (perOffice.every((r) => r.status === 'rejected')) {
+    const statements = perOffice.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+    // An empty list is valid, but it cannot establish a clear report when another
+    // office failed and we could not read any of its recent products.
+    if (statements.length === 0 && perOffice.some((r) => r.status === 'rejected')) {
       throw new Error('NWS snowfall reports are unavailable');
     }
-    const statements = perOffice.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
     return mergeReports(statements, at);
   });
 

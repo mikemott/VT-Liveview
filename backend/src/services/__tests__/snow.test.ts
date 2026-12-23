@@ -99,6 +99,32 @@ describe('createSnowService', () => {
     await expect(createSnowService('test', () => NOW).getReports()).rejects.toThrow(/unavailable/);
   });
 
+  it('rejects when all recent product fetches fail despite successful lists', async () => {
+    server.use(
+      http.get(
+        'https://api.weather.gov/products/:id',
+        () => new HttpResponse(null, { status: 503 }),
+      ),
+      ...upstreamHandlers,
+    );
+    await expect(createSnowService('test', () => NOW).getReports()).rejects.toThrow(/unavailable/);
+  });
+
+  it('accepts genuinely empty lists and rejects malformed lists', async () => {
+    server.use(
+      http.get('https://api.weather.gov/products/types/PNS/locations/:office', () =>
+        HttpResponse.json({ '@graph': [] }),
+      ),
+    );
+    await expect(createSnowService('test', () => NOW).getReports()).resolves.toEqual([]);
+    server.use(
+      http.get('https://api.weather.gov/products/types/PNS/locations/:office', () =>
+        HttpResponse.json({ error: 'upstream unavailable' }),
+      ),
+    );
+    await expect(createSnowService('test', () => NOW).getReports()).rejects.toThrow(/unavailable/);
+  });
+
   it('caches depth by rounded point', async () => {
     let calls = 0;
     server.use(
