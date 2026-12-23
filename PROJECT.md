@@ -8,6 +8,14 @@ there, not here.
 
 _Last updated: 2026-10-28 (VTL-46, main @ 38e364b)_
 
+## Audience: Vermont only
+
+VT LiveView is a Vermont-only app. Anything that reaches people on its
+behalf targets Vermont: ad and boost audiences are **Vermont**, never the
+United States (Meta's boost flow defaults to the whole US, so change it
+before publishing), and posts are written for Vermonters. Nearby NY, NH and
+MA data appears only where it helps Vermont border towns.
+
 ## Current state
 
 - **Production:** frontend on Cloudflare Pages (vtliveview.com), backend on Fly.io (`vt-liveview-api`, region `bos`, Node 22).

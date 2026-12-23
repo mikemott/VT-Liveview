@@ -5,16 +5,12 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ExternalLink, Route, ZapOff } from 'lucide-react';
-import WinterOutlook from '../WinterOutlook';
 import { useForecast } from '../../hooks/useForecast';
-import { fetchCurrentWeather } from '../../services/graphqlClient';
 import { fetchPlowTrucks } from '../../services/plowApi';
 import { LAYER_STYLES, layerColorVars, type LayerStyleKey } from '../../config/layers';
 import type { DetailPanelContent } from '../../types/detailPanel';
-import { roundWeatherCoord } from '../../utils/lastWeather';
 import { formatMiles } from '../../utils/locationContext';
 import { findTownCenter, formatOutageCount } from '../../utils/powerOutages';
-import { bothUnits } from '../../utils/temperature';
 import { cToF, describeRoadRisk } from '../../utils/roadWeather';
 import { signMessage } from '../../utils/highwaySigns';
 import type { NearMeContext } from '../../utils/nearMe';
@@ -22,6 +18,8 @@ import { buildNearMe } from '../../utils/nearMe';
 import { nwsPointForecastUrl, SOURCES } from '../../utils/sourceLinks';
 import { DetailHeader, DetailSource } from './DetailParts';
 import NearbyCameras from './NearbyCameras';
+import CurrentHere from './CurrentHere';
+import SnowHere from './SnowHere';
 import './DetailViews.css';
 
 interface NearMeDetailProps {
@@ -45,13 +43,6 @@ const TONE_WORD = { ok: 'Clear', warn: 'Caution', bad: 'Problem' } as const;
 
 export default function NearMeDetail({ coordinates, context, onOpen, isDark }: NearMeDetailProps) {
   const { lat, lng } = coordinates;
-  const qLat = roundWeatherCoord(lat);
-  const qLng = roundWeatherCoord(lng);
-  const { data: now } = useQuery({
-    queryKey: ['currentWeather', qLat, qLng],
-    queryFn: () => fetchCurrentWeather(qLat, qLng),
-    staleTime: 5 * 60 * 1000,
-  });
   const { data: forecast } = useForecast({ lat, lng, enabled: true });
   // Plows load here even when their layer is off
   const { data: plows } = useQuery({
@@ -130,8 +121,6 @@ export default function NearMeDetail({ coordinates, context, onOpen, isDark }: N
     });
   }
 
-  const temp =
-    now && now.temperature !== null ? bothUnits(now.temperature, now.temperatureUnit).f : null;
   const periods = forecast?.forecast?.slice(0, 2) ?? [];
   const town = near?.town;
 
@@ -161,17 +150,7 @@ export default function NearMeDetail({ coordinates, context, onOpen, isDark }: N
 
       <div className="detail-section near-me-now">
         <div className="section-label">Weather</div>
-        {temp !== null && now ? (
-          <p className="near-me-weather">
-            <span className="near-me-temp">{temp}°F</span> {now.description}
-            {now.windSpeed && !/^0\b/.test(now.windSpeed)
-              ? ` · wind ${[now.windDirection, now.windSpeed].filter(Boolean).join(' ')}`
-              : ''}
-          </p>
-        ) : (
-          <p className="detail-note">Loading the latest observation…</p>
-        )}
-        <WinterOutlook lat={lat} lng={lng} className="location-winter-outlook" />
+        <CurrentHere lat={lat} lng={lng} />
         {periods.length > 0 && (
           <ul className="location-forecast">
             {periods.map((p) => (
@@ -189,6 +168,8 @@ export default function NearMeDetail({ coordinates, context, onOpen, isDark }: N
           </ul>
         )}
       </div>
+
+      <SnowHere lat={lat} lng={lng} />
 
       <NearbyCameras
         lat={lat}

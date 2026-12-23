@@ -18,6 +18,9 @@ export const defaultHandlers = [
     HttpResponse.json({ configured: false, current: null, forecast: [] }),
   ),
   http.get('*/api/climate/today', () => new HttpResponse(null, { status: 502 })),
+  // Snow: no reports and no analysis by default, which shows no snow lines
+  http.get('*/api/snow/reports', () => HttpResponse.json({ reports: [] })),
+  http.get('*/api/snow/depth', () => HttpResponse.json({ depthIn: null, validTime: null })),
   graphql.query('WinterOutlook', () =>
     HttpResponse.json({
       data: {

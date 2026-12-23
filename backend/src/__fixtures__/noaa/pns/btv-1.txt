@@ -1,0 +1,12 @@
+NOUS41 KBTV 211427
+PNSBTV
+
+Public Information Statement
+National Weather Service Burlington VT
+927 AM EST Mon Dec 21 2026
+
+**METADATA**
+12/21/2026, 0700 AM, VT, Chittenden, Williston, , , 44.4367, -73.07155, SNOW_24, 2.3, Inch, COCORAHS, 24 hour snowfall,
+12/21/2026, 0600 AM, VT, Chittenden, , , , 44.617391372426, -73.15282570519534, SNOW, 1, Inch, NWS Employee, Storm total snowfall,
+12/20/2026, 0700 AM, VT, Rutland, 1 N Rutland, , , 43.6253, -72.9781, SNOW_24, bad, Inch, COOP, 24 hour snowfall,
+$$
