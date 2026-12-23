@@ -14,7 +14,7 @@ import type {
 } from '../services/powerOutageApi';
 import { pointInGeometry } from './geo';
 
-/** Auto-show the Power outages layer during significant events */
+/** Significant-event thresholds for notifications and layer suggestions. */
 export const AUTO_SHOW_STATEWIDE_CUSTOMERS = 250;
 export const AUTO_SHOW_TOWN_CUSTOMERS = 100;
 
@@ -103,6 +103,39 @@ export function shouldAutoShowOutages(snapshot: PowerOutagesSnapshot | null): bo
   if (!snapshot) return false;
   if (snapshot.summary.totalCustomersOut >= AUTO_SHOW_STATEWIDE_CUSTOMERS) return true;
   return snapshot.towns.some((t) => t.customersOut >= AUTO_SHOW_TOWN_CUSTOMERS);
+}
+
+/** A visible map rectangle; no device location is needed. */
+export interface OutageViewport {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+}
+
+/** Prefer the largest affected town in view; fall back to the statewide leader. */
+export function preferredOutageTown(
+  towns: readonly TownOutage[],
+  viewport?: OutageViewport | null,
+): TownOutage | undefined {
+  let largest: TownOutage | undefined;
+  let local: TownOutage | undefined;
+  for (const town of towns) {
+    if (town.customersOut <= 0) continue;
+    if (!largest || town.customersOut > largest.customersOut) largest = town;
+    if (!viewport) continue;
+    const center = findTownCenter(town.name);
+    if (
+      center &&
+      center.lng >= viewport.west &&
+      center.lng <= viewport.east &&
+      center.lat >= viewport.south &&
+      center.lat <= viewport.north &&
+      (!local || town.customersOut > local.customersOut)
+    )
+      local = town;
+  }
+  return local ?? largest;
 }
 
 /** Normalize town names across vtoutages.org ("St. Albans Town", "Rutland") and VCGI ("Saint Albans Town", "Rutland Town") */

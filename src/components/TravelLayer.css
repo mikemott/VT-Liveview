@@ -826,3 +826,23 @@
 .filter-group-toggle svg {
   flex-shrink: 0;
 }
+
+/* Suggested is deliberately distinct from active; it does not switch the layer on. */
+.filter-chip.suggested {
+  border-color: #a16207;
+  border-style: dashed;
+}
+.dark .filter-chip.suggested {
+  border-color: #fbbf24;
+}
+.group-suggested-count {
+  color: #854d0e;
+}
+.dark .group-suggested-count {
+  color: #fde68a;
+}
+.layer-suggestion-note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  margin: var(--space-2) 0 0;
+}

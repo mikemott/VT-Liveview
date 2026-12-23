@@ -3,7 +3,7 @@
  * gauge at or forecast to reach action stage or flooding takes the NWS
  * category color; gauges without a current reading are dimmed.
  */
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { fetchRiverGauges, type RiverGauge } from '../services/riverApi';
 import { useLayerData } from '../hooks/useLayerData';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
@@ -15,6 +15,8 @@ import type { MapLibreMap } from '../types';
 interface RiverLayerProps {
   map: MapLibreMap | null;
   visible: boolean;
+  /** Automatic mode shows only gauges at or forecast to reach minor flood stage. */
+  floodOnly?: boolean;
   onSelect: (gauge: RiverGauge) => void;
   /** Called after each successful fetch (search, shared links) */
   onLoaded?: (gauges: RiverGauge[]) => void;
@@ -56,9 +58,13 @@ function buildRiverMarker(gauge: RiverGauge): BuiltMarker {
   return { lngLat: [gauge.lng, gauge.lat], element };
 }
 
-function RiverLayer({ map, visible, onSelect, onLoaded }: RiverLayerProps) {
+function RiverLayer({ map, visible, floodOnly = false, onSelect, onLoaded }: RiverLayerProps) {
   const gauges = useLayerData(!!map, fetchRiverGauges, REFRESH_MS, onLoaded, 'river gauges');
-  useMapMarkers(map, visible, gauges, buildRiverMarker, onSelect);
+  const shown = useMemo(
+    () => (floodOnly ? gauges.filter((g) => riverSeverity(g) >= 2) : gauges),
+    [gauges, floodOnly],
+  );
+  useMapMarkers(map, visible, shown, buildRiverMarker, onSelect);
   return null;
 }
 

@@ -24,6 +24,8 @@ import type { MapLibreMap } from '../types';
 interface PlowLayerProps {
   map: MapLibreMap | null;
   visible: boolean;
+  /** Poll more slowly when hidden, to support contextual layer suggestions. */
+  load?: boolean;
   isDark: boolean;
   /** Current map zoom; below 9.5 nearby plows cluster to prevent highway overlap */
   currentZoom?: number | undefined;
@@ -92,13 +94,20 @@ function buildPlowClusterMarker(cluster: MarkerCluster<PlowTruck>): BuiltMarker 
 function PlowLayer({
   map,
   visible,
+  load = false,
   isDark,
   currentZoom,
   mapStyleVersion,
   onSelect,
   onLoaded,
 }: PlowLayerProps) {
-  const all = useLayerData(!!map && visible, fetchPlowTrucks, REFRESH_MS, onLoaded, 'plow trucks');
+  const all = useLayerData(
+    !!map && (visible || load),
+    fetchPlowTrucks,
+    visible ? REFRESH_MS : 5 * REFRESH_MS,
+    onLoaded,
+    'plow trucks',
+  );
   // A truck silent for hours has finished its shift
   const trucks = useMemo(
     () => all.filter((t) => minutesSinceReport(t) <= PLOW_GONE_MINUTES),
