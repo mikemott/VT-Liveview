@@ -174,10 +174,10 @@ test.describe('layout at other sizes', () => {
               el.naturalWidth > 0 &&
               !!header &&
               Math.abs(rect.height - (rect.width * el.naturalHeight) / el.naturalWidth) < 1 &&
-              rect.left >= header.left + 6 &&
-              rect.right <= header.right - 6 &&
+              Math.abs(rect.left - header.left) < 1 &&
+              Math.abs(rect.right - header.right) < 1 &&
               rect.top >= header.top + 4 &&
-              rect.bottom <= header.bottom - 4 &&
+              rect.bottom <= header.bottom &&
               style.borderTopLeftRadius === '0px' &&
               style.borderTopRightRadius === '0px' &&
               style.borderBottomLeftRadius === '0px' &&

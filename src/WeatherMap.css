@@ -1017,8 +1017,8 @@
   flex: 0 0 auto;
   height: auto;
   min-height: 0;
-  /* Inset the rectangular artwork from the panel's rounded corners. */
-  padding: 6px 8px;
+  /* Move the full-width banner below the rounded top edge without scaling it. */
+  padding: var(--panel-border-radius) 0 0;
 }
 
 .controls-panel .app-logo {
