@@ -39,6 +39,22 @@ export const defaultHandlers = [
   http.get('*/api/ski-webcams', () =>
     HttpResponse.json({ checkedAt: '2026-11-18T00:00:00Z', youtubeLookup: false, resorts: {} }),
   ),
+  http.get('*/api/power-outages', () =>
+    HttpResponse.json({
+      summary: {
+        totalCustomersOut: 0,
+        affectedTowns: 0,
+        activeEvents: 0,
+        gmpEnriched: true,
+        gmpOutlook: null,
+        updatedAt: '2026-10-16T15:55:00.000Z',
+      },
+      utilities: [],
+      towns: [],
+      gmpIncidents: [],
+      gmpPlanned: [],
+    }),
+  ),
 ];
 
 export const server = setupServer(...defaultHandlers);

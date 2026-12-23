@@ -1,0 +1,41 @@
+[
+  {
+    "townId": 100,
+    "name": "Danville",
+    "code": "danville",
+    "totalCustomers": "12",
+    "utilities": [
+      {
+        "utility_id": 4,
+        "name": "GMP",
+        "code": "gmp",
+        "description": "Green Mountain Power",
+        "url": "https://greenmountainpower.com/outages",
+        "customerCount": "12"
+      }
+    ]
+  },
+  {
+    "townId": 188,
+    "name": "Cambridge",
+    "code": "cambridge",
+    "totalCustomers": "6",
+    "utilities": [
+      {
+        "utility_id": 16,
+        "name": "VEC",
+        "code": "vec",
+        "description": "Vermont Electric Cooperative",
+        "url": "https://vermontelectric.coop/outages",
+        "customerCount": "6"
+      }
+    ]
+  },
+  {
+    "townId": 95,
+    "name": "Addison",
+    "code": "addison",
+    "totalCustomers": "0",
+    "utilities": []
+  }
+]

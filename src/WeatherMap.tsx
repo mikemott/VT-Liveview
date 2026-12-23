@@ -22,10 +22,17 @@ import type { AirQualityMonitor } from './services/airQualityApi';
 import RiverLayer from './components/RiverLayer';
 import EvChargerLayer from './components/EvChargerLayer';
 import FireDangerLayer from './components/FireDangerLayer';
+import PowerOutageLayer from './components/PowerOutageLayer';
 import FerryLayer from './components/FerryLayer';
 import { FERRIES, type Ferry } from './data/ferries';
 import { getFerryStatus, type FerryStatus } from './utils/ferries';
 import { areaView, type FireDanger, type FireDangerArea } from './services/fireDangerApi';
+import type {
+  OutageIncidentView,
+  OutageTownView,
+  PowerOutagesSnapshot,
+} from './services/powerOutageApi';
+import { findTownCenter, shouldAutoShowOutages } from './utils/powerOutages';
 import type { EvCharger } from './services/evChargerApi';
 import type { RiverGauge } from './services/riverApi';
 import { floodSeverity, worstCategory } from './utils/rivers';
@@ -276,6 +283,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       riverGauges: null, // Auto: on while any gauge is flooding or forecast to (VTL-81)
       evChargers: false, // Off by default (VTL-81)
       fireDanger: false, // Off by default: fall ratings sit at High for weeks, so auto-show kept it on
+      powerOutages: null, // Auto: on while >= 250 customers out statewide or >= 100 in any town
       ferries: false, // Off by default (VTL-81)
       seasonalRoads: false, // Off by default: stations, traffic and collisions only
     };
@@ -1022,6 +1030,10 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         return { type: 'ev', id: detailPanelContent.data.id };
       case 'fireDanger':
         return { type: 'fire', id: detailPanelContent.data.id };
+      case 'outageTown':
+        return { type: 'outage', id: detailPanelContent.data.id };
+      case 'outageIncident':
+        return { type: 'outage-inc', id: detailPanelContent.data.id };
       case 'ski':
         return { type: 'poi', kind: 'ski', id: detailPanelContent.data.id };
       case 'beach':
@@ -1066,6 +1078,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         'riverGauges',
         'evChargers',
         'fireDanger',
+        'powerOutages',
         'ferries',
         'seasonalRoads',
       ] as const
@@ -1424,6 +1437,58 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     setDetailPanelContent({ type: 'fireDanger', data: areaView(area, danger) });
   }, []);
 
+  // Power outages: auto-show during significant events, What's here? context, and shared-link restore
+  const [powerOutages, setPowerOutages] = useState<PowerOutagesSnapshot | null>(null);
+  const handlePowerOutagesLoaded = useCallback(
+    (loaded: PowerOutagesSnapshot): void => {
+      setPowerOutages(loaded);
+      setAutoShow('powerOutages', shouldAutoShowOutages(loaded));
+      const pending = pendingSelection.current;
+      if (pending?.type === 'outage') {
+        pendingSelection.current = undefined;
+        const town = loaded.towns.find((t) => t.code === pending.id);
+        if (town) {
+          const center = findTownCenter(town.name);
+          setDetailPanelContent({
+            type: 'outageTown',
+            data: {
+              id: town.code,
+              name: center?.name ?? town.name,
+              county: center?.county ?? null,
+              lat: center?.lat ?? 44.26,
+              lng: center?.lng ?? -72.58,
+              town,
+              snapshot: loaded,
+            },
+          });
+        }
+      } else if (pending?.type === 'outage-inc') {
+        pendingSelection.current = undefined;
+        const inc = loaded.gmpIncidents.find((i) => i.id === pending.id);
+        if (inc) {
+          setDetailPanelContent({
+            type: 'outageIncident',
+            data: {
+              id: inc.id,
+              name: `${inc.town} power outage`,
+              lat: inc.lat,
+              lng: inc.lng,
+              incident: inc,
+              snapshot: loaded,
+            },
+          });
+        }
+      }
+    },
+    [setAutoShow],
+  );
+  const handleOutageTownClick = useCallback((view: OutageTownView): void => {
+    setDetailPanelContent({ type: 'outageTown', data: view });
+  }, []);
+  const handleOutageIncidentClick = useCallback((view: OutageIncidentView): void => {
+    setDetailPanelContent({ type: 'outageIncident', data: view });
+  }, []);
+
   // EV chargers (VTL-81): latest list for search, and shared-link restore
   const [evChargers, setEvChargers] = useState<EvCharger[]>([]);
   const handleEvChargersLoaded = useCallback((loaded: EvCharger[]): void => {
@@ -1741,6 +1806,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           signs: highwaySigns,
           incidents,
           plows: plowTrucks,
+          powerOutages,
         }),
       };
     }
@@ -1753,6 +1819,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         roadWeather,
         cameras,
         incidents,
+        powerOutages,
       }),
     };
   }, [
@@ -1767,6 +1834,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     incidents,
     highwaySigns,
     plowTrucks,
+    powerOutages,
   ]);
 
   // Opening an alert or nearby item from the "What's here?" panel
@@ -1802,10 +1870,11 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           fire: fireDanger,
           roadWeather,
           signs: highwaySigns,
+          outages: powerOutages,
         },
         isLayerVisible,
       ),
-    [riverGauges, airMonitors, fireDanger, roadWeather, highwaySigns, isLayerVisible],
+    [riverGauges, airMonitors, fireDanger, roadWeather, highwaySigns, powerOutages, isLayerVisible],
   );
 
   // Opening one turns its layer on (so it leaves the list), flies to it and opens its card
@@ -1840,6 +1909,21 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           flyTo(st.lng, st.lat);
           handleRoadWeatherClick(st);
         }
+      } else if (item.kind === 'outage') {
+        const town = powerOutages?.towns.find((t) => t.code === item.id);
+        if (town && powerOutages) {
+          const center = findTownCenter(town.name);
+          if (center) flyTo(center.lng, center.lat);
+          handleOutageTownClick({
+            id: town.code,
+            name: center?.name ?? town.name,
+            county: center?.county ?? null,
+            lat: center?.lat ?? 44.26,
+            lng: center?.lng ?? -72.58,
+            town,
+            snapshot: powerOutages,
+          });
+        }
       } else {
         const sign = highwaySigns.find((x) => x.id === item.id);
         if (sign) {
@@ -1854,11 +1938,13 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       fireDanger,
       roadWeather,
       highwaySigns,
+      powerOutages,
       handleRiverGaugeClick,
       handleAirMonitorClick,
       handleFireDangerClick,
       handleRoadWeatherClick,
       handleHighwaySignClick,
+      handleOutageTownClick,
     ],
   );
 
@@ -2041,6 +2127,9 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           onToggleEvChargers={() => toggleLayer('evChargers')}
           showFireDanger={isLayerVisible('fireDanger')}
           onToggleFireDanger={() => toggleLayer('fireDanger')}
+          showPowerOutages={isLayerVisible('powerOutages')}
+          onTogglePowerOutages={() => toggleLayer('powerOutages')}
+          powerOutageCount={powerOutages?.summary.affectedTowns ?? 0}
           showFerries={isLayerVisible('ferries')}
           onToggleFerries={() => toggleLayer('ferries')}
           showSeasonalRoads={isLayerVisible('seasonalRoads')}
@@ -2207,6 +2296,18 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           mapStyleVersion={mapStyleVersion}
           onSelect={handleFireDangerClick}
           onLoaded={handleFireDangerLoaded}
+        />
+      )}
+
+      {/* Power outages (vtoutages.org statewide + GMP GeoJSON enrichment) */}
+      {mapLoaded && (
+        <PowerOutageLayer
+          map={map.current}
+          visible={isLayerVisible('powerOutages')}
+          mapStyleVersion={mapStyleVersion}
+          onSelectTown={handleOutageTownClick}
+          onSelectIncident={handleOutageIncidentClick}
+          onLoaded={handlePowerOutagesLoaded}
         />
       )}
 

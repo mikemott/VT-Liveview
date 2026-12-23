@@ -104,6 +104,14 @@ export const SOURCES = {
     name: 'Vermont Forests, Parks & Recreation',
     href: 'https://fpr.vermont.gov/forest/wildland-fire/monitoring-fire-danger',
   },
+  vtOutages: {
+    name: 'Vermont Electric Utilities (vtoutages.org)',
+    href: 'https://vtoutages.org/',
+  },
+  gmp: {
+    name: 'Green Mountain Power',
+    href: 'https://greenmountainpower.com/outages',
+  },
   vcgi: { name: 'VCGI', href: 'https://vcgi.vermont.gov/' },
   openStreetMap: { name: 'OpenStreetMap', href: 'https://www.openstreetmap.org/copyright' },
   tomtom: { name: 'TomTom', href: 'https://www.tomtom.com/' },

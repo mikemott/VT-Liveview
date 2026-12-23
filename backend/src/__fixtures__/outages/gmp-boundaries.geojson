@@ -1,0 +1,24 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "incidentId": "1030124",
+        "customers_affected": 12
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-72.16, 44.42],
+            [-72.12, 44.42],
+            [-72.12, 44.4],
+            [-72.16, 44.4],
+            [-72.16, 44.42]
+          ]
+        ]
+      }
+    }
+  ]
+}

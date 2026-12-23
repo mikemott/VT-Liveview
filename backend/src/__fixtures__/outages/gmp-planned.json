@@ -1,0 +1,30 @@
+[
+  {
+    "id": 117,
+    "outageLocation": "Shelburne",
+    "outageLocationDescription": "Portions of Northgate Rd & Adirondack Dr.",
+    "additionalInformation": "Transformer replacement.",
+    "outageReason": "Equipment Maintenance",
+    "occursAt": "2026-10-16T13:00:00-04:00",
+    "endsAt": "2026-10-16T17:00:00-04:00",
+    "outageDuration": "4 Hours",
+    "status": "IN_PROGRESS",
+    "publishToWeb": true,
+    "deleted": false,
+    "isDraftMode": false,
+    "customersByTown": {
+      "SHELBURNE": 3
+    }
+  },
+  {
+    "id": 118,
+    "outageLocation": "DraftTown",
+    "outageLocationDescription": "Hidden draft",
+    "publishToWeb": true,
+    "deleted": false,
+    "isDraftMode": true,
+    "customersByTown": {
+      "DRAFTTOWN": 5
+    }
+  }
+]

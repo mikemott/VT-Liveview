@@ -38,6 +38,7 @@ export const LAYER_KEYS = {
   rivers: 'riverGauges',
   ev: 'evChargers',
   fire: 'fireDanger',
+  outages: 'powerOutages',
   ferries: 'ferries',
 } as const;
 
@@ -63,6 +64,8 @@ export type Selection =
   | { type: 'river'; id: string }
   | { type: 'ev'; id: string }
   | { type: 'fire'; id: string }
+  | { type: 'outage'; id: string }
+  | { type: 'outage-inc'; id: string }
   | { type: 'ferry'; id: string }
   | { type: 'poi'; kind: PoiKind; id: string }
   | { type: 'location'; lat: number; lng: number };
@@ -139,6 +142,8 @@ export function parseUrlState(hash: string): UrlState {
         kind === 'river' ||
         kind === 'ev' ||
         kind === 'fire' ||
+        kind === 'outage' ||
+        kind === 'outage-inc' ||
         kind === 'ferry') &&
       SAFE_ID.test(value)
     ) {

@@ -1,11 +1,18 @@
 /**
  * What's around a point, for the "What's here?" panel (VTL-65).
  */
-import type { AlertFeature, LocationContext, NearbyItem } from '../types/detailPanel';
+import type {
+  AlertFeature,
+  LocationContext,
+  LocationPowerInfo,
+  NearbyItem,
+} from '../types/detailPanel';
 import type { RoadWeatherStation } from '../services/roadWeatherApi';
 import type { TrafficCamera } from '../services/cameraApi';
 import type { TravelIncident } from '../services/travelApi';
-import { distanceMiles, pointInGeometry } from './geo';
+import type { PowerOutagesSnapshot } from '../services/powerOutageApi';
+import { distanceMiles, nearestTown, pointInGeometry } from './geo';
+import { findTownOutage, gmpIncidentAtPoint, utilityAtPoint } from './powerOutages';
 import { isFullClosure } from './seasonalRoads';
 
 /** Road temps and cameras farther than this aren't "near" */
@@ -19,6 +26,30 @@ interface Sources {
   roadWeather: readonly RoadWeatherStation[];
   cameras: readonly TrafficCamera[];
   incidents: readonly TravelIncident[];
+  powerOutages?: PowerOutagesSnapshot | null | undefined;
+}
+
+export function buildLocationPower(
+  lat: number,
+  lng: number,
+  powerOutages?: PowerOutagesSnapshot | null,
+): LocationPowerInfo | null {
+  const utility = utilityAtPoint(lat, lng);
+  if (!utility) return null;
+  const town = nearestTown(lat, lng);
+  const utilitySummary = powerOutages?.utilities.find((u) => u.code === utility.code) ?? null;
+  const townOutage = town && powerOutages ? findTownOutage(town.name, powerOutages.towns) : null;
+  const activeGmpIncident =
+    powerOutages && utility.code === 'gmp'
+      ? gmpIncidentAtPoint(lat, lng, powerOutages.gmpIncidents)
+      : null;
+  return {
+    utility,
+    utilitySummary,
+    townOutage,
+    activeGmpIncident,
+    snapshot: powerOutages ?? null,
+  };
 }
 
 function nearest<T>(
@@ -60,7 +91,9 @@ export function buildLocationContext(lat: number, lng: number, src: Sources): Lo
     .slice(0, MAX_INCIDENTS);
   for (const { i, d } of incidents) nearby.push({ kind: 'incident', distanceMi: d, data: i });
 
-  return { alerts, nearby };
+  const power = buildLocationPower(lat, lng, src.powerOutages);
+
+  return { alerts, nearby, ...(power ? { power } : {}) };
 }
 
 /** "0.4 mi", "3 mi", "12 mi" */

@@ -9,6 +9,11 @@ import AlertPopup from '../../AlertPopup';
 import { DetailSource } from '../DetailParts';
 import type { DetailPanelContent } from '../../../types';
 import type { FireDangerAreaView } from '../../../services/fireDangerApi';
+import type {
+  OutageIncidentView,
+  OutageTownView,
+  PowerOutagesSnapshot,
+} from '../../../services/powerOutageApi';
 import type { AirQualityMonitor } from '../../../services/airQualityApi';
 import type { RiverGauge } from '../../../services/riverApi';
 import type { EvCharger } from '../../../services/evChargerApi';
@@ -135,6 +140,72 @@ const FIRE: FireDangerAreaView = {
   updatedAt: now,
 };
 
+const OUTAGE_SNAPSHOT: PowerOutagesSnapshot = {
+  summary: {
+    totalCustomersOut: 12,
+    affectedTowns: 1,
+    activeEvents: 1,
+    gmpEnriched: true,
+    gmpOutlook: null,
+    updatedAt: now,
+  },
+  utilities: [],
+  towns: [
+    {
+      code: 'danville',
+      name: 'Danville',
+      customersOut: 12,
+      totalCustomers: 1120,
+      affectedPercent: 1.1,
+      utilities: [
+        {
+          code: 'gmp',
+          name: 'GMP',
+          description: 'Green Mountain Power',
+          customersOut: 12,
+          url: 'https://greenmountainpower.com/outages',
+        },
+      ],
+    },
+  ],
+  gmpIncidents: [
+    {
+      id: '1030124',
+      town: 'Danville',
+      county: 'Caledonia',
+      street: 'PEACHAM RD',
+      customersAffected: 12,
+      lat: 44.41,
+      lng: -72.14,
+      etor: null,
+      ageMinutes: 20,
+      status: 'CREW_ASSIGNED',
+      trouble: 'NO_POWER',
+      boundary: null,
+    },
+  ],
+  gmpPlanned: [],
+};
+
+const OUTAGE_TOWN: OutageTownView = {
+  id: 'danville',
+  name: 'Danville',
+  county: 'Caledonia',
+  lat: 44.41,
+  lng: -72.14,
+  town: OUTAGE_SNAPSHOT.towns[0]!,
+  snapshot: OUTAGE_SNAPSHOT,
+};
+
+const OUTAGE_INCIDENT: OutageIncidentView = {
+  id: '1030124',
+  name: 'Danville power outage',
+  lat: 44.41,
+  lng: -72.14,
+  incident: OUTAGE_SNAPSHOT.gmpIncidents[0]!,
+  snapshot: OUTAGE_SNAPSHOT,
+};
+
 /** Every window type, with the source(s) its footer must link */
 const CASES: [label: string, content: DetailPanelContent, links: [name: string, href: RegExp][]][] =
   [
@@ -212,6 +283,22 @@ const CASES: [label: string, content: DetailPanelContent, links: [name: string, 
       'fire danger',
       { type: 'fireDanger', data: FIRE },
       [['Vermont Forests, Parks & Recreation', /^https:\/\/fpr\.vermont\.gov\//]],
+    ],
+    [
+      'power outage (town)',
+      { type: 'outageTown', data: OUTAGE_TOWN },
+      [
+        ['Vermont Electric Utilities (vtoutages.org)', /^https:\/\/vtoutages\.org\/$/],
+        ['Green Mountain Power', /^https:\/\/greenmountainpower\.com\/outages$/],
+      ],
+    ],
+    [
+      'power outage (GMP incident)',
+      { type: 'outageIncident', data: OUTAGE_INCIDENT },
+      [
+        ['Green Mountain Power', /^https:\/\/greenmountainpower\.com\/outages$/],
+        ['Vermont Electric Utilities (vtoutages.org)', /^https:\/\/vtoutages\.org\/$/],
+      ],
     ],
     [
       'ferry',

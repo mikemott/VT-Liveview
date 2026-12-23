@@ -132,6 +132,9 @@ export default function DetailPanel({
         return 'EV charger';
       case 'fireDanger':
         return 'Fire danger';
+      case 'outageTown':
+      case 'outageIncident':
+        return 'Power outages';
       case 'ferry':
         return 'Ferry';
       case 'ski':

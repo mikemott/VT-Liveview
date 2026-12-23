@@ -31,6 +31,7 @@ import { createRiverService, GAUGE_ID } from './services/rivers.js';
 import { createClimateService } from './services/climate.js';
 import { createEvChargerService } from './services/evChargers.js';
 import { createFireDangerService } from './services/fireDanger.js';
+import { createPowerOutageService } from './services/powerOutages.js';
 import { createRoutingService, type LatLng } from './services/routing.js';
 import { cachedLoader } from './services/c2c.js';
 import { validateEnv, isProd } from './types/index.js';
@@ -560,6 +561,23 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
       fastify.log.warn({ err: error }, 'Fire danger fetch failed');
       reply.code(502);
       return { error: 'Fire danger ratings are unavailable' };
+    }
+  });
+
+  // Statewide power outages (vtoutages.org) enriched with GMP GeoJSON incidents
+  const powerOutages = createPowerOutageService(
+    `VT-Liveview/1.0 (${env.CONTACT_EMAIL ?? 'weather-app'})`,
+  );
+
+  fastify.get('/api/power-outages', async (_request: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const snapshot = await powerOutages.get();
+      reply.header('Cache-Control', 'public, max-age=180');
+      return snapshot;
+    } catch (error) {
+      fastify.log.warn({ err: error }, 'Power outage fetch failed');
+      reply.code(502);
+      return { error: 'Power outage data is unavailable' };
     }
   });
 

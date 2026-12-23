@@ -18,6 +18,15 @@ import type { AirQualityMonitor } from '../services/airQualityApi';
 import type { RiverGauge } from '../services/riverApi';
 import type { EvCharger } from '../services/evChargerApi';
 import type { FireDangerAreaView } from '../services/fireDangerApi';
+import type {
+  GmpIncident,
+  OutageIncidentView,
+  OutageTownView,
+  PowerOutagesSnapshot,
+  TownOutage,
+  UtilityOutageSummary,
+} from '../services/powerOutageApi';
+import type { ElectricUtilityTerritory } from '../data/vtUtilities';
 import type { Ferry } from '../data/ferries';
 import type { FerryStatus } from '../utils/ferries';
 import type { SkiResort } from '../services/skiApi';
@@ -70,11 +79,21 @@ export type NearbyItem =
   | { kind: 'camera'; distanceMi: number; data: TrafficCamera }
   | { kind: 'incident'; distanceMi: number; data: TravelIncident };
 
+export interface LocationPowerInfo {
+  utility: ElectricUtilityTerritory;
+  utilitySummary: UtilityOutageSummary | null;
+  townOutage: TownOutage | null;
+  activeGmpIncident: GmpIncident | null;
+  snapshot: PowerOutagesSnapshot | null;
+}
+
 export interface LocationContext {
   /** Active weather alerts whose area covers the point */
   alerts: AlertFeature[];
   /** Nearest road temp and camera, and closures/accidents close by */
   nearby: NearbyItem[];
+  /** Electric utility serving this spot and any active outages there */
+  power?: LocationPowerInfo | null | undefined;
 }
 
 // Union type for detail panel content
@@ -108,6 +127,8 @@ export type DetailPanelContent =
   | { type: 'river'; data: RiverGauge }
   | { type: 'evCharger'; data: EvCharger }
   | { type: 'fireDanger'; data: FireDangerAreaView }
+  | { type: 'outageTown'; data: OutageTownView }
+  | { type: 'outageIncident'; data: OutageIncidentView }
   | { type: 'ferry'; data: Ferry; status: FerryStatus }
   | { type: 'ski'; data: SkiResort }
   | { type: 'beach'; data: Beach }

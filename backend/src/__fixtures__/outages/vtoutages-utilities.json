@@ -1,0 +1,62 @@
+[
+  {
+    "utilityId": 4,
+    "utilityTypeId": 1,
+    "name": "GMP",
+    "code": "gmp",
+    "url": "https://greenmountainpower.com/outages",
+    "trending1Hour": 12,
+    "trending3Hour": 0,
+    "trending6Hour": 0,
+    "trending12Hour": 0,
+    "trending24Hour": 0,
+    "totalCustomers": "12",
+    "totalEvents": "1",
+    "asOfDate": "2026-10-16T15:55:00.000Z"
+  },
+  {
+    "utilityId": 16,
+    "utilityTypeId": 1,
+    "name": "VEC",
+    "code": "vec",
+    "url": "https://vermontelectric.coop/outages",
+    "trending1Hour": 6,
+    "trending3Hour": 6,
+    "trending6Hour": 0,
+    "trending12Hour": 0,
+    "trending24Hour": 0,
+    "totalCustomers": "6",
+    "totalEvents": "1",
+    "asOfDate": "2026-10-16T15:56:00.000Z"
+  },
+  {
+    "utilityId": 2,
+    "utilityTypeId": 1,
+    "name": "BED",
+    "code": "bed",
+    "url": null,
+    "trending1Hour": 0,
+    "trending3Hour": 0,
+    "trending6Hour": 0,
+    "trending12Hour": 0,
+    "trending24Hour": 0,
+    "totalCustomers": "0",
+    "totalEvents": "0",
+    "asOfDate": "2026-10-16T15:55:00.000Z"
+  },
+  {
+    "utilityId": 17,
+    "utilityTypeId": 1,
+    "name": "WEC",
+    "code": "wec",
+    "url": "https://www.washingtonelectric.coop/outage-center/",
+    "trending1Hour": 0,
+    "trending3Hour": 0,
+    "trending6Hour": 0,
+    "trending12Hour": 0,
+    "trending24Hour": 0,
+    "totalCustomers": "0",
+    "totalEvents": "0",
+    "asOfDate": "2026-10-16T15:55:00.000Z"
+  }
+]
