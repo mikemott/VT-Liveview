@@ -14,6 +14,11 @@ vi.mock('../NearbyCameras', () => ({
   CameraStrip: ({ label }: { label: string }) => <section aria-label={label} />,
 }));
 vi.mock('../../WinterOutlook', () => ({ default: () => null }));
+vi.mock('../DestinationWeather', () => ({
+  default: ({ destination }: { destination: { name: string } }) => (
+    <section aria-label="Destination weather">{destination.name}</section>
+  ),
+}));
 
 const burlington = endpointFromPlace(findDrivePlace('town:burlington')!);
 const stowe = endpointFromPlace(findDrivePlace('ski:stowe')!);
@@ -129,6 +134,12 @@ describe('DriveDetail', () => {
     const reports = screen.getByRole('region', { name: 'Weather alerts and road reports' });
     expect(summary?.nextElementSibling).toBe(cameras);
     expect(cameras.nextElementSibling).toBe(reports);
+    expect(reports.nextElementSibling).toBe(
+      screen.getByRole('region', { name: 'Destination weather' }),
+    );
+    expect(screen.getByRole('region', { name: 'Destination weather' })).toHaveTextContent(
+      stowe.name,
+    );
     expect(screen.getAllByText(alert.properties.event)).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /Winter Storm Warning/ }));
     expect(onOpen).toHaveBeenCalledWith({ type: 'alert', data: alert });

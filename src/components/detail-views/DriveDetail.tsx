@@ -51,6 +51,7 @@ import { SOURCES } from '../../utils/sourceLinks';
 import Temp from '../Temp';
 import WinterOutlook from '../WinterOutlook';
 import { CameraStrip } from './NearbyCameras';
+import DestinationWeather from './DestinationWeather';
 import { DetailRows, DetailSource, DetailStatus } from './DetailParts';
 import './DetailViews.css';
 import './Corridor.css';
@@ -696,8 +697,10 @@ export default function DriveDetail({
           </div>
 
           <CameraStrip
+            key={`${from?.id ?? ''}~${to?.id ?? ''}`}
             label="Cameras along the way"
-            items={report.cameras.map(({ camera, views }) => ({ camera, views }))}
+            items={report.cameras}
+            browseItems={report.allCameras}
             onOpen={
               onOpen &&
               ((camera, views) =>
@@ -795,6 +798,8 @@ export default function DriveDetail({
               </ul>
             </section>
           )}
+
+          {to && <DestinationWeather destination={to} />}
 
           {(report.stations.length > 0 || report.plows.length > 0) && (
             <section className="detail-section drive-road-conditions" aria-label="Road conditions">
