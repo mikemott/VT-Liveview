@@ -70,3 +70,80 @@ button.nearby-camera-button:focus-visible .nearby-camera-frame {
   color: var(--color-warning);
   font-weight: var(--font-weight-semibold);
 }
+
+.route-camera-toggle {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.route-camera-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.route-camera-nav button,
+.route-camera-views button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.route-camera-nav button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.route-camera-toggle:hover,
+.route-camera-nav button:not(:disabled):hover,
+.route-camera-views button:hover {
+  background: var(--color-bg-surface-hover);
+}
+
+.route-camera-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.route-camera-single .nearby-camera-frame img {
+  object-fit: contain;
+}
+
+.route-camera-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.route-camera-views button {
+  flex: 1;
+  font-size: var(--font-size-sm);
+}
+
+.route-camera-views button[aria-pressed='true'] {
+  border-color: var(--color-accent-primary);
+  background: var(--color-bg-surface-hover);
+  font-weight: var(--font-weight-semibold);
+}

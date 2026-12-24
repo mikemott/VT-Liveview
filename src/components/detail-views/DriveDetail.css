@@ -473,3 +473,32 @@
     height: 44px;
   }
 }
+
+.drive-reports-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.drive-reports-toggle:hover,
+.drive-reports-toggle:focus-visible {
+  border-color: var(--color-accent-primary);
+  background: var(--color-bg-surface-hover);
+}
+
+.drive-reports-toggle svg {
+  flex: none;
+}
