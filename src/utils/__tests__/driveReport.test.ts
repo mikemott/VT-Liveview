@@ -165,6 +165,26 @@ describe('buildDriveReport', () => {
     expect(report.status.reasons.some((r) => r.includes('+8 min traffic delay'))).toBe(true);
   });
 
+  it('keeps every online route camera in order while limiting the preview to five', () => {
+    const points = Array.from(
+      { length: 8 },
+      (_, i) => [44.4, -73.2 + i * 0.02] as [number, number],
+    );
+    const cameras = points.map(([lat, lng], i) => makeCamera({ id: `cam-${i}`, lat, lng }));
+    const route = { ...BTV_STOWE_ROUTE, points };
+    const report = buildDriveReport(route, { ...EMPTY_SOURCES, cameras: [...cameras].reverse() });
+    expect(report.cameras).toHaveLength(5);
+    expect(report.allCameras.map(({ camera }) => camera.id)).toEqual(cameras.map(({ id }) => id));
+
+    const reversed = buildDriveReport(
+      { ...route, points: [...points].reverse() },
+      { ...EMPTY_SOURCES, cameras },
+    );
+    expect(reversed.allCameras.map(({ camera }) => camera.id)).toEqual(
+      [...cameras].reverse().map(({ id }) => id),
+    );
+  });
+
   it('keeps the Notch Road closure sign on I-89 informational for St. Albans to Burlington', () => {
     const route: DriveRoute = {
       distanceMi: 29.8,

@@ -73,7 +73,10 @@ export interface DriveReport {
   alerts: AlertFeature[];
   plows: PlowTruck[];
   seasonalWarnings: DriveSeasonalWarning[];
+  /** A small, evenly spaced preview for the report. */
   cameras: CorridorCamera[];
+  /** All online camera sites in route order, for the on-demand viewer. */
+  allCameras: CorridorCamera[];
   unavailable: string[];
   status: CorridorStatus;
 }
@@ -197,10 +200,8 @@ export function buildDriveReport(
   const sites = groupCameraSites(src.cameras)
     .filter((site) => site.primary.online)
     .map((site) => ({ camera: site.primary, views: site.views.length > 1 ? site.views : [] }));
-  const cameras = spread(
-    nearRoute(sites, (s) => [s.camera.lat, s.camera.lng], path),
-    MAX_DRIVE_CAMERAS,
-  );
+  const allCameras = nearRoute(sites, (s) => [s.camera.lat, s.camera.lng], path);
+  const cameras = spread(allCameras, MAX_DRIVE_CAMERAS);
 
   const unavailable = [
     src.roadWeather.length === 0 && 'road temperatures',
@@ -229,6 +230,7 @@ export function buildDriveReport(
     plows,
     seasonalWarnings,
     cameras,
+    allCameras,
     unavailable,
     status,
   };
