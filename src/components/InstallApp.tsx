@@ -24,7 +24,7 @@ export function InstallAppButton({
       onClick={onClick}
     >
       <Download size={18} aria-hidden="true" />
-      <span>{compact ? 'Install' : 'Install app'}</span>
+      <span>{compact ? 'Install' : 'Install VT LiveView'}</span>
     </button>
   );
 }
