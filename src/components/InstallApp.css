@@ -1,0 +1,127 @@
+.install-app-button:not(.install-app-compact) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.install-app-compact {
+  flex-direction: column;
+  gap: 1px;
+  font-size: 10px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+}
+
+.install-app-suggestion {
+  position: absolute;
+  bottom: var(--above-sheet);
+  left: var(--space-5);
+  z-index: var(--z-dropdown);
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--gradient-panel);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text-primary);
+}
+
+.install-app-suggestion button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.install-app-suggestion button.install-suggestion-action {
+  font-weight: var(--font-weight-semibold);
+}
+
+.install-app-guide {
+  width: min(400px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: var(--space-9);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--panel-border-radius);
+  background: var(--gradient-panel);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-xl);
+  font-family: var(--font-family);
+}
+
+.install-app-guide::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.install-guide-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.install-guide-header h2 {
+  margin: 0;
+  color: var(--color-vermont-green);
+  font-size: var(--font-size-2xl);
+}
+
+.install-app-guide ol {
+  padding-inline-start: var(--space-9);
+  line-height: 1.5;
+}
+
+.install-app-guide li + li {
+  margin-top: var(--space-3);
+}
+
+.install-guide-note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.install-guide-header button,
+.install-guide-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.install-guide-done {
+  width: 100%;
+  font-weight: var(--font-weight-semibold);
+}
+
+.install-app-button:focus-visible,
+.install-app-suggestion button:focus-visible,
+.install-app-guide button:focus-visible {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: 2px;
+}
