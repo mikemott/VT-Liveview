@@ -78,6 +78,14 @@
   padding: 0 var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
 }
 
+/* Keep the resting map controls below 30% of a short phone viewport. */
+@media (max-height: 600px) {
+  .bottom-sheet.peek:not(.detail-sheet) .bottom-sheet-header {
+    gap: var(--space-2);
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 .bottom-sheet.half .bottom-sheet-header,
 .bottom-sheet.full .bottom-sheet-header {
   padding-bottom: var(--space-4);
