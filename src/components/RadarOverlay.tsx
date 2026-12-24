@@ -30,7 +30,7 @@ export default function RadarOverlay({
 }: RadarOverlayProps) {
   const [expanded, setExpanded] = useState(initiallyExpanded);
   const [visible, setVisible] = useState(true);
-  const [opacity, setOpacity] = useState(0.7);
+  const [opacity, setOpacity] = useState(0.3);
   // Number of frame layers the current add loop has put on the map
   const [layersAdded, setLayersAdded] = useState(0);
   const tilesLoaded = layersAdded > 0;
