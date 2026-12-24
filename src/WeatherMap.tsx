@@ -806,7 +806,9 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
         // Rivers: Auto (flooding only) → All → Off → Auto.
         if (layerId === 'riverGauges') {
-          return { ...prev, [layerId]: current === null ? true : current === true ? false : null };
+          if (current === null) return { ...prev, [layerId]: true };
+          if (current === true) return { ...prev, [layerId]: false };
+          return { ...prev, [layerId]: null };
         }
 
         // Cycle: null (auto) → true (on) → false (off) → null (auto)
@@ -967,6 +969,8 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     return on;
   }, [isLayerVisible, showTrafficFlow, showStargazing]);
 
+  const riverVisibility = layerVisibility.riverGauges;
+
   // Keep the address bar in sync (replaceState: no history entries, no hashchange)
   useEffect(() => {
     if (!mapLoaded) return;
@@ -974,8 +978,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       const hash = buildUrlHash({
         view: { zoom: currentZoom, lat: mapCenter.lat, lng: mapCenter.lng },
         layers: activeLayers,
-        riverMode:
-          layerVisibility.riverGauges === null ? 'auto' : layerVisibility.riverGauges ? 'all' : 'off',
+        riverMode: riverVisibility === null ? 'auto' : riverVisibility ? 'all' : 'off',
         // Keep a not-yet-resolved selection from the link in the URL
         selection: currentSelection ?? pendingSelection.current,
       });
@@ -988,14 +991,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [
-    mapLoaded,
-    currentZoom,
-    mapCenter,
-    activeLayers,
-    currentSelection,
-    layerVisibility.riverGauges,
-  ]);
+  }, [mapLoaded, currentZoom, mapCenter, activeLayers, currentSelection, riverVisibility]);
 
   // Seasonal road closures (VTL-55): 511 full closures override the calendar
   const [closures, setClosures] = useState<ClosurePoint[]>([]);
