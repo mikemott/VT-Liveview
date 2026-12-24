@@ -4,7 +4,8 @@
  *   #map=9.25/44.2601/-72.5754&layers=stations,traffic,ski&sel=station:KBTV
  *
  * - map:    zoom/lat/lng
- * - layers: the map layers that are on (anything not listed is off)
+ * - layers: the map layers that are on (anything not listed is off, except automatic rivers)
+ * - riverMode: auto (flooding only), all, or off; missing = auto for legacy links
  * - sel:    what the detail panel shows: station:<id>, camera:<id>, alert:<id>,
  *           road:<id> (seasonal road), roadwx:<id> (road weather station),
  *           sign:<id> (highway message sign), corridor:<id> (road deep link),
@@ -75,11 +76,19 @@ export const POI_KINDS = ['ski', 'beach', 'creemee', 'camp', 'park', 'darksky'] 
 export type PoiKind = (typeof POI_KINDS)[number];
 const isPoiKind = (k: string): k is PoiKind => (POI_KINDS as readonly string[]).includes(k);
 
+export type RiverMode = 'auto' | 'all' | 'off';
+
 export interface UrlState {
   view?: MapView;
   /** Layer ids that are on. Undefined = not specified (use app defaults). */
   layers?: Set<LayerId>;
+  riverMode?: RiverMode;
   selection?: Selection;
+}
+
+/** Legacy links carry only a visibility snapshot: restore automatic mode safely. */
+export function riverVisibilityFromUrl(state: UrlState): boolean | null {
+  return state.riverMode === 'all' ? true : state.riverMode === 'off' ? false : null;
 }
 
 // Same limits as the map (minZoom/maxZoom/maxBounds in WeatherMap.tsx)
@@ -125,6 +134,11 @@ export function parseUrlState(hash: string): UrlState {
         .filter((key): key is LayerKey => Object.prototype.hasOwnProperty.call(LAYER_KEYS, key))
         .map((key) => LAYER_KEYS[key]),
     );
+  }
+
+  const riverMode = params.get('riverMode');
+  if (riverMode === 'auto' || riverMode === 'all' || riverMode === 'off') {
+    state.riverMode = riverMode;
   }
 
   const sel = params.get('sel');
@@ -175,15 +189,17 @@ export function parseUrlState(hash: string): UrlState {
 export function buildUrlHash(state: {
   view: MapView;
   layers: ReadonlySet<LayerId>;
+  riverMode?: RiverMode;
   selection?: Selection | undefined;
 }): string {
-  const { view, layers, selection } = state;
+  const { view, layers, selection, riverMode } = state;
   const parts = [
     `map=${round(view.zoom, 2)}/${round(view.lat, 4)}/${round(view.lng, 4)}`,
     `layers=${(Object.keys(LAYER_KEYS) as LayerKey[])
       .filter((key) => layers.has(LAYER_KEYS[key]))
       .join(',')}`,
   ];
+  if (riverMode) parts.push(`riverMode=${riverMode}`);
   if (selection) {
     if (selection.type === 'location') {
       parts.push(`sel=pt:${round(selection.lat, 5)},${round(selection.lng, 5)}`);
