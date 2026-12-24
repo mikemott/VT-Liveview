@@ -49,6 +49,8 @@ import { buildCorridorReport, corridorBounds } from './utils/corridors';
 import { CORRIDORS } from './data/corridors';
 import { endpointFromPlace, findDrivePlace } from './data/drivePlaces';
 import FavoritesMenu from './components/FavoritesMenu';
+import { InstallAppButton, InstallAppGuide, InstallAppSuggestion } from './components/InstallApp';
+import { useInstallApp } from './hooks/useInstallApp';
 import { useFavorites } from './hooks/useFavorites';
 import { favoriteForContent, favoriteKey, type Favorite } from './utils/favorites';
 import { useDriveRoute } from './hooks/useDriveRoute';
@@ -316,6 +318,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   // Mobile responsiveness
   const isMobile = useIsMobile();
+  const installApp = useInstallApp();
   const [controlsCollapsed, setControlsCollapsed] = useState(false);
   // Phone: the bottom sheet's height; it rests at "peek" (search and layers that are on)
   const [sheetDetent, setSheetDetent] = useState<SheetDetent>('peek');
@@ -2352,6 +2355,9 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       {/* Desktop: share and theme float at the top right; on phones they're in the sheet */}
       {!isMobile && (
         <div className="standalone-theme-toggle">
+          {!installApp.installed && (
+            <InstallAppButton compact onClick={installApp.requestInstall} />
+          )}
           <ShareMenu getShare={getShare} isDark={isDark} />
           <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
         </div>
@@ -2387,6 +2393,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           <div className="sheet-actions">
             <ShareMenu getShare={getShare} isDark={isDark} variant="panel" />
             <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
+            {!installApp.installed && <InstallAppButton onClick={installApp.requestInstall} />}
           </div>
           {panelBody}
         </BottomSheet>
@@ -2435,6 +2442,27 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         onDetails={handleAlertClick}
         onDismiss={handleDismissAlert}
       />
+
+      {isMobile &&
+        mapLoaded &&
+        sheetDetent === 'peek' &&
+        !panelOpen &&
+        !mapNotice &&
+        !installApp.installed &&
+        installApp.suggestInstall && (
+          <InstallAppSuggestion
+            onInstall={installApp.requestInstall}
+            onDismiss={installApp.dismissSuggestion}
+          />
+        )}
+
+      {installApp.guideOpen && (
+        <InstallAppGuide
+          platform={installApp.platform}
+          isDark={isDark}
+          onClose={installApp.closeGuide}
+        />
+      )}
 
       {mapNotice && (
         <div className={`map-notice ${isDark ? 'dark' : ''}`} role="status">
