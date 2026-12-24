@@ -209,22 +209,31 @@ function FilterChip({
       {...(layer === 'roadReports' ? {} : { style: layerColorVars(layer) })}
       {...(automatic
         ? {
-            title: 'Automatic: only current or forecast flooding. Toggle for manual control.',
-            'aria-description': 'Automatic flooding only',
+            title: 'Automatic: current or forecast flooding only. Click to show all gauges.',
+            'aria-description': 'Automatic flooding only; click to show all gauges',
           }
-        : suggestion
-          ? { title: suggestion, 'aria-description': suggestion }
-          : description
-            ? { title: description }
-            : {})}
+        : layer === 'riverGauges'
+          ? {
+              title: active
+                ? 'All river gauges. Click to hide.'
+                : 'River gauges hidden. Click for automatic flooding only.',
+              'aria-description': active
+                ? 'All gauges; click to hide'
+                : 'Hidden; click for automatic flooding only',
+            }
+          : suggestion
+            ? { title: suggestion, 'aria-description': suggestion }
+            : description
+              ? { title: description }
+              : {})}
     >
       <span className="chip-icon">
         <Icon size={14} strokeWidth={2.5} aria-hidden="true" />
       </span>
       <span className="chip-label">{label}</span>
-      {automatic && (
+      {layer === 'riverGauges' && (automatic || active) && (
         <span className="chip-count" aria-hidden="true">
-          Auto
+          {automatic ? 'Auto' : 'All'}
         </span>
       )}
       {count > 0 && <span className="chip-count">{count}</span>}

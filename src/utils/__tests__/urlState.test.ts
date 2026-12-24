@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildUrlHash, parseUrlState } from '../urlState';
+import { buildUrlHash, parseUrlState, riverVisibilityFromUrl } from '../urlState';
 
 describe('parseUrlState', () => {
   it('parses view, layers and a station selection', () => {
@@ -93,6 +93,30 @@ describe('parseUrlState', () => {
     expect(parseUrlState(hash).selection).toEqual({ type: 'aq', id: '500210002' });
     expect(parseUrlState(hash).layers).toEqual(new Set(['airQuality']));
     expect(parseUrlState('#sel=aq:<script>').selection).toBeUndefined();
+  });
+
+  it('restores automatic rivers from legacy hashes, regardless of visibility', () => {
+    expect(riverVisibilityFromUrl(parseUrlState('#layers=stations,rivers'))).toBeNull();
+    expect(riverVisibilityFromUrl(parseUrlState('#layers=stations'))).toBeNull();
+    expect(riverVisibilityFromUrl(parseUrlState('#riverMode=invalid'))).toBeNull();
+  });
+
+  it('round-trips explicit river modes independently of visible layers', () => {
+    const modes = [
+      ['auto', null],
+      ['all', true],
+      ['off', false],
+    ] as const;
+    for (const [riverMode, expected] of modes) {
+      const hash = buildUrlHash({
+        view: { zoom: 9, lat: 44.26, lng: -72.58 },
+        layers: new Set(['riverGauges']),
+        riverMode,
+      });
+      const parsed = parseUrlState(hash);
+      expect(parsed.riverMode).toBe(riverMode);
+      expect(riverVisibilityFromUrl(parsed)).toBe(expected);
+    }
   });
 
   it('round-trips the rivers layer and a gauge selection (VTL-81)', () => {
