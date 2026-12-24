@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import DriveDetail from '../DriveDetail';
 import { endpointFromPlace, findDrivePlace } from '../../../data/drivePlaces';
 import { buildDriveReport } from '../../../utils/driveReport';
@@ -144,6 +144,55 @@ describe('DriveDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: /Winter Storm Warning/ }));
     expect(onOpen).toHaveBeenCalledWith({ type: 'alert', data: alert });
     expect(screen.getByText('1 hazardous surface report')).toBeInTheDocument();
+  });
+
+  it('limits longer reports to three priority items until expanded', () => {
+    const base = buildDriveReport(
+      {
+        distanceMi: 36.3,
+        durationSec: 2940,
+        trafficDelaySec: 0,
+        points: [
+          [44.4759, -73.2121],
+          [44.5303, -72.7817],
+        ],
+      },
+      { alerts: [], roadWeather: [], cameras: [], signs: [], incidents: [], plows: [] },
+    );
+    const alert = makeAlertFeature({ id: 'severe' });
+    const closure = makeVT511Incident({
+      id: 'closed',
+      title: 'Road closed near Richmond',
+      type: 'CLOSURE',
+      affectedLanes: 'All lanes closed',
+    });
+    const crash = makeVT511Incident({ id: 'crash', title: 'Crash near Waterbury' });
+    const report = {
+      ...base,
+      alerts: [
+        makeAlertFeature({ id: 'minor1', event: 'Wind Advisory', severity: 'Minor' }),
+        makeAlertFeature({ id: 'minor2', event: 'Special Weather Statement', severity: 'Minor' }),
+        alert,
+      ],
+      incidents: [crash, closure],
+    };
+    const onOpen = vi.fn();
+    renderDrive(
+      <DriveDetail from={burlington} to={stowe} report={report} onOpen={onOpen} isDark={false} />,
+    );
+    const reports = screen.getByRole('region', { name: 'Weather alerts and road reports' });
+    expect(within(reports).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(reports).getAllByRole('listitem')[0]).toHaveTextContent(closure.title);
+    expect(within(reports).getByText(alert.properties.event)).toBeInTheDocument();
+    expect(within(reports).getByText(crash.title)).toBeInTheDocument();
+    expect(within(reports).queryByText('Wind Advisory')).not.toBeInTheDocument();
+    expect(reports.nextElementSibling).toBe(
+      screen.getByRole('region', { name: 'Destination weather' }),
+    );
+    fireEvent.click(within(reports).getByRole('button', { name: 'Show all 5 reports' }));
+    expect(within(reports).getAllByRole('listitem')).toHaveLength(5);
+    fireEvent.click(within(reports).getByRole('button', { name: 'Show fewer reports' }));
+    expect(within(reports).getAllByRole('listitem')).toHaveLength(3);
   });
 
   it('shows the Notch Road sign as information without counting it as a highway warning', () => {
