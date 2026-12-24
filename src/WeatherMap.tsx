@@ -40,7 +40,7 @@ import {
 } from './utils/powerOutages';
 import type { EvCharger } from './services/evChargerApi';
 import type { RiverGauge } from './services/riverApi';
-import { floodSeverity, worstCategory } from './utils/rivers';
+import { isFloodWarning } from './utils/rivers';
 import SeasonalRoadsLayer from './components/SeasonalRoadsLayer';
 import DriveRouteLayer from './components/DriveRouteLayer';
 import WhatsHerePin from './components/WhatsHerePin';
@@ -91,6 +91,7 @@ import {
 import {
   buildUrlHash,
   parseUrlState,
+  riverVisibilityFromUrl,
   type LayerId,
   type Selection,
   type PoiKind,
@@ -272,9 +273,14 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       seasonalRoads: false, // Off by default: stations, traffic and collisions only
     };
     const fromUrl = initialUrlState.layers;
-    if (!fromUrl) return defaults;
-    // A shared link lists exactly the layers that are on
-    return Object.fromEntries(Object.keys(defaults).map((id) => [id, fromUrl.has(id as LayerId)]));
+    // River auto mode must not be inferred from a snapshot of visible layers.
+    // Legacy hashes cannot distinguish automatic flooding from manual display.
+    const riverGauges = riverVisibilityFromUrl(initialUrlState);
+    if (!fromUrl) return { ...defaults, riverGauges };
+    return {
+      ...Object.fromEntries(Object.keys(defaults).map((id) => [id, fromUrl.has(id as LayerId)])),
+      riverGauges,
+    };
   });
   const [showStargazing, setShowStargazing] = useState(
     () => initialUrlState.layers?.has('stargazing') ?? false,
@@ -798,6 +804,13 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       setLayerVisibility((prev) => {
         const current = prev[layerId];
 
+        // Rivers: Auto (flooding only) → All → Off → Auto.
+        if (layerId === 'riverGauges') {
+          if (current === null) return { ...prev, [layerId]: true };
+          if (current === true) return { ...prev, [layerId]: false };
+          return { ...prev, [layerId]: null };
+        }
+
         // Cycle: null (auto) → true (on) → false (off) → null (auto)
         // For core layers (always true/false), just toggle between true/false
         const seasonalConfig = SEASONAL_LAYERS.find((l) => l.id === layerId);
@@ -956,6 +969,8 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     return on;
   }, [isLayerVisible, showTrafficFlow, showStargazing]);
 
+  const riverVisibility = layerVisibility.riverGauges;
+
   // Keep the address bar in sync (replaceState: no history entries, no hashchange)
   useEffect(() => {
     if (!mapLoaded) return;
@@ -963,6 +978,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       const hash = buildUrlHash({
         view: { zoom: currentZoom, lat: mapCenter.lat, lng: mapCenter.lng },
         layers: activeLayers,
+        riverMode: riverVisibility === null ? 'auto' : riverVisibility ? 'all' : 'off',
         // Keep a not-yet-resolved selection from the link in the URL
         selection: currentSelection ?? pendingSelection.current,
       });
@@ -975,7 +991,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [mapLoaded, currentZoom, mapCenter, activeLayers, currentSelection]);
+  }, [mapLoaded, currentZoom, mapCenter, activeLayers, currentSelection, riverVisibility]);
 
   // Seasonal road closures (VTL-55): 511 full closures override the calendar
   const [closures, setClosures] = useState<ClosurePoint[]>([]);
@@ -1273,10 +1289,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   const handleRiverGaugesLoaded = useCallback(
     (loaded: RiverGauge[]): void => {
       setRiverGauges(loaded);
-      setAutoShow(
-        'riverGauges',
-        loaded.some((g) => floodSeverity(worstCategory(g)) >= 2),
-      );
+      setAutoShow('riverGauges', loaded.some(isFloodWarning));
       const pending = pendingSelection.current;
       if (pending?.type !== 'river') return;
       pendingSelection.current = undefined;

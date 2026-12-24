@@ -244,3 +244,10 @@ describe('Pages Function', () => {
     fetchMock.mockRestore();
   });
 });
+
+it('keeps explicit river mode in shared links and removes it from the query', () => {
+  const hash = '#layers=rivers&riverMode=auto';
+  const url = shareUrl('https://vtliveview.com', hash);
+  expect(queryToHash(new URL(url).search, '')).toBe(hash);
+  expect(queryWithoutViewState('?riverMode=all&utm_source=test')).toBe('?utm_source=test');
+});
