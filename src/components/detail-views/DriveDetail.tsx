@@ -38,13 +38,11 @@ import {
   type DrivePlaceKind,
 } from '../../data/drivePlaces';
 import { resolveActiveSeason } from '../../config/seasons';
-import { LAYER_STYLES, layerColorVars } from '../../config/layers';
+import { layerColorVars } from '../../config/layers';
 import type { HighwaySign } from '../../services/highwaySignApi';
 import { routeSignRisk, SIGN_CLOSED, signMessage } from '../../utils/highwaySigns';
 import { describeFriction, describeRoadRisk, getRoadRisk } from '../../utils/roadWeather';
 import { isFullClosure } from '../../utils/seasonalRoads';
-import { sortAlerts, severityColor } from '../../utils/alerts';
-import { formatDateTime } from '../../utils/formatDateTime';
 import { getObservationAge } from '../../utils/observationAge';
 import { formatDistance, formatDuration, type DriveReport } from '../../utils/driveReport';
 import { SOURCES } from '../../utils/sourceLinks';
@@ -52,6 +50,7 @@ import Temp from '../Temp';
 import WinterOutlook from '../WinterOutlook';
 import { CameraStrip } from './NearbyCameras';
 import DestinationWeather from './DestinationWeather';
+import DriveReports from './DriveReports';
 import { DetailRows, DetailSource, DetailStatus } from './DetailParts';
 import './DetailViews.css';
 import './Corridor.css';
@@ -709,94 +708,11 @@ export default function DriveDetail({
           />
 
           {reportCount > 0 && (
-            <section className="detail-section" aria-label="Weather alerts and road reports">
-              <h3 className="section-label">Weather alerts &amp; road reports</h3>
-              <ul className="corridor-signs">
-                {sortAlerts(report.alerts).map((a, i) => (
-                  <li key={a.properties.id ?? `alert-${i}`}>
-                    <button
-                      type="button"
-                      className="location-nearby-item drive-alert-item"
-                      style={{
-                        borderInlineStart: `3px solid ${severityColor(a.properties.severity)}`,
-                      }}
-                      onClick={() => onOpen?.({ type: 'alert', data: a })}
-                      disabled={!onOpen}
-                    >
-                      <AlertTriangle
-                        size={16}
-                        aria-hidden="true"
-                        className="location-nearby-icon"
-                      />
-                      <span className="location-nearby-text">
-                        <span className="location-nearby-title">{a.properties.event}</span>
-                        <span className="location-nearby-detail">
-                          {[
-                            a.properties.severity,
-                            formatDateTime(a.properties.expires) &&
-                              `Until ${formatDateTime(a.properties.expires)}`,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                        {a.properties.areaDesc && (
-                          <span className="location-nearby-detail">{a.properties.areaDesc}</span>
-                        )}
-                      </span>
-                      <ChevronRight size={16} aria-hidden="true" className="drive-report-chevron" />
-                    </button>
-                  </li>
-                ))}
-                {report.seasonalWarnings.map(({ road, status }) => (
-                  <li key={road.id}>
-                    <button
-                      type="button"
-                      className="location-nearby-item"
-                      style={layerColorVars('seasonalRoads')}
-                      onClick={() => onOpen?.({ type: 'seasonalRoad', data: road, status })}
-                      disabled={!onOpen}
-                    >
-                      <AlertTriangle
-                        size={16}
-                        aria-hidden="true"
-                        className="location-nearby-icon"
-                      />
-                      <span className="location-nearby-text">
-                        <span className="location-nearby-title">{road.name}</span>
-                        <span className="location-nearby-detail">
-                          Seasonal road · {status.label}
-                        </span>
-                      </span>
-                      <ChevronRight size={16} aria-hidden="true" className="drive-report-chevron" />
-                    </button>
-                  </li>
-                ))}
-                {report.incidents.map((i) => (
-                  <li key={i.id}>
-                    <button
-                      type="button"
-                      className="location-nearby-item"
-                      style={layerColorVars(i.type)}
-                      onClick={() => onOpen?.({ type: 'incident', data: i })}
-                      disabled={!onOpen}
-                    >
-                      <AlertTriangle
-                        size={16}
-                        aria-hidden="true"
-                        className="location-nearby-icon"
-                      />
-                      <span className="location-nearby-text">
-                        <span className="location-nearby-title">{i.title}</span>
-                        <span className="location-nearby-detail">
-                          {LAYER_STYLES[i.type].label} · {i.roadName}
-                        </span>
-                      </span>
-                      <ChevronRight size={16} aria-hidden="true" className="drive-report-chevron" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <DriveReports
+              key={`${from?.id ?? ''}~${to?.id ?? ''}`}
+              report={report}
+              onOpen={onOpen}
+            />
           )}
 
           {to && <DestinationWeather destination={to} />}
