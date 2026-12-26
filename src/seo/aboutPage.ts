@@ -83,6 +83,9 @@ export function renderAboutPage(now: Date = new Date()): string {
 <p>${SITE_NAME} is a free, live map of Vermont road conditions, weather, alerts, traffic cameras, plow trucks, and outdoor info — built so Vermonters and visitors can check a drive or storm in one place without ads or clutter.</p>
 <a class="cta" href="/">Open the live map</a>
 
+<h2>Who runs it</h2>
+<p>I'm Mike Mott, and I live in Franklin County, Vermont. I built ${SITE_NAME} to make planning safe travel easier. It's an independent project, not run by VTrans, VT 511 or any other agency.</p>
+
 <h2>How conditions are reported</h2>
 <p>Every pavement temperature, closure, alert, camera image, and plow position on ${SITE_NAME} comes directly from public agency feeds. When nothing is reported on a route, the site says <em>“No problems reported right now”</em> rather than claiming a road is clear — conditions between sensors and cameras can change quickly on bridges, in shade, and at higher elevations. Always follow posted signs and VTrans closures.</p>
 
