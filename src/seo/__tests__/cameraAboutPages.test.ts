@@ -120,6 +120,8 @@ describe('/about page', () => {
     expect(html).toContain('VTrans Road Weather (RWIS)');
     expect(html).toContain('hello@vtliveview.com');
     expect(html).toContain('Conditions near me');
+    expect(html).toContain('Mike Mott');
+    expect(html).toContain('not run by VTrans');
 
     const res = aboutHandler();
     expect(res.status).toBe(200);
