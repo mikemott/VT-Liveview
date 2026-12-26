@@ -77,6 +77,15 @@ describe('homepage search identity', () => {
   });
 });
 
+describe('homepage links without JavaScript', () => {
+  it('reaches the main pages, cameras included', () => {
+    const html = readFileSync(join(__dirname, '../../../index.html'), 'utf8');
+    for (const path of ['/roads', '/cameras', '/plows', '/ski', '/towns']) {
+      expect(html).toContain(`<a href="${path}">`);
+    }
+  });
+});
+
 describe('road page slugs', () => {
   it('makes readable, unique slugs that round-trip', () => {
     expect(corridorSlug(i89)).toBe('i-89-burlington-montpelier');
@@ -179,6 +188,58 @@ describe('VT-103 page', () => {
     expect(renderCorridorPage(vt103, data(), [])).toContain(
       'An accident that has been cleared may no longer be listed',
     );
+  });
+});
+
+describe('current conditions summary', () => {
+  const vt103 = corridorBySlug('vt-103-rutland-rockingham')!;
+  const mountHolly = station({
+    name: 'VT-103 MOUNT HOLLY',
+    roadway: 'VT-103',
+    lat: 43.45159,
+    lng: -72.78669,
+    pavementTempC: 0.1,
+  });
+  const roadwork = {
+    ...crash,
+    type: 'CONSTRUCTION' as const,
+    title: 'Bridge work',
+    roadName: 'VT-103 in Chester',
+    location: { lat: 43.28, lng: -72.6 },
+  };
+
+  it('answers first, with the date, in words that stand alone', () => {
+    const html = renderCorridorPage(
+      vt103,
+      data({ incidents: [roadwork], roadWeather: [mountHolly] }),
+      [],
+    );
+    expect(html).toContain(
+      'As of 10:05 AM on Saturday, December 19, VT-103 (Route 103) between Rutland and Rockingham has no crash, full-closure or hazard reports and 1 construction or lane-closure report. Pavement is 32°F at Mount Holly.',
+    );
+    expect(html.indexOf('As of 10:05')).toBeLessThan(html.indexOf('class="status'));
+  });
+
+  it('counts a crash instead of saying there are none', () => {
+    const html = renderCorridorPage(i89, data({ incidents: [crash] }), []);
+    expect(html).toContain('between Burlington and Montpelier has 1 crash report.');
+    expect(html).not.toContain('no crash,');
+  });
+
+  it('never says there are none when VT 511 is down', () => {
+    const html = renderCorridorPage(
+      vt103,
+      data({ roadWeather: [mountHolly] }, ['VT 511 reports']),
+      [],
+    );
+    expect(html).not.toContain('no crash,');
+    expect(html).toContain('there is limited information for VT-103');
+    expect(html).toContain('crashes and closures may be missing');
+  });
+
+  it('reads naturally for a mountain pass', () => {
+    const pass = corridorBySlug('vt-17-appalachian-gap')!;
+    expect(renderCorridorPage(pass, data(), [])).toContain('VT-17 (Route 17) over Appalachian Gap');
   });
 });
 

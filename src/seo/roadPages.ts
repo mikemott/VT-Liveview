@@ -10,7 +10,7 @@ import {
   type CorridorReport,
   type CorridorTone,
 } from '../utils/corridors';
-import { describeFriction, describeRoadRisk } from '../utils/roadWeather';
+import { describeFriction, describeRoadRisk, getRoadRisk } from '../utils/roadWeather';
 import { cToF } from '../utils/temperature';
 import { signMessage } from '../utils/highwaySigns';
 import { isFullClosure } from '../utils/seasonalRoads';
@@ -156,6 +156,60 @@ const headingName = (c: Corridor): string => {
   return vt ? `${c.route} (Route ${vt[1]})` : c.route;
 };
 
+/** "VT-103 MOUNT HOLLY" → "Mount Holly": the route is already in the sentence */
+function stationPlace(name: string, route: string): string {
+  const place = name.replace(route, '').trim() || name;
+  if (place !== place.toUpperCase()) return place;
+  return place.toLowerCase().replace(/(^|[\s.-])([a-z])/g, (m) => m.toUpperCase());
+}
+
+const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/**
+ * The answer first, in sentences that still make sense when a search or AI
+ * tool quotes them alone: dated, and never "none" when VT 511 is down.
+ */
+export function currentConditions(r: CorridorReport, data: RoadData): string {
+  const { corridor } = r;
+  const stretch = corridor.name.includes(' – ')
+    ? `between ${corridor.name.replace(' – ', ' and ')}`
+    : `over ${corridor.name}`;
+  const kinds = dedupeIncidents(r.incidents).map(incidentKind);
+  const n = (...k: string[]): number => kinds.filter((x) => k.includes(x)).length;
+  const problems = [
+    [n('Closed'), 'full closure'],
+    [n('Collision'), 'crash report'],
+    [n('Flooding'), 'flooding report'],
+    [n('Hazard'), 'hazard report'],
+  ] as const;
+  const listed = problems.filter(([x]) => x > 0).map(([x, label]) => count(x, label));
+  const roadwork = n('Construction', 'Closure');
+  if (!listed.length && !no511(data)) listed.push('no crash, full-closure or hazard reports');
+  if (roadwork) listed.push(count(roadwork, 'construction or lane-closure report'));
+
+  const when = `As of ${vermontTime(data.fetchedAt)} on ${vermontDate(data.fetchedAt)}`;
+  const sentences = [
+    listed.length
+      ? `${when}, ${headingName(corridor)} ${stretch} has ${
+          listed.length > 1 ? `${listed.slice(0, -1).join(', ')} and ${listed.at(-1)}` : listed[0]
+        }.`
+      : `${when}, there is limited information for ${headingName(corridor)} ${stretch}.`,
+  ];
+  if (no511(data)) sentences.push(NO_511);
+  for (const s of r.stations.filter((x) => getRoadRisk(x) === 'hazard')) {
+    sentences.push(`${describeRoadRisk(s)} at ${stationPlace(s.name, corridor.route)}.`);
+  }
+  if (r.coldest) {
+    const several = r.stations.filter((s) => s.pavementTempC !== null).length > 1;
+    sentences.push(
+      `${several ? 'The coldest pavement is' : 'Pavement is'} ${tempF(r.coldest.pavementTempC)} at ${stationPlace(r.coldest.name, corridor.route)}.`,
+    );
+  }
+  const alerts = [...new Set(r.alerts.map((a) => a.properties.event))];
+  if (alerts.length) sentences.push(`Weather alerts along the route: ${alerts.join(', ')}.`);
+  return sentences.join(' ');
+}
+
 export function renderCorridorPage(
   corridor: Corridor,
   data: RoadData,
@@ -218,9 +272,10 @@ export function renderCorridorPage(
 
   const body = `<h1>${esc(headingName(corridor))} road conditions and accidents: ${esc(corridor.name)}</h1>
 ${updatedLine(data.fetchedAt)}
-<p>Live conditions on the ${esc(corridor.route)} ${kind} between ${esc(corridor.name)}${esc(via)}: pavement temperatures, crashes and closures, highway messages, cameras and weather alerts.</p>
+<p>${esc(currentConditions(r, data))}</p>
 ${statusBox(r, data)}
 <a class="cta" href="${mapLink(`corridor:${corridor.id}`)}">See ${esc(corridor.route)} on the live map</a>
+<p>Live conditions on the ${esc(corridor.route)} ${kind} between ${esc(corridor.name)}${esc(via)}: pavement temperatures, crashes and closures, highway messages, cameras and weather alerts.</p>
 ${unavailableLine(data.unavailable)}
 ${sections.join('\n')}
 ${otherRoads(corridor)}`;
