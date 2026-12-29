@@ -1,0 +1,50 @@
+name: Production routing health
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  routing:
+    name: Check live TomTom routes
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify Fly.io primary and Cloudflare backup
+        run: |
+          node --input-type=module <<'NODE'
+          const query = 'from=44.47590,-73.21210&to=44.53030,-72.78170';
+          const endpoints = {
+            'Fly.io primary': 'https://vt-liveview-api.fly.dev',
+            'Cloudflare backup': 'https://vtliveview.com',
+          };
+          let failed = false;
+          for (const [name, base] of Object.entries(endpoints)) {
+            try {
+              const response = await fetch(base + '/api/route?' + query, {
+                signal: AbortSignal.timeout(20000),
+              });
+              if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+              }
+              const body = await response.json();
+              if (body.configured !== true) {
+                throw new Error('Routing is not configured');
+              }
+              const route = body.route;
+              if (!route || !Number.isFinite(route.distanceMi) || route.distanceMi <= 0 ||
+                  !Number.isFinite(route.durationSec) || route.durationSec <= 0 ||
+                  !Array.isArray(route.points) || route.points.length < 2) {
+                throw new Error('No usable route returned');
+              }
+              console.log(name + ': healthy');
+            } catch (error) {
+              console.error('::error::' + name + ': ' + error.message);
+              failed = true;
+            }
+          }
+          if (failed) process.exitCode = 1;
+          NODE

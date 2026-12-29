@@ -621,22 +621,18 @@ export default function DriveDetail({
         </div>
       )}
 
-      {bothSelected && !routeLoading && !routeConfigured && (
-        <div className="drive-notice" role="status">
-          Point-to-point routing isn’t configured on this server yet. You can still browse statewide
-          corridors on the <a href="/roads">all roads page</a>.
-        </div>
-      )}
-
       {bothSelected && !routeLoading && routeConfigured && routeNotFound && (
         <div className="drive-notice" role="status">
           No driving route was found between these two places. Try a nearby Vermont town.
         </div>
       )}
 
-      {bothSelected && !routeLoading && routeError && !report && (
+      {bothSelected && !routeLoading && (routeError || !routeConfigured) && !report && (
         <div className="drive-error-box" role="alert">
-          <p>{routeError}</p>
+          <p>{routeError ?? 'Point-to-point routing is temporarily unavailable.'}</p>
+          <p>
+            You can still browse statewide corridors on the <a href="/roads">all roads page</a>.
+          </p>
           <button
             type="button"
             className="drive-retry-btn"

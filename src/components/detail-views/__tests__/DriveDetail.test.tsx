@@ -234,7 +234,7 @@ describe('DriveDetail', () => {
     expect(screen.getByText(/Informational closure notice/)).toBeInTheDocument();
   });
 
-  it('shows a clear message when routing is not configured on the backend', () => {
+  it('shows temporary unavailability with retry and roads link when routing is unconfigured', () => {
     renderDrive(
       <DriveDetail
         from={burlington}
@@ -244,6 +244,8 @@ describe('DriveDetail', () => {
         isDark={false}
       />,
     );
-    expect(screen.getByText(/isn’t configured on this server yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/routing is temporarily unavailable/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /all roads page/i })).toHaveAttribute('href', '/roads');
   });
 });

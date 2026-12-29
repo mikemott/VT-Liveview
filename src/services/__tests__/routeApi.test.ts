@@ -47,34 +47,77 @@ describe('routeApi', () => {
     expect(res.route?.distanceMi).toBe(36.3);
   });
 
-  it('treats non-JSON fallback responses (e.g. Vite SPA HTML) as unconfigured', async () => {
+  it('falls back after a backend 502 or network failure', async () => {
+    server.use(
+      http.get(`${BACKEND}/api/route`, () =>
+        HttpResponse.json({ error: 'Driving route is temporarily unavailable' }, { status: 502 }),
+      ),
+      http.get('/api/route', () => HttpResponse.json({ configured: true, route: SAMPLE_ROUTE })),
+    );
+
+    expect(await fetchDriveRoute([44.4759, -73.2121], [44.5303, -72.7817])).toEqual({
+      configured: true,
+      route: SAMPLE_ROUTE,
+    });
+
+    server.use(http.get(`${BACKEND}/api/route`, () => HttpResponse.error()));
+    expect(await fetchDriveRoute([44.4759, -73.2121], [44.5303, -72.7817])).toEqual({
+      configured: true,
+      route: SAMPLE_ROUTE,
+    });
+  });
+
+  it('throws instead of reporting unconfigured for a non-JSON fallback', async () => {
     server.use(
       http.get(`${BACKEND}/api/route`, () => HttpResponse.json({ configured: false, route: null })),
-      http.get('http://localhost:3000/api/route', () =>
-        HttpResponse.html('<!doctype html><html></html>', { status: 404 }),
-      ),
       http.get('/api/route', () =>
-        HttpResponse.html('<!doctype html><html></html>', { status: 404 }),
+        HttpResponse.html('<!doctype html><html></html>', { status: 502 }),
       ),
+    );
+
+    await expect(fetchDriveRoute([44.4759, -73.2121], [44.5303, -72.7817])).rejects.toThrow(
+      'HTTP 502',
+    );
+  });
+
+  it('preserves a genuine no-route response without calling the fallback', async () => {
+    server.use(
+      http.get(`${BACKEND}/api/route`, () =>
+        HttpResponse.json(
+          { error: 'No driving route found between these locations' },
+          { status: 404 },
+        ),
+      ),
+      http.get('/api/route', () => {
+        throw new Error('The fallback should not be called');
+      }),
+    );
+    expect(await fetchDriveRoute([44.4759, -73.2121], [44.5303, -72.7817])).toEqual({
+      configured: true,
+      route: null,
+    });
+  });
+
+  it('throws if neither endpoint can serve a route', async () => {
+    server.use(
+      http.get(`${BACKEND}/api/route`, () => HttpResponse.json({}, { status: 502 })),
+      http.get('/api/route', () => HttpResponse.json({}, { status: 502 })),
+    );
+    await expect(fetchDriveRoute([44.4759, -73.2121], [44.5303, -72.7817])).rejects.toThrow(
+      'HTTP 502',
+    );
+  });
+
+  it('returns unconfigured only when both endpoints explicitly report it', async () => {
+    server.use(
+      http.get(`${BACKEND}/api/route`, () => HttpResponse.json({ configured: false, route: null })),
+      http.get('/api/route', () => HttpResponse.json({ configured: false, route: null })),
     );
 
     expect(await fetchDriveRoute([44.4759, -73.2121], [44.5303, -72.7817])).toEqual({
       configured: false,
       route: null,
     });
-  });
-
-  it('returns configured: true with null route on 404 and throws on 502', async () => {
-    server.use(http.get(`${BACKEND}/api/route`, () => new HttpResponse(null, { status: 404 })));
-    expect(await fetchDriveRoute([44.4759, -73.2121], [44.5303, -72.7817])).toEqual({
-      configured: true,
-      route: null,
-    });
-
-    server.use(http.get(`${BACKEND}/api/route`, () => new HttpResponse(null, { status: 502 })));
-    await expect(fetchDriveRoute([44.4759, -73.2121], [44.5303, -72.7817])).rejects.toThrow(
-      'HTTP 502',
-    );
   });
 });
 
