@@ -6,7 +6,7 @@
  *   </div>
  *
  * The layer's tier (config/layerTiers.ts) and a `notable` flag decide which
- * marker draws on top where they overlap, and which shrink to dots at
+ * marker draws on top where they overlap, and which use compact icons at
  * statewide zoom.
  *
  * MapLibre moves a marker by setting `transform` on the outer element, so that
@@ -56,7 +56,7 @@ export function createMapMarker(options: MapMarkerOptions): HTMLDivElement {
     `map-marker--${shape}`,
     statusFill ? 'map-marker--status' : '',
     dimmed ? 'map-marker--dimmed' : '',
-    // Layer hierarchy: stacking, and compact dots at statewide zoom (mapMarker.css)
+    // Layer hierarchy: stacking and compact icons at statewide zoom (mapMarker.css)
     `map-marker--tier-${layerTier(layer, new Date().getMonth() + 1)}`,
     options.notable ? 'map-marker--notable' : '',
     options.className ?? '',

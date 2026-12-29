@@ -75,7 +75,7 @@ describe('createMapMarker (VTL-64)', () => {
     );
   });
 
-  it('carries its layer tier, and the notable flag, for stacking and compact dots', () => {
+  it('carries its layer tier, and the notable flag, for stacking and compact icons', () => {
     const crash = createMapMarker({ layer: 'ACCIDENT', label: 'Collision' });
     expect(crash).toHaveClass('map-marker--tier-1');
     expect(crash).not.toHaveClass('map-marker--notable');
