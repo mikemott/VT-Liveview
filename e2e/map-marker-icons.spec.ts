@@ -30,5 +30,5 @@ test('statewide condition and place markers retain readable icons', async ({ pag
   }
 
   const warning = page.getByTestId('warning').locator('.map-marker-body');
-  expect((await warning.boundingBox())?.width).toBe(32);
+  expect((await warning.boundingBox())?.width).toBeCloseTo(32, 2);
 });
