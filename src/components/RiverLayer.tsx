@@ -8,7 +8,13 @@ import { fetchRiverGauges, type RiverGauge } from '../services/riverApi';
 import { useLayerData } from '../hooks/useLayerData';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
-import { FLOOD_LEVELS, formatStage, isRiverReadingStale, worstCategory } from '../utils/rivers';
+import {
+  FLOOD_LEVELS,
+  formatStage,
+  isFloodWarning,
+  isRiverReadingStale,
+  worstCategory,
+} from '../utils/rivers';
 import { riverSeverity } from '../utils/notable';
 import type { MapLibreMap } from '../types';
 
@@ -61,7 +67,7 @@ function buildRiverMarker(gauge: RiverGauge): BuiltMarker {
 function RiverLayer({ map, visible, floodOnly = false, onSelect, onLoaded }: RiverLayerProps) {
   const gauges = useLayerData(!!map, fetchRiverGauges, REFRESH_MS, onLoaded, 'river gauges');
   const shown = useMemo(
-    () => (floodOnly ? gauges.filter((g) => riverSeverity(g) >= 2) : gauges),
+    () => (floodOnly ? gauges.filter(isFloodWarning) : gauges),
     [gauges, floodOnly],
   );
   useMapMarkers(map, visible, shown, buildRiverMarker, onSelect);

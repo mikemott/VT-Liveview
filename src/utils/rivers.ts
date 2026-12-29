@@ -45,6 +45,11 @@ export function worstCategory(gauge: RiverGauge): FloodCategory {
   return f && SEVERITY[f] > SEVERITY[gauge.category] ? f : gauge.category;
 }
 
+/** Warning-level gauges: observed or forecast minor, moderate or major flooding. */
+export function isFloodWarning(gauge: RiverGauge): boolean {
+  return floodSeverity(worstCategory(gauge)) >= 2;
+}
+
 /** CSS variables for an element with the `status-tone` class (src/styles/tone.css) */
 export function floodToneVars(category: FloodCategory): Record<string, string> {
   const l = FLOOD_LEVELS[category];

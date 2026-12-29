@@ -6,6 +6,7 @@ import {
   formatFlow,
   formatStage,
   impactAt,
+  isFloodWarning,
   isRiverReadingStale,
   worstCategory,
 } from '../rivers';
@@ -38,6 +39,17 @@ describe('river helpers (VTL-81)', () => {
       'moderate',
     );
     expect(worstCategory(gauge({ category: 'unknown', forecastCategory: null }))).toBe('unknown');
+  });
+
+  it('shows only observed or forecast flooding in automatic mode', () => {
+    expect(isFloodWarning(gauge({}))).toBe(false);
+    expect(isFloodWarning(gauge({ category: 'action' }))).toBe(false);
+    expect(isFloodWarning(gauge({ category: 'unknown', forecastCategory: 'not_defined' }))).toBe(
+      false,
+    );
+    expect(isFloodWarning(gauge({ category: 'minor' }))).toBe(true);
+    expect(isFloodWarning(gauge({ forecastCategory: 'moderate' }))).toBe(true);
+    expect(isFloodWarning(gauge({ category: 'major', forecastCategory: 'action' }))).toBe(true);
   });
 
   it('formats stage and flow', () => {

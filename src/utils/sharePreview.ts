@@ -20,7 +20,7 @@ export const SITE_NAME = 'VT LiveView';
 export const DEFAULT_SHARE_TEXT = 'Live Vermont roads, weather & alerts';
 
 /** The query params that carry map state (anything else in the query is left alone). */
-const STATE_PARAMS = ['map', 'layers', 'sel'] as const;
+const STATE_PARAMS = ['map', 'layers', 'riverMode', 'sel'] as const;
 
 /** Shareable link for the current view: the hash's state moved into the query. */
 export function shareUrl(origin: string, hash: string): string {
