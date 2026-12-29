@@ -42,7 +42,11 @@ function CameraThumb({ item, onOpen }: { item: CameraStripItem; onOpen?: OpenCam
     state.status === 'ready' && state.image.takenAt
       ? getObservationAge(state.image.takenAt.toISOString())
       : null;
-  const meta = [item.place, age?.ago && `${age.isStale ? 'old image, ' : ''}${age.ago}`]
+  const frozen = state.status === 'ready' && state.image.frozen;
+  const meta = [
+    item.place,
+    frozen ? 'Feed appears frozen' : age?.ago && `${age.isStale ? 'old image, ' : ''}${age.ago}`,
+  ]
     .filter(Boolean)
     .join(' · ');
 
@@ -61,7 +65,11 @@ function CameraThumb({ item, onOpen }: { item: CameraStripItem; onOpen?: OpenCam
         )}
       </span>
       <span className="nearby-camera-name">{item.camera.name}</span>
-      {meta && <span className={`nearby-camera-meta${age?.isStale ? ' stale' : ''}`}>{meta}</span>}
+      {meta && (
+        <span className={`nearby-camera-meta${frozen || age?.isStale ? ' stale' : ''}`}>
+          {meta}
+        </span>
+      )}
     </>
   );
 

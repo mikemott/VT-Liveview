@@ -103,6 +103,7 @@ describe('cameraApi', () => {
             headers: {
               'content-type': 'image/jpeg',
               'last-modified': 'Sat, 24 Oct 2026 18:19:36 GMT',
+              'X-Camera-Frozen': 'true',
             },
           }),
       ),
@@ -111,6 +112,7 @@ describe('cameraApi', () => {
     const img = await fetchCameraImage('I-89 SB BERLIN');
     expect(img?.url).toBe('blob:cam-1');
     expect(img?.takenAt?.toISOString()).toBe('2026-10-24T18:19:36.000Z');
+    expect(img?.frozen).toBe(true);
     createUrlSpy.mockRestore();
 
     server.use(
