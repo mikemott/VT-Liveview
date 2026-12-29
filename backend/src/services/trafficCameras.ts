@@ -13,6 +13,11 @@
  * (60 MB total JPEG bytes) so the 512 MB Fly.io machine stays well within RAM.
  */
 
+import {
+  createCameraFreshnessTracker,
+  sameScene,
+  type SceneFingerprint,
+} from './cameraFreshness.js';
 import { cachedLoader, decodeXml, easternWallTimeToIso, fetchC2C, micro, tag } from './c2c.js';
 
 const LIST_TTL_MS = 10 * 60 * 1000;
@@ -33,12 +38,15 @@ export interface TrafficCamera {
   roadway: string | null;
   direction: string | null;
   online: boolean;
+  /** The visual scene has not changed across at least 15 minutes of successful collections. */
+  frozen?: boolean;
 }
 
 export interface CameraSnapshot {
   jpeg: Buffer;
   /** ISO timestamp the image was taken (UTC), or null if not parseable. */
   takenAt: string | null;
+  frozen?: boolean;
 }
 
 export interface CameraHistoryFrameMeta {
@@ -51,6 +59,7 @@ interface StoredFrame {
   takenAt: string;
   capturedAtMs: number;
   jpeg: Buffer;
+  scene: SceneFingerprint;
 }
 
 export interface CameraHistoryOptions {
@@ -126,6 +135,7 @@ export function createTrafficCameraService(
   // Per-camera chronological frame ring buffer + global byte counter
   const history = new Map<string, StoredFrame[]>();
   let totalBytes = 0;
+  const freshness = createCameraFreshnessTracker();
 
   function pruneExpired(nowMs: number): void {
     const cutoff = nowMs - maxAgeMs;
@@ -170,10 +180,14 @@ export function createTrafficCameraService(
     }
   }
 
-  function recordHistory(map: Map<string, CameraSnapshot>, nowMs: number): number {
+  async function recordHistory(map: Map<string, CameraSnapshot>, nowMs: number): Promise<number> {
     pruneExpired(nowMs);
     let added = 0;
+    freshness.prune(new Set(map.keys()));
     for (const [id, snap] of map) {
+      const scene = await freshness.observe(id, snap.jpeg, nowMs);
+      snap.frozen = freshness.isFrozen(id);
+      if (snap.frozen) continue;
       const takenAt = snap.takenAt ?? new Date(nowMs).toISOString();
       const parsedTakenMs = Date.parse(takenAt);
       const capturedAtMs = Number.isFinite(parsedTakenMs) ? parsedTakenMs : nowMs;
@@ -184,11 +198,11 @@ export function createTrafficCameraService(
         // Skip duplicate timestamps, identical frozen JPEGs, or frames too close together
         if (last.takenAt === takenAt) continue;
         if (capturedAtMs - last.capturedAtMs < minGapMs) continue;
-        if (last.jpeg.length === snap.jpeg.length && last.jpeg.equals(snap.jpeg)) continue;
+        if (sameScene(last.scene, scene)) continue;
       }
 
       const frameId = String(capturedAtMs > (last?.capturedAtMs ?? 0) ? capturedAtMs : nowMs);
-      frames.push({ frameId, takenAt, capturedAtMs, jpeg: snap.jpeg });
+      frames.push({ frameId, takenAt, capturedAtMs, jpeg: snap.jpeg, scene });
       totalBytes += snap.jpeg.length;
 
       while (frames.length > maxFrames) {
@@ -207,12 +221,16 @@ export function createTrafficCameraService(
   );
   const snapshots = cachedLoader(SNAPSHOT_TTL_MS, async () => {
     const parsed = parseSnapshots(await fetchC2C('cctvSnapshotData', userAgent));
-    recordHistory(parsed, now());
+    await recordHistory(parsed, now());
     return parsed;
   });
 
   return {
-    getCameras: () => list.get(),
+    async getCameras(): Promise<TrafficCamera[]> {
+      return (await list.get()).map((camera) =>
+        freshness.isFrozen(camera.id) ? { ...camera, frozen: true } : camera,
+      );
+    },
     async getSnapshot(id: string): Promise<CameraSnapshot | null> {
       return (await snapshots.get()).get(id) ?? null;
     },
@@ -246,6 +264,7 @@ export function createTrafficCameraService(
       list.reset();
       snapshots.reset();
       history.clear();
+      freshness.reset();
       totalBytes = 0;
     },
   };

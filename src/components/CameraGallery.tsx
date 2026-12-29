@@ -227,6 +227,7 @@ export default function CameraGallery({
                   road !== OTHER_ROAD ? road : null,
                   townName || null,
                   site.views.length > 1 ? `${site.views.length} views` : null,
+                  cam.frozen ? '⚠️ Feed appears frozen' : null,
                 ]
                   .filter(Boolean)
                   .join(' · ');
@@ -247,7 +248,7 @@ export default function CameraGallery({
                       ) : (
                         <img
                           src={cameraSnapshotUrl(cam.id, cacheBust)}
-                          alt={`Live view from ${cam.name}`}
+                          alt={`${cam.frozen ? 'Possibly stale' : 'Live'} view from ${cam.name}`}
                           loading="lazy"
                           onError={() =>
                             setFailedIds((prev) => {

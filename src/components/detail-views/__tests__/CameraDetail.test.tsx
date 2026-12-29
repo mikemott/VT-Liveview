@@ -93,6 +93,30 @@ describe('CameraDetail', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/^Image 2 min ago \(as of /);
   });
 
+  it('warns about a frozen feed even with a recent provider timestamp, and clears on recovery', async () => {
+    imageMock.mockResolvedValueOnce({
+      url: 'blob:frozen',
+      takenAt: new Date('2026-10-24T18:21:00Z'),
+      frozen: true,
+    });
+    render(<CameraDetail camera={CAM} isDark={false} />);
+    await screen.findByAltText('Latest view from I-89 SB Berlin');
+    expect(screen.getByRole('status')).toHaveTextContent('Camera feed appears frozen');
+    expect(screen.getByRole('status')).not.toHaveTextContent('Image 1 min ago');
+
+    imageMock.mockResolvedValueOnce({
+      url: 'blob:fresh',
+      takenAt: new Date('2026-10-24T18:23:00Z'),
+      frozen: false,
+    });
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(screen.getByRole('status')).not.toHaveTextContent('Camera feed appears frozen');
+    expect(screen.getByAltText('Latest view from I-89 SB Berlin')).toHaveAttribute(
+      'src',
+      'blob:fresh',
+    );
+  });
+
   it('says when a camera has no current image', async () => {
     imageMock.mockResolvedValue(null);
     render(<CameraDetail camera={CAM} isDark={false} />);

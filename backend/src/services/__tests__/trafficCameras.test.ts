@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
+import sharp from 'sharp';
 import { server } from '../../test/msw.js';
 import { loadText } from '../../__fixtures__/load.js';
 import {
@@ -115,6 +116,65 @@ describe('createTrafficCameraService', () => {
     vi.setSystemTime(Date.now() + 30_000);
     expect(await service.getSnapshot('I-89 SB BERLIN')).not.toBeNull();
     expect(calls).toBe(3);
+  });
+
+  it('detects frozen road scenes despite new timestamp overlays, then recovers', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const baseMs = Date.parse('2026-10-24T18:00:00Z');
+    vi.setSystemTime(baseMs);
+    const makeSnapshot = async (
+      time: string,
+      overlay: number,
+      changed = false,
+    ): Promise<string> => {
+      const width = 192;
+      const height = 160;
+      const data = Buffer.alloc(width * height * 4);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const shade =
+            y < 16 || y >= height - 16
+              ? overlay
+              : changed && x > 60 && x < 110 && y > 50 && y < 90
+                ? 240
+                : (x * 13 + y * 7) % 160;
+          const i = (y * width + x) * 4;
+          data.set([shade, shade, shade, 255], i);
+        }
+      }
+      const image = await sharp(data, { raw: { width, height, channels: 4 } })
+        .jpeg({ quality: 85 })
+        .toBuffer();
+      return `<root><cctvSnapshot id="I-89 SB BERLIN"><fileType>JPG</fileType><timestamp>${time}</timestamp><snippet>${image.toString('base64')}</snippet></cctvSnapshot></root>`;
+    };
+
+    let current = await makeSnapshot('2026:10:24:14:00:00', 10);
+    server.use(
+      http.get(C2C, ({ request }) =>
+        HttpResponse.text(
+          new URL(request.url).searchParams.get('dataTypes') === 'cctvStatusData'
+            ? statusXml
+            : current,
+        ),
+      ),
+    );
+    const service = createTrafficCameraService('test-agent');
+    const id = 'I-89 SB BERLIN';
+    expect((await service.getSnapshot(id))?.frozen).toBe(false);
+    vi.setSystemTime(baseMs + 10 * 60_000);
+    current = await makeSnapshot('2026:10:24:14:10:00', 200);
+    expect((await service.getSnapshot(id))?.frozen).toBe(false);
+    vi.setSystemTime(baseMs + 15 * 60_000);
+    current = await makeSnapshot('2026:10:24:14:15:00', 80);
+    expect((await service.getSnapshot(id))?.frozen).toBe(true);
+    expect((await service.getCameras())[0]?.frozen).toBe(true);
+    expect(await service.getHistory(id)).toHaveLength(1);
+
+    vi.setSystemTime(baseMs + 18 * 60_000);
+    current = await makeSnapshot('2026:10:24:14:18:00', 30, true);
+    expect((await service.getSnapshot(id))?.frozen).toBe(false);
+    expect((await service.getCameras())[0]?.frozen).not.toBe(true);
+    expect(await service.getHistory(id)).toHaveLength(2);
   });
 
   it('rejects when the first fetch fails', async () => {

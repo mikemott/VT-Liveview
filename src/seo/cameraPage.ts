@@ -53,6 +53,7 @@ function renderSiteCard(site: CameraSite, api: string): string {
     cam.roadway,
     town ? town.name : null,
     site.views.length > 1 ? `${site.views.length} views` : null,
+    cam.frozen ? '⚠️ Feed appears frozen' : null,
   ].filter(Boolean);
   const imgUrl = `${api}/api/cameras/${encodeURIComponent(cam.id)}/snapshot.jpg`;
   const mapUrl = cameraMapUrl(cam);
@@ -60,7 +61,7 @@ function renderSiteCard(site: CameraSite, api: string): string {
     `${cam.name} ${cam.roadway ?? ''} ${town?.name ?? ''} ${town?.county ?? ''}`.toLowerCase();
   return `<article class="cam-card" data-cam-search="${esc(searchKey)}">
 <a href="${esc(mapUrl)}" class="cam-card-link">
-<img src="${esc(imgUrl)}" data-cam-src="${esc(imgUrl)}" alt="Live VTrans camera at ${esc(cam.name)}" loading="lazy" width="320" height="180">
+<img src="${esc(imgUrl)}" data-cam-src="${esc(imgUrl)}" alt="${cam.frozen ? 'Possibly stale' : 'Live'} VTrans camera at ${esc(cam.name)}" loading="lazy" width="320" height="180">
 <div class="cam-card-body">
 <strong class="cam-card-name">${esc(cam.name)}</strong>
 ${metaParts.length ? `<span class="small">${esc(metaParts.join(' · '))}</span>` : ''}

@@ -12,6 +12,7 @@ export interface TrafficCamera {
   roadway: string | null;
   direction: string | null;
   online: boolean;
+  frozen?: boolean;
 }
 
 export async function fetchCameras(): Promise<TrafficCamera[]> {
@@ -24,8 +25,9 @@ export async function fetchCameras(): Promise<TrafficCamera[]> {
 export interface CameraImage {
   /** Object URL for an <img>; the caller must revoke it. */
   url: string;
-  /** When the picture was taken, from the backend's Last-Modified header. */
+  /** Provider-reported timestamp (not proof of a fresh frame). */
   takenAt: Date | null;
+  frozen?: boolean;
 }
 
 /**
@@ -47,6 +49,7 @@ export async function fetchCameraImage(
   return {
     url: URL.createObjectURL(await res.blob()),
     takenAt: takenAt && !Number.isNaN(takenAt.getTime()) ? takenAt : null,
+    frozen: res.headers.get('X-Camera-Frozen') === 'true',
   };
 }
 

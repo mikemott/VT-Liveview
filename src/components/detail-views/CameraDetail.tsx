@@ -175,6 +175,7 @@ export default function CameraDetail({
     : state.status === 'ready' && state.image.takenAt
       ? getObservationAge(state.image.takenAt.toISOString())
       : null;
+  const frozen = !isViewingHistory && state.status === 'ready' && state.image.frozen;
   const where = [camera.roadway, camera.direction && `${camera.direction}bound`]
     .filter(Boolean)
     .join(' · ');
@@ -283,8 +284,10 @@ export default function CameraDetail({
         </div>
       )}
 
-      <div className={`camera-caption${age?.isStale ? ' stale' : ''}`} role="status">
-        {age ? (
+      <div className={`camera-caption${frozen || age?.isStale ? ' stale' : ''}`} role="status">
+        {frozen ? (
+          '⚠️ Camera feed appears frozen — image may be outdated.'
+        ) : age ? (
           <>
             {isViewingHistory ? 'Captured ' : age.isStale ? '⚠️ Old image: ' : 'Image '}
             {age.ago} ({age.asOf})
@@ -294,7 +297,7 @@ export default function CameraDetail({
         ) : null}
         {!isViewingHistory && state.status === 'ready' && (
           <span className="camera-refresh-note">
-            <RefreshCw size={12} aria-hidden="true" /> updates every minute while open
+            <RefreshCw size={12} aria-hidden="true" /> checks for new images every minute
           </span>
         )}
       </div>

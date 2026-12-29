@@ -154,6 +154,7 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
         }
       : true, // Allow all origins in development
     methods: ['GET', 'POST', 'OPTIONS'],
+    exposedHeaders: ['X-Camera-Frozen'],
     maxAge: 86400, // Cache preflight responses for 24 hours
   });
 
@@ -712,7 +713,8 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
           return;
         }
         reply.type('image/jpeg').header('Cache-Control', 'public, max-age=60');
-        // Unknown capture time: send no Last-Modified rather than pretend it's new
+        if (snapshot.frozen) reply.header('X-Camera-Frozen', 'true');
+        // Provider timestamp is not proof that the visual scene changed.
         if (snapshot.takenAt) {
           reply.header('Last-Modified', new Date(snapshot.takenAt).toUTCString());
         }
