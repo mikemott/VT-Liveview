@@ -134,7 +134,7 @@ interface MapCenterState {
 
 /**
  * Below this zoom (statewide and regional views) conditions and places draw as
- * small dots, so the layers that matter most stand out (utils/mapMarker.css)
+ * compact icons, keeping higher-priority layers prominent (utils/mapMarker.css)
  */
 const COMPACT_BELOW_ZOOM = 9;
 

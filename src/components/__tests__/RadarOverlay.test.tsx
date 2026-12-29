@@ -80,13 +80,13 @@ describe('RadarOverlay', () => {
     render(<RadarOverlay map={fake.asMap()} initiallyExpanded />);
     await flushSequentialAdds();
     expect(fake.getLayoutProperty('radar-layer-0', 'visibility')).toBe('visible');
-    expect(fake.getPaintProperty('radar-layer-0', 'raster-opacity')).toBe(0.7);
+    expect(fake.getPaintProperty('radar-layer-0', 'raster-opacity')).toBe(0.3);
 
     fireEvent.change(screen.getByLabelText('Radar overlay opacity'), {
-      target: { value: '0.3' },
+      target: { value: '0.5' },
     });
-    expect(fake.getPaintProperty('radar-layer-0', 'raster-opacity')).toBe(0.3);
-    expect(screen.getByText('30%')).toBeInTheDocument();
+    expect(fake.getPaintProperty('radar-layer-0', 'raster-opacity')).toBe(0.5);
+    expect(screen.getByText('50%')).toBeInTheDocument();
   });
 
   it('hides all radar layers when toggled off', async () => {
@@ -110,7 +110,7 @@ describe('RadarOverlay', () => {
     rerender(<RadarOverlay map={fake.asMap()} initiallyExpanded />);
     expect(fake.getLayoutProperty('radar-layer-0', 'visibility')).toBe('none');
     expect(fake.getLayoutProperty('radar-layer-1', 'visibility')).toBe('visible');
-    expect(fake.getPaintProperty('radar-layer-1', 'raster-opacity')).toBe(0.7);
+    expect(fake.getPaintProperty('radar-layer-1', 'raster-opacity')).toBe(0.3);
   });
 
   it('recreates sources with new URLs when frames refresh', async () => {
@@ -236,7 +236,7 @@ describe('RadarOverlay', () => {
     render(<RadarOverlay map={fake.asMap()} initiallyExpanded />);
     await flushSequentialAdds();
     expect(fake.getLayoutProperty('radar-layer-2', 'visibility')).toBe('visible');
-    expect(fake.getPaintProperty('radar-layer-2', 'raster-opacity')).toBe(0.7);
+    expect(fake.getPaintProperty('radar-layer-2', 'raster-opacity')).toBe(0.3);
     expect(fake.getLayoutProperty('radar-layer-0', 'visibility')).toBe('none');
   });
 
