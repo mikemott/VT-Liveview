@@ -331,7 +331,7 @@ export default function CameraDetail({
 
       {siteStation && <SiteRoadWeather station={siteStation} />}
 
-      <DetailSource sources={[SOURCES.vtrans, SOURCES.newEngland511]}>
+      <DetailSource sources={[SOURCES.vtrans, SOURCES.newEngland511, SOURCES.triState]}>
         cameras, location{siteStation ? ' and road weather' : ''} from VTrans
       </DetailSource>
     </div>
