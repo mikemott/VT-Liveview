@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOAA radar research prototype</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.15.0/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.15.0/dist/maplibre-gl.js"></script>
+<style>
+body{margin:0;font:15px system-ui,sans-serif;color:#132738;background:#eef4f7} #map{height:70vh;min-height:320px} main{padding:1rem;max-width:900px;margin:auto} button,input{font:inherit} button{padding:.5rem;margin:.25rem} #status{min-height:2em} .note{font-size:.9rem} output{font-variant-numeric:tabular-nums}
+</style></head>
+<body><main><h1>NOAA radar research prototype</h1>
+<p class="note">Experimental fixed-extent VT/NH map. Not for travel decisions. Frame times are requested times, not validated observation times. Imagery may contain data of mixed ages.</p>
+<div><button id="load" disabled>Load sample frames</button><button id="play" disabled>Play</button><button id="previous" disabled>Previous</button><button id="next" disabled>Next</button><label>Opacity <input id="opacity" type="range" min="0" max="1" step="0.1" value="0.3"></label></div>
+<p id="status" role="status" aria-live="polite">Preparing map…</p><p>Requested frame: <output id="frame">—</output></p>
+<div id="map" aria-label="Experimental weather radar map"></div>
+<p class="note">Radar: NOAA/NWS MRMS. This experiment uses direct WMS requests and does not implement or authorize shared caching. Map style: OpenFreeMap and OpenStreetMap contributors.</p></main>
+<script>
+'use strict';
+const root='https://mapservices.weather.noaa.gov/eventdriven';
+const metadata=root+'/rest/services/radar/radar_base_reflectivity_time/ImageServer?f=json';
+const service=root+'/services/radar/radar_base_reflectivity_time/ImageServer/WMSServer';
+const bbox=[-8280000,5200000,-7850000,5650000], size=512;
+const el=id=>document.getElementById(id);
+let map, frames=[], current=0, timer=null;
+function lon(x){return x/6378137*180/Math.PI}
+function lat(y){return (2*Math.atan(Math.exp(y/6378137))-Math.PI/2)*180/Math.PI}
+const coords=[[lon(bbox[0]),lat(bbox[3])],[lon(bbox[2]),lat(bbox[3])],[lon(bbox[2]),lat(bbox[1])],[lon(bbox[0]),lat(bbox[1])]];
+function setStatus(text){el('status').textContent=text}
+function setEnabled(enabled){['play','previous','next'].forEach(id=>el(id).disabled=!enabled)}
+function stop(){if(timer!==null)clearInterval(timer);timer=null;el('play').textContent='Play'}
+function show(index){if(!frames.length)return; current=(index+frames.length)%frames.length;map.getSource('noaa-radar').updateImage({url:frames[current].url});el('frame').textContent=new Date(frames[current].time).toLocaleString()+' (requested)'}
+function stamp(ms){return new Date(ms).toISOString().replace(/\.\d{3}Z$/,'.0Z')}
+function imageUrl(ms){const q=new URLSearchParams({SERVICE:'WMS',REQUEST:'GetMap',VERSION:'1.3.0',LAYERS:'radar_base_reflectivity_time',STYLES:'',FORMAT:'image/png',TRANSPARENT:'true',WIDTH:String(size),HEIGHT:String(size),CRS:'EPSG:3857',BBOX:bbox.join(','),TIME:stamp(ms)});return service+'?'+q}
+async function load(){
+ stop();setEnabled(false);el('load').disabled=true;setStatus('Requesting NOAA metadata and sample frames…');
+ const made=[];
+ try{
+  const response=await fetch(metadata,{signal:AbortSignal.timeout(15000),cache:'no-store'});if(!response.ok)throw Error('Metadata HTTP '+response.status);
+  const data=await response.json();const end=data.timeInfo?.timeExtent?.[1];if(!Number.isFinite(end))throw Error('No valid time extent');
+  for(const offset of [900000,600000,300000,0]){
+   const time=end-offset;const r=await fetch(imageUrl(time),{signal:AbortSignal.timeout(20000),cache:'no-store'});
+   if(!r.ok||!r.headers.get('content-type')?.toLowerCase().startsWith('image/png'))throw Error('Radar returned non-image response or HTTP '+r.status);
+   const blob=await r.blob();if(blob.size<100)throw Error('Empty radar image');
+   const url=URL.createObjectURL(blob);made.push({time,url});
+  }
+  const old=frames;frames=made;current=frames.length-1;show(current);old.forEach(f=>URL.revokeObjectURL(f.url));setEnabled(true);
+  setStatus('Loaded four experimental frames. Requested times and animation still need source validation.');
+ }catch(e){made.forEach(f=>URL.revokeObjectURL(f.url));setStatus('Radar sample failed: '+(e instanceof Error?e.message:'unknown error'));if(frames.length)setEnabled(true)}
+ finally{el('load').disabled=false}
+}
+try{
+ map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[-72.5,44],zoom:6.5});
+ map.addControl(new maplibregl.NavigationControl());
+ map.on('load',()=>{map.addSource('noaa-radar',{type:'image',url:'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=',coordinates:coords});map.addLayer({id:'noaa-radar',type:'raster',source:'noaa-radar',paint:{'raster-opacity':0.3,'raster-fade-duration':0}});el('load').disabled=false;setStatus('Ready. Load sample frames to request NOAA imagery.');});
+ map.on('error',e=>{if(!map.isStyleLoaded())setStatus('Map loading error: '+(e.error?.message||'unknown'))});
+ el('load').addEventListener('click',load);el('previous').addEventListener('click',()=>show(current-1));el('next').addEventListener('click',()=>show(current+1));
+ el('play').addEventListener('click',()=>{if(timer!==null){stop();return}el('play').textContent='Pause';timer=setInterval(()=>show(current+1),700)});
+ el('opacity').addEventListener('input',e=>map.setPaintProperty('noaa-radar','raster-opacity',Number(e.target.value)));
+}catch(e){setStatus('Map could not start: '+(e instanceof Error?e.message:'unknown error'))}
+</script></body></html>
