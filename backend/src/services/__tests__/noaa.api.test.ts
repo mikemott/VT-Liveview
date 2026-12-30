@@ -469,6 +469,38 @@ function useZoneHandlers(): { zoneCalls: string[] } {
 }
 
 describe('getMergedAlerts', () => {
+  it('merges NH forecast zones without including VT zones in the NH result', async () => {
+    const data = loadJson<NOAAAlertsResponse>('noaa/alerts-vt.json');
+    const feature = data.features[0]!;
+    feature.geometry = null;
+    feature.properties.affectedZones = [
+      'https://api.weather.gov/zones/forecast/NHZ005',
+      'https://api.weather.gov/zones/forecast/VTZ005',
+    ];
+    server.use(
+      http.get(ALERTS, ({ request }) => {
+        expect(new URL(request.url).searchParams.get('area')).toBe('NH');
+        return HttpResponse.json({ features: [feature] });
+      }),
+      http.get(ZONE, ({ params }) => {
+        expect(params.zoneId).toBe('NHZ005');
+        const zone = loadJson<{ geometry: unknown; properties: { id: string; name: string; state: string } }>(
+          'noaa/zone-VTZ005.json',
+        );
+        zone.properties.id = 'NHZ005';
+        zone.properties.name = 'New Hampshire test zone';
+        zone.properties.state = 'NH';
+        return HttpResponse.json(zone);
+      }),
+    );
+    const { getMergedAlerts } = await loadNoaa();
+    const merged = await getMergedAlerts('NH');
+    expect(merged).toHaveLength(1);
+    expect(merged[0]?.affectedZoneIds).toEqual(['NHZ005']);
+    expect(merged[0]?.areaDesc).toBe('New Hampshire test zone');
+    expect(merged[0]?.geometry.coordinates.length).toBeGreaterThan(0);
+  });
+
   it('groups by event, keeps VT zones only, and builds MultiPolygon geometry', async () => {
     server.use(http.get(ALERTS, () => HttpResponse.json(loadJson('noaa/alerts-vt.json'))));
     const { zoneCalls } = useZoneHandlers();
