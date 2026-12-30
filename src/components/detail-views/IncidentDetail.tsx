@@ -40,11 +40,11 @@ function formatWhen(iso: string | null | undefined): string | null {
 }
 
 /** 511 reports come from New England 511; flooding from the gauge's NWS page */
-function incidentSource(incident: TravelIncident): SourceRef {
+function incidentSources(incident: TravelIncident): SourceRef[] {
   if (incident.type === 'FLOODING' && incident.id.startsWith('flood-')) {
-    return { name: 'National Weather Service', href: nwpsGaugeUrl(incident.id.slice(6)) };
+    return [{ name: 'National Weather Service', href: nwpsGaugeUrl(incident.id.slice(6)) }];
   }
-  return SOURCES.newEngland511;
+  return [SOURCES.newEngland511, SOURCES.triState];
 }
 
 export default function IncidentDetail({ incident, onNavigate, isDark }: IncidentDetailProps) {
@@ -114,7 +114,7 @@ export default function IncidentDetail({ incident, onNavigate, isDark }: Inciden
         />
       )}
 
-      <DetailSource sources={[incidentSource(incident)]} />
+      <DetailSource sources={incidentSources(incident)} />
     </div>
   );
 }

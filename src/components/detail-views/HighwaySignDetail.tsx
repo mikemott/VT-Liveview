@@ -37,7 +37,7 @@ export default function HighwaySignDetail({ sign, isDark }: HighwaySignDetailPro
         ))}
       </ol>
 
-      <DetailSource sources={[SOURCES.vtrans, SOURCES.newEngland511]}>
+      <DetailSource sources={[SOURCES.vtrans, SOURCES.newEngland511, SOURCES.triState]}>
         {posted.ago ? `message posted ${posted.ago} (${posted.asOf})` : null}
       </DetailSource>
     </div>

@@ -92,6 +92,10 @@ export function afdcStationUrl(id: string): string {
 export const SOURCES = {
   nws: { name: 'National Weather Service', href: NWS_HOME },
   newEngland511: { name: 'New England 511', href: 'https://newengland511.org/' },
+  triState: {
+    name: 'Tri-State',
+    href: 'https://nec-por.ne-compass.com/DeveloperPortal/',
+  },
   vtrans: { name: 'VTrans', href: 'https://vtrans.vermont.gov/' },
   plowFinder: { name: 'VTrans Plow Finder', href: 'https://plowtrucks.vtrans.vermont.gov/' },
   airNow: { name: 'EPA AirNow', href: 'https://www.airnow.gov/' },
