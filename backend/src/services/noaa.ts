@@ -21,7 +21,7 @@ import type {
 } from '../types/index.js';
 import { createHash } from 'node:crypto';
 import { getEnv } from '../types/index.js';
-import { fetchZoneBoundaries, filterVermontZones, extractZoneId } from './zones.js';
+import { fetchZoneBoundaries, filterStateZones, extractZoneId } from './zones.js';
 import { cachedLoader } from './c2c.js';
 import {
   summarizeWinterOutlook,
@@ -443,7 +443,7 @@ export async function getMergedAlerts(state: string): Promise<MergedAlert[]> {
 /**
  * Fetch merged weather alerts for a state (a normalized state code).
  * Alerts are grouped by event type and merged into single visual boundaries.
- * Only Vermont zones are included in the geometry.
+ * Only the requested state's zones are used for zone filtering.
  * Uses existing alert geometry when available, falls back to zone boundaries.
  */
 async function fetchMergedAlerts(state: string): Promise<MergedAlert[]> {
@@ -469,12 +469,12 @@ async function fetchMergedAlerts(state: string): Promise<MergedAlert[]> {
     return [];
   }
 
-  // Collect VT zone URLs from alerts that lack geometry (need to fetch boundaries)
+  // Collect state zone URLs from alerts that lack geometry (need to fetch boundaries)
   const zoneUrlsNeedingBoundaries: string[] = [];
   for (const feature of features) {
     if (!feature.geometry) {
-      const vtZones = filterVermontZones(feature.properties.affectedZones || []);
-      zoneUrlsNeedingBoundaries.push(...vtZones);
+      const stateZones = filterStateZones(feature.properties.affectedZones || [], state);
+      zoneUrlsNeedingBoundaries.push(...stateZones);
     }
   }
 
@@ -494,17 +494,17 @@ async function fetchMergedAlerts(state: string): Promise<MergedAlert[]> {
   const mergedAlerts: MergedAlert[] = [];
 
   for (const [event, alerts] of alertsByEvent) {
-    // Collect all VT zone IDs for this event group
-    const vtZoneIds = new Set<string>();
+    // Collect all state zone IDs for this event group
+    const stateZoneIds = new Set<string>();
     for (const alert of alerts) {
-      const vtZones = filterVermontZones(alert.properties.affectedZones || []);
-      for (const zoneUrl of vtZones) {
-        vtZoneIds.add(extractZoneId(zoneUrl));
+      const stateZones = filterStateZones(alert.properties.affectedZones || [], state);
+      for (const zoneUrl of stateZones) {
+        stateZoneIds.add(extractZoneId(zoneUrl));
       }
     }
 
-    // Skip if no VT zones affected
-    if (vtZoneIds.size === 0) {
+    // Skip if no requested-state zones affected
+    if (stateZoneIds.size === 0) {
       continue;
     }
 
@@ -529,7 +529,7 @@ async function fetchMergedAlerts(state: string): Promise<MergedAlert[]> {
     // If no alerts had geometry, fall back to zone boundaries
     if (geometryParts.length === 0) {
       const eventZoneBoundaries: ZoneBoundary[] = [];
-      for (const zoneId of vtZoneIds) {
+      for (const zoneId of stateZoneIds) {
         const boundary = zoneBoundaries.get(zoneId);
         if (boundary) {
           eventZoneBoundaries.push(boundary);
@@ -575,17 +575,17 @@ async function fetchMergedAlerts(state: string): Promise<MergedAlert[]> {
       }
     }
 
-    // Combine area descriptions (VT zones only)
-    const vtZoneNames: string[] = [];
-    for (const zoneId of vtZoneIds) {
+    // Combine area descriptions (requested-state zones only)
+    const stateZoneNames: string[] = [];
+    for (const zoneId of stateZoneIds) {
       const boundary = zoneBoundaries.get(zoneId);
       if (boundary) {
-        vtZoneNames.push(boundary.name);
+        stateZoneNames.push(boundary.name);
       }
     }
     // If we used existing geometry, zone names might be empty - use areaDesc from primary
     const areaDesc =
-      vtZoneNames.length > 0 ? vtZoneNames.join('; ') : primaryAlert.properties.areaDesc;
+      stateZoneNames.length > 0 ? stateZoneNames.join('; ') : primaryAlert.properties.areaDesc;
 
     // Stable id: same event + same source alerts => same id across polls
     // (the alerts collector uses it as a dedupe key).
@@ -613,7 +613,7 @@ async function fetchMergedAlerts(state: string): Promise<MergedAlert[]> {
         coordinates: geometryParts,
       },
       mergedFrom,
-      affectedZoneIds: [...vtZoneIds],
+      affectedZoneIds: [...stateZoneIds],
     };
 
     mergedAlerts.push(mergedAlert);
