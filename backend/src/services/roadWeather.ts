@@ -127,10 +127,7 @@ export function parseEssData(
   return stations;
 }
 
-export function createRoadWeatherService(
-  userAgent: string,
-  network: CompassNetwork = 'Vermont',
-) {
+export function createRoadWeatherService(userAgent: string, network: CompassNetwork = 'Vermont') {
   compassBounds(network);
   const stations = cachedLoader(TTL_MS, async () =>
     parseEssData(await fetchC2C('essData', userAgent, network), Date.now(), network),
