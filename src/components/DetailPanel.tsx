@@ -22,7 +22,7 @@ interface DetailPanelProps {
   content: DetailPanelContent;
   onClose: () => void;
   /** The link and share text for what the panel shows (VTL-70); no share button without it */
-  getShare?: () => { url: string; text: string };
+  getShare?: () => import('../utils/conditionsShare').ShareContent;
   /** Open another item in the panel (from "What's here?" alerts and nearby) */
   onNavigate?: (content: DetailPanelContent) => void;
   /** Open the in-app traffic camera gallery modal */

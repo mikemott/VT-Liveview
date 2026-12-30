@@ -1,3 +1,5 @@
+import { trackFeature } from './featureUsage';
+
 /** Installability is controlled by the browser; the map never needs an app store. */
 export type InstallPlatform = 'ios' | 'android' | 'desktop';
 
@@ -86,6 +88,7 @@ export function initInstallExperience(): void {
     nativePrompt = prompt;
   });
   window.addEventListener('appinstalled', () => {
+    trackFeature('install_complete');
     nativePrompt = null;
     publish({ installed: true, suggestInstall: false });
   });

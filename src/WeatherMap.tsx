@@ -99,6 +99,8 @@ import {
 } from './utils/urlState';
 import { describeSelection, panelShareName, shareUrl } from './utils/sharePreview';
 import ShareMenu from './components/ShareMenu';
+import { conditionsSummary, type ShareContent } from './utils/conditionsShare';
+import { trackFeature, trackLayer } from './utils/featureUsage';
 import type { MapLibreMap, DetailPanelContent, AlertFeature, ObservationStation } from './types';
 import { VERMONT, INTERVALS } from './utils/constants';
 import { useIsMobile } from './hooks/useIsMobile';
@@ -801,6 +803,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   // Toggle layer visibility (unified function)
   const toggleLayer = useCallback(
     (layerId: string): void => {
+      trackLayer(layerId);
       setLayerVisibility((prev) => {
         const current = prev[layerId];
 
@@ -855,11 +858,13 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   // Toggle stargazing visibility
   const toggleStargazing = useCallback((): void => {
+    trackLayer('stargazing');
     setShowStargazing((prev) => !prev);
   }, []);
 
   // Toggle traffic flow visibility
   const toggleTrafficFlow = useCallback((): void => {
+    trackLayer('trafficFlow');
     setShowTrafficFlow((prev) => !prev);
   }, []);
 
@@ -1208,6 +1213,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   const [cameras, setCameras] = useState<TrafficCamera[]>([]);
   const [cameraGalleryOpen, setCameraGalleryOpen] = useState(false);
   const handleSelectGalleryCamera = useCallback((camera: TrafficCamera): void => {
+    trackFeature('camera_open');
     setCameraGalleryOpen(false);
     setDroppedPin(null);
     setLayerVisibility((prev) => ({ ...prev, trafficCameras: true }));
@@ -1231,6 +1237,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     setDetailPanelContent({ type: 'incident', data: incident });
   }, []);
   const handleCameraClick = useCallback((camera: TrafficCamera): void => {
+    trackFeature('camera_open');
     setDetailPanelContent({ type: 'camera', data: camera });
   }, []);
 
@@ -1537,7 +1544,10 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       }
       if (item.kind === 'camera') {
         const camera = cameras.find((c) => `camera:${c.id}` === item.id);
-        if (camera) setDetailPanelContent({ type: 'camera', data: camera });
+        if (camera) {
+          trackFeature('camera_open');
+          setDetailPanelContent({ type: 'camera', data: camera });
+        }
       }
       const poiKind: Partial<Record<SearchItem['kind'], PoiKind>> = {
         ski: 'ski',
@@ -1587,6 +1597,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   );
 
   const openFavorite = (favorite: Favorite): void => {
+    trackFeature('favorite_open');
     if (favorite.kind === 'drive') {
       const from = findDrivePlace(favorite.fromId);
       const to = findDrivePlace(favorite.toId);
@@ -1611,16 +1622,6 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     }
     handleSearchSelect(item);
   };
-
-  // What the share menu offers (VTL-70): a link whose query carries the view
-  // (so link previews can describe it) and a line naming what's shown
-  const getShare = useCallback(
-    (): { url: string; text: string } => ({
-      url: shareUrl(window.location.origin, window.location.hash),
-      text: describeSelection(currentSelection, panelShareName(detailPanelContent)),
-    }),
-    [currentSelection, detailPanelContent],
-  );
 
   // "Check a drive": fetch the traffic-aware route whenever From & To are both chosen
   const driveFromCoords =
@@ -1746,9 +1747,61 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     powerOutages,
   ]);
 
+  // Share a snapshot only for public named endpoints/corridors, without map coordinates.
+  const getShare = useCallback((): ShareContent => {
+    const fallback = {
+      url: shareUrl(window.location.origin, window.location.hash),
+      text: describeSelection(currentSelection, panelShareName(detailPanelContent)),
+    };
+    if (
+      shownPanelContent?.type === 'drive' &&
+      shownPanelContent.report &&
+      shownPanelContent.from &&
+      shownPanelContent.to &&
+      currentSelection?.type === 'drive'
+    ) {
+      const { from, to, report } = shownPanelContent;
+      const name = `${from.name} to ${to.name}`;
+      const sel = new URLSearchParams({
+        sel: `drive:${currentSelection.from}~${currentSelection.to}`,
+      });
+      return {
+        url: `${window.location.origin}/?${sel}`,
+        text: name,
+        summary: conditionsSummary(name, report),
+      };
+    }
+    if (shownPanelContent?.type === 'corridor' && shownPanelContent.report) {
+      const { report, id } = shownPanelContent;
+      const name = `${report.corridor.route}: ${report.corridor.name}`;
+      const sel = new URLSearchParams({ sel: `corridor:${id}` });
+      return {
+        url: `${window.location.origin}/?${sel}`,
+        text: name,
+        summary: conditionsSummary(name, report),
+      };
+    }
+    return fallback;
+  }, [currentSelection, detailPanelContent, shownPanelContent]);
+
+  // Count the first successful result for each displayed drive, not polling refreshes.
+  const trackedDrive = useRef<string | null>(null);
+  useEffect(() => {
+    if (panelContent?.type !== 'drive' || !panelContent.from || !panelContent.to) {
+      trackedDrive.current = null;
+      return;
+    }
+    const key = `${panelContent.from.id}~${panelContent.to.id}`;
+    if (activeDriveRoute && trackedDrive.current !== key) {
+      trackedDrive.current = key;
+      trackFeature('drive_result');
+    }
+  }, [panelContent, activeDriveRoute]);
+
   // Opening an alert or nearby item from the "What's here?" panel
   const handlePanelNavigate = useCallback(
     (content: DetailPanelContent): void => {
+      if (content?.type === 'camera') trackFeature('camera_open');
       setDroppedPin(null);
       if (content?.type === 'alert') handleAlertClick(content.data);
       else setDetailPanelContent(content);
@@ -1974,6 +2027,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   );
 
   const openNearMe = useCallback((): void => {
+    trackFeature('near_me_open');
     const control = geolocateRef.current;
     if (!control) return;
     const stop = (): void => {
@@ -2007,6 +2061,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     <CheckRoadButton
       isDark={isDark}
       onClick={() => {
+        trackFeature('drive_open');
         setDroppedPin(null);
         setDetailPanelContent({ type: 'drive' });
       }}
@@ -2052,7 +2107,10 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           onToggleWeatherStations={toggleWeatherStations}
           showCameras={isLayerVisible('trafficCameras')}
           onToggleCameras={() => toggleLayer('trafficCameras')}
-          onOpenCameraGallery={() => setCameraGalleryOpen(true)}
+          onOpenCameraGallery={() => {
+            trackFeature('camera_gallery');
+            setCameraGalleryOpen(true);
+          }}
           showRoadWeather={isLayerVisible('roadWeather')}
           onToggleRoadWeather={() => toggleLayer('roadWeather')}
           showHighwaySigns={isLayerVisible('highwaySigns')}
@@ -2083,9 +2141,15 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           showCampingSites={isLayerVisible('campingSites')}
           onToggleCampingSites={toggleCampingSites}
           showCampgrounds={showCampgrounds}
-          onToggleCampgrounds={() => setShowCampgrounds(!showCampgrounds)}
+          onToggleCampgrounds={() => {
+            trackLayer('campgrounds');
+            setShowCampgrounds(!showCampgrounds);
+          }}
           showBackcountrySites={showBackcountrySites}
-          onToggleBackcountrySites={() => setShowBackcountrySites(!showBackcountrySites)}
+          onToggleBackcountrySites={() => {
+            trackLayer('backcountrySites');
+            setShowBackcountrySites(!showBackcountrySites);
+          }}
           showBeachSites={isLayerVisible('beachSites')}
           onToggleBeachSites={toggleBeachSites}
           showStargazing={showStargazing}
@@ -2496,11 +2560,18 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           ? {
               favorite: {
                 saved: favorites.some((item) => favoriteKey(item) === favoriteKey(currentFavorite)),
-                onToggle: () => toggleFavorite(currentFavorite),
+                onToggle: () => {
+                  if (!favorites.some((item) => favoriteKey(item) === favoriteKey(currentFavorite)))
+                    trackFeature('favorite_save');
+                  toggleFavorite(currentFavorite);
+                },
               },
             }
           : {})}
-        onOpenCameraGallery={() => setCameraGalleryOpen(true)}
+        onOpenCameraGallery={() => {
+          trackFeature('camera_gallery');
+          setCameraGalleryOpen(true);
+        }}
         isDark={isDark}
         {...(isMobile
           ? {

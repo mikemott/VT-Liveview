@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
+import { trackFeature } from '../utils/featureUsage';
 import {
   dismissInstallSuggestion,
   installSnapshot,
@@ -11,6 +12,7 @@ export function useInstallApp() {
   const [guideOpen, setGuideOpen] = useState(false);
 
   const requestInstall = (): void => {
+    trackFeature('install_request');
     dismissInstallSuggestion();
     void requestNativeInstall().then((outcome) => {
       if (outcome === 'unavailable') setGuideOpen(true);
