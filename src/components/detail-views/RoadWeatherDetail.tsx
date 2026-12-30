@@ -92,7 +92,7 @@ export default function RoadWeatherDetail({ station, onNavigate, isDark }: RoadW
         }
       />
 
-      <DetailSource sources={[SOURCES.vtrans, SOURCES.newEngland511]}>
+      <DetailSource sources={[SOURCES.vtrans, SOURCES.newEngland511, SOURCES.triState]}>
         road weather information system (RWIS)
       </DetailSource>
     </div>
