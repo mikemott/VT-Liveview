@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#e8f1f4">
+  <meta name="description" content="NH LiveView is being prepared for New Hampshire.">
+  <title>NH LiveView | Coming soon</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <style>
+    :root{color-scheme:light;--ink:#163642;--muted:#526c76;--blue:#4c819a;--line:#c6dbe3}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#e8f1f4;color:var(--ink)}
+    .shell{max-width:1160px;margin:auto;padding:clamp(24px,5vw,64px)}
+    header{display:flex;justify-content:space-between;align-items:center;gap:16px}
+    .brand{font-size:clamp(22px,3vw,30px);font-weight:750;letter-spacing:-.04em}
+    .brand span{color:#4f8299}.badge{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#426879;border:1px solid #bbd3dd;border-radius:99px;padding:7px 12px;white-space:nowrap}
+    main{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,78px);align-items:center;min-height:70vh;padding:64px 0}
+    .eyebrow{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#4d798e;font-weight:750}
+    h1{font-size:clamp(42px,6vw,76px);letter-spacing:-.055em;line-height:1.04;margin:15px 0 24px;max-width:12ch}
+    .lead{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:34rem}
+    .button{display:inline-flex;background:var(--ink);color:white;text-decoration:none;font-weight:700;padding:13px 19px;border-radius:8px;margin-top:18px}
+    .button:hover{background:#285469}.button:focus-visible{outline:3px solid #568faa;outline-offset:4px}
+    .art{height:clamp(310px,39vw,450px);position:relative;overflow:hidden;border-radius:20px;background:linear-gradient(155deg,#d9eaf0,#bad5df);border:1px solid rgba(48,101,122,.17)}
+    .art:before{content:"";position:absolute;inset:-80%;background:repeating-radial-gradient(ellipse at center,transparent 0 16px,rgba(65,126,148,.18) 17px 18px,transparent 19px 30px);transform:rotate(-24deg) scale(1.15,.8)}
+    .art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(233,244,247,.6))}
+    .art-label{position:absolute;z-index:1;left:28px;bottom:24px;color:#365f70;font-size:.78rem;text-transform:uppercase;letter-spacing:.16em;font-weight:700}
+    footer{border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:.88rem}
+    footer a{color:inherit} @media(max-width:700px){main{grid-template-columns:1fr;padding:64px 0 48px;min-height:auto}.art{height:260px}.badge{font-size:.65rem}h1{max-width:14ch}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header><div class="brand"><span>NH</span> LiveView</div><div class="badge">Coming soon</div></header>
+    <main>
+      <section>
+        <div class="eyebrow">Made for New Hampshire</div>
+        <h1>A clearer view of the road ahead.</h1>
+        <p class="lead">NH LiveView is in the works. We’re preparing a local view of road and weather conditions to help you plan your travels.</p>
+        <a class="button" href="https://vtliveview.com/">Explore VT LiveView <span aria-hidden="true">&nbsp;↗</span></a>
+      </section>
+      <div class="art" aria-hidden="true"><span class="art-label">New Hampshire · LiveView</span></div>
+    </main>
+    <footer><p>An independent LiveView project. Questions? <a href="mailto:hello@vtliveview.com">hello@vtliveview.com</a></p></footer>
+  </div>
+</body>
+</html>
