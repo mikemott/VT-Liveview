@@ -26,7 +26,7 @@ Prefer official state/federal data feeds and direct operators. Do not scrape ano
 
 | Dataset | Proposed source | Required verification |
 |---|---|---|
-| Traffic cameras, incidents, lane closures, road weather, signs and plows | NHDOT via official tri-state New England Compass/511 data feeds | Confirm approved NH developer feed/authorization, network identifier, supported data types, images/history permissions, coverage, timestamps, units and limits. Each type separately; plows are not assumed available. |
+| Traffic cameras, incidents, lane closures, road weather, signs and plows | NHDOT via official tri-state New England Compass/511 data feeds | Official developer portal lists NH CCTV snapshots/status, DMS, RWIS, incidents, lane closures, network, traffic conditions and travel time feeds. General redistribution is expressly licensed under the Developer Agreement. Verify actual payloads, timestamps, units, resource usage, camera history retention and any third-party restrictions. Plows are not listed; investigate NHDOT separately. |
 | Forecast, warnings, observations | NOAA/NWS; state NH filter and coordinate-based point forecasts | Verify stations/zone geometry and White Mountains weather office coverage; preserve source timestamps. |
 | River levels and flood categories | NOAA/NWPS; USGS where appropriate | Verify NH gauge state and observed/forecast categories and coverage near borders. |
 | Radar | Existing licensed/authorized radar provider | Verify NH geographic coverage and display/attribution terms. |
@@ -39,9 +39,12 @@ Prefer official state/federal data feeds and direct operators. Do not scrape ano
 | State parks, recreation, fire danger | NH State Parks, NH Division of Forests and Lands/other responsible agencies | Separate later work; no Vermont source assumptions. |
 
 ### New England Compass due diligence
-New England 511 is a public service operated by MaineDOT, NHDOT and VTrans; Compass is their shared traffic-management system. Existing `backend/src/services/c2c.ts` requests the Vermont network and the camera and RWIS services use that helper. Reuse the official feed rather than the public UI. Contact NHDOT TSMO to confirm authorized NH feed access, image publication/history, polling requirements and attribution before public launch. Test with approved sample payloads; a working URL alone is not approval. No Waze/Google content from 511 unless independently licensed.
+New England 511 is a public service operated by MaineDOT, NHDOT and VTrans; Compass is their shared traffic-management system. Existing `backend/src/services/c2c.ts` requests the Vermont network and the camera and RWIS services use that helper. Reuse the official developer feed rather than the public UI. The official Developer Agreement grants limited, nonexclusive, revocable rights to use, reproduce and redistribute the data. The separate data-sharing principles expressly contemplate profitable developer projects. Use acknowledges acceptance of both documents; the owner must review and accept them. Clearly credit Tri-State (and the originating NHDOT/VTrans/MaineDOT where known), do not use their logos or assert endorsement, do not claim ownership or misrepresent data, respect upstream resources and avoid infringing third-party rights. General NH camera snapshot and road-data publication is supported by the developer terms; confirm specific archival/history expectations, polling cadence, and restrictions on vendor-supplied traffic products with NHDOT TSMO if unclear. No Waze/Google content from the public UI. The portal's license is revocable; preserve feed degradation handling. Test direct official NH feed payloads following owner acceptance and resource limits.
 
 Primary references:
+- [Official New England Compass developer portal and state-specific downloads](https://nec-por.ne-compass.com/DeveloperPortal/)
+- [Compass Developer Agreement](https://nec-por.ne-compass.com/DeveloperPortal/Home/Terms)
+- [Compass data-sharing principles](https://nec-por.ne-compass.com/DeveloperPortal/Home/DataSharing)
 - [MaineDOT: tri-state New England 511 partnership](https://www.maine.gov/dot/news/new-england-511-website-upgrade)
 - [NH Executive Council: May 2026 Compass contract agenda](https://www.sos.nh.gov/meeting/may-6-2026-gc-agenda)
 - [New England 511: state-specific terms](https://www.newengland511.org/terms)
@@ -101,9 +104,9 @@ Proposed timing: discovery/source approval drives schedule; parallelize branding
 ## 7. Open decisions
 
 1. Approve NH LiveView brand/domain and state-selector treatment; verify domain availability and branding rights before registration.
-2. Confirm correct NHDOT contact and developer terms; obtain permission where needed, especially camera republishing/archiving and traffic data.
+2. Review and accept published Compass developer terms; confirm appropriate NHDOT contact, any camera archive/history limitations and vendor-data terms not addressed by the general grant.
 3. Confirm core feed coverage and choose P1 scope based on actual source capabilities rather than parity with VT.
 4. Approve independent initial NH deployment costs after feed sizing and quota checks.
 5. Define public launch timing and interstate report coverage before promotion.
 
-**Next action:** Phase A source verification and hardcoded-state audit; report what NH feeds/permissions actually exist before implementation PRs. No code, production configuration, domain purchase or public launch authorized by this spec alone.
+**Next action:** Phase A source verification and hardcoded-state audit; general Compass redistribution permission and core NH feed listings have been confirmed from the official developer portal; validate payload coverage and remaining source-specific obligations before implementation PRs. No code, production configuration, domain purchase or public launch authorized by this spec alone.
