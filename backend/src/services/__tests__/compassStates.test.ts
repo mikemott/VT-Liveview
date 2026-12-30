@@ -9,19 +9,25 @@ import { createHighwaySignService, parseDmsData } from '../highwaySigns.js';
 
 const C2C = 'https://nec-por.ne-compass.com/NEC.XmlDataPortal/api/c2c';
 const at = Date.parse('2026-12-30T15:05:00Z');
-const nhCamera = '<root><cctvStatus id="shared"><name>Portsmouth</name><lat>43071800</lat><lon>-70762600</lon><status>Device Online</status></cctvStatus></root>';
-const vtCamera = '<root><cctvStatus id="shared"><name>Berlin VT</name><lat>44212320</lat><lon>-72583380</lon><status>Device Online</status></cctvStatus></root>';
-const nhStation = '<root><ess id="nh"><name>Portsmouth</name><lat>43071800</lat><lon>-70762600</lon><status>Device Online</status><timestamp>2026-12-30T14:59:00-05:00</timestamp></ess></root>';
-const nhSign = '<root><dms id="nh"><name>Portsmouth</name><lat>43071800</lat><lon>-70762600</lon><status>Device Online</status><message>USE CAUTION</message><lastMessageTimestamp>2026-12-30T10:00:00</lastMessageTimestamp></dms></root>';
+const nhCamera =
+  '<root><cctvStatus id="shared"><name>Portsmouth</name><lat>43071800</lat><lon>-70762600</lon><status>Device Online</status></cctvStatus></root>';
+const vtCamera =
+  '<root><cctvStatus id="shared"><name>Berlin VT</name><lat>44212320</lat><lon>-72583380</lon><status>Device Online</status></cctvStatus></root>';
+const nhStation =
+  '<root><ess id="nh"><name>Portsmouth</name><lat>43071800</lat><lon>-70762600</lon><status>Device Online</status><timestamp>2026-12-30T14:59:00-05:00</timestamp></ess></root>';
+const nhSign =
+  '<root><dms id="nh"><name>Portsmouth</name><lat>43071800</lat><lon>-70762600</lon><status>Device Online</status><message>USE CAUTION</message><lastMessageTimestamp>2026-12-30T10:00:00</lastMessageTimestamp></dms></root>';
 
 describe('Compass state isolation', () => {
   it('defaults to Vermont and rejects unsupported networks before making a request', async () => {
     let calls = 0;
-    server.use(http.get(C2C, ({ request }) => {
-      calls++;
-      expect(new URL(request.url).searchParams.get('networks')).toBe('Vermont');
-      return HttpResponse.text('<root/>');
-    }));
+    server.use(
+      http.get(C2C, ({ request }) => {
+        calls++;
+        expect(new URL(request.url).searchParams.get('networks')).toBe('Vermont');
+        return HttpResponse.text('<root/>');
+      }),
+    );
     await fetchC2C('essData', 'test');
     await expect(fetchC2C('essData', 'test', 'Unknown' as CompassNetwork)).rejects.toThrow(
       'Unsupported Compass network',
@@ -51,11 +57,13 @@ describe('Compass state isolation', () => {
 
   it('keeps per-state camera service caches independent even when IDs collide', async () => {
     const calls: string[] = [];
-    server.use(http.get(C2C, ({ request }) => {
-      const network = new URL(request.url).searchParams.get('networks')!;
-      calls.push(network);
-      return HttpResponse.text(network === 'Vermont' ? vtCamera : nhCamera);
-    }));
+    server.use(
+      http.get(C2C, ({ request }) => {
+        const network = new URL(request.url).searchParams.get('networks')!;
+        calls.push(network);
+        return HttpResponse.text(network === 'Vermont' ? vtCamera : nhCamera);
+      }),
+    );
     const vt = createTrafficCameraService('test');
     const nh = createTrafficCameraService('test', Date.now, {}, 'NewHampshire');
     expect((await vt.getCameras())[0]?.name).toBe('Berlin VT');
@@ -66,11 +74,13 @@ describe('Compass state isolation', () => {
 
   it('does not collect NH camera history while retaining current snapshots', async () => {
     let calls = 0;
-    server.use(http.get(C2C, ({ request }) => {
-      calls++;
-      expect(new URL(request.url).searchParams.get('networks')).toBe('NewHampshire');
-      return HttpResponse.text(loadText('c2c/cctvSnapshot.xml'));
-    }));
+    server.use(
+      http.get(C2C, ({ request }) => {
+        calls++;
+        expect(new URL(request.url).searchParams.get('networks')).toBe('NewHampshire');
+        return HttpResponse.text(loadText('c2c/cctvSnapshot.xml'));
+      }),
+    );
     const nh = createTrafficCameraService('test', Date.now, {}, 'NewHampshire');
     expect(await nh.captureHistoryNow()).toBe(0);
     expect(await nh.getHistory('I-89 SB BERLIN')).toEqual([]);
@@ -82,13 +92,15 @@ describe('Compass state isolation', () => {
 
   it('requests NH road weather and signs from the NH network', async () => {
     const types: string[] = [];
-    server.use(http.get(C2C, ({ request }) => {
-      const url = new URL(request.url);
-      expect(url.searchParams.get('networks')).toBe('NewHampshire');
-      const type = url.searchParams.get('dataTypes')!;
-      types.push(type);
-      return HttpResponse.text(type === 'essData' ? nhStation : nhSign);
-    }));
+    server.use(
+      http.get(C2C, ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get('networks')).toBe('NewHampshire');
+        const type = url.searchParams.get('dataTypes')!;
+        types.push(type);
+        return HttpResponse.text(type === 'essData' ? nhStation : nhSign);
+      }),
+    );
     expect(await createRoadWeatherService('test', 'NewHampshire').getStations()).toHaveLength(1);
     expect(await createHighwaySignService('test', 'NewHampshire').getSigns()).toHaveLength(1);
     expect(types).toEqual(['essData', 'dmsData']);
