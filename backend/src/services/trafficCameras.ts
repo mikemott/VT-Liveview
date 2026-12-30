@@ -18,7 +18,17 @@ import {
   sameScene,
   type SceneFingerprint,
 } from './cameraFreshness.js';
-import { cachedLoader, decodeXml, easternWallTimeToIso, fetchC2C, micro, tag } from './c2c.js';
+import {
+  cachedLoader,
+  compassBounds,
+  decodeXml,
+  easternWallTimeToIso,
+  fetchC2C,
+  inCompassBounds,
+  micro,
+  tag,
+  type CompassNetwork,
+} from './c2c.js';
 
 const LIST_TTL_MS = 10 * 60 * 1000;
 const SNAPSHOT_TTL_MS = 2 * 60 * 1000;
@@ -73,15 +83,15 @@ export interface CameraHistoryOptions {
 // Parsing (exported for tests)
 // ---------------------------------------------------------------------------
 
-export function parseCameraList(xml: string): TrafficCamera[] {
+export function parseCameraList(xml: string, network: CompassNetwork = 'Vermont'): TrafficCamera[] {
+  compassBounds(network);
   const cameras: TrafficCamera[] = [];
   for (const m of xml.matchAll(/<cctvStatus id="([^"]+)"[^>]*>([\s\S]*?)<\/cctvStatus>/g)) {
     const [, rawId, body] = m;
     if (!rawId || body === undefined) continue;
     const lat = micro(tag(body, 'lat'));
     const lng = micro(tag(body, 'lon'));
-    // Vermont and a margin; drops 0,0 and garbage
-    if (lat === null || lng === null || lat < 42 || lat > 46 || lng < -74 || lng > -71) continue;
+    if (lat === null || lng === null || !inCompassBounds(lat, lng, network)) continue;
     cameras.push({
       id: decodeXml(rawId),
       name: tag(body, 'name') ?? decodeXml(rawId),
@@ -126,7 +136,11 @@ export function createTrafficCameraService(
   userAgent: string,
   now: () => number = Date.now,
   historyOptions: CameraHistoryOptions = {},
+  network: CompassNetwork = 'Vermont',
 ) {
+  compassBounds(network);
+  // NH history remains disabled pending clarification of retention expectations.
+  const historyEnabled = network === 'Vermont';
   const maxFrames = historyOptions.maxFrames ?? HISTORY_MAX_FRAMES;
   const minGapMs = historyOptions.minGapMs ?? HISTORY_MIN_GAP_MS;
   const maxAgeMs = historyOptions.maxAgeMs ?? HISTORY_MAX_AGE_MS;
@@ -217,11 +231,11 @@ export function createTrafficCameraService(
   }
 
   const list = cachedLoader(LIST_TTL_MS, async () =>
-    parseCameraList(await fetchC2C('cctvStatusData', userAgent)),
+    parseCameraList(await fetchC2C('cctvStatusData', userAgent, network), network),
   );
   const snapshots = cachedLoader(SNAPSHOT_TTL_MS, async () => {
-    const parsed = parseSnapshots(await fetchC2C('cctvSnapshotData', userAgent));
-    await recordHistory(parsed, now());
+    const parsed = parseSnapshots(await fetchC2C('cctvSnapshotData', userAgent, network));
+    if (historyEnabled) await recordHistory(parsed, now());
     return parsed;
   });
 
@@ -236,6 +250,7 @@ export function createTrafficCameraService(
     },
     /** Chronological (oldest → newest) historical frames for one camera. */
     async getHistory(id: string): Promise<CameraHistoryFrameMeta[]> {
+      if (!historyEnabled) return [];
       pruneExpired(now());
       if (!history.has(id)) {
         // Populate at least the current live frame lazily on first request
@@ -250,6 +265,7 @@ export function createTrafficCameraService(
     },
     /** Background tick: pull the latest snapshot feed and append to the rolling history. */
     async captureHistoryNow(): Promise<number> {
+      if (!historyEnabled) return 0;
       const map = await snapshots.get();
       return map.size;
     },

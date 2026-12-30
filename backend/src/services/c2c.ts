@@ -28,8 +28,37 @@ export function micro(value: string | null): number | null {
   return Number(value) / 1e6;
 }
 
-export async function fetchC2C(dataType: string, userAgent: string): Promise<string> {
-  const res = await fetch(`${C2C_BASE}?networks=Vermont&dataTypes=${dataType}`, {
+/** Network is selected by trusted service configuration, never by a caller URL. */
+export type CompassNetwork = 'Vermont' | 'NewHampshire';
+
+/** Broad sanity bounds, not a state boundary; the selected network supplies state membership. */
+export function compassBounds(network: CompassNetwork): readonly [number, number, number, number] {
+  switch (network) {
+    case 'Vermont':
+      return [42, 46, -74, -71];
+    case 'NewHampshire':
+      return [42, 46, -73, -70];
+    default:
+      throw new Error('Unsupported Compass network');
+  }
+}
+
+export function inCompassBounds(
+  lat: number | null,
+  lng: number | null,
+  network: CompassNetwork,
+): boolean {
+  const [south, north, west, east] = compassBounds(network);
+  return lat !== null && lng !== null && lat >= south && lat <= north && lng >= west && lng <= east;
+}
+
+export async function fetchC2C(
+  dataType: string,
+  userAgent: string,
+  network: CompassNetwork = 'Vermont',
+): Promise<string> {
+  compassBounds(network); // Runtime validation, including for untyped callers.
+  const res = await fetch(`${C2C_BASE}?networks=${network}&dataTypes=${dataType}`, {
     headers: { 'User-Agent': userAgent },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
