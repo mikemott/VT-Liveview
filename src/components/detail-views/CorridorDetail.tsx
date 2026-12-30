@@ -200,7 +200,9 @@ export default function CorridorDetail({ report, onOpen, isDark }: CorridorDetai
         be worse, especially on bridges, in shade and at elevation.
       </p>
 
-      <DetailSource sources={[SOURCES.vtrans, SOURCES.newEngland511, SOURCES.triState, SOURCES.nws]} />
+      <DetailSource
+        sources={[SOURCES.vtrans, SOURCES.newEngland511, SOURCES.triState, SOURCES.nws]}
+      />
     </div>
   );
 }
