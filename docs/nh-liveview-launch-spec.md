@@ -18,7 +18,7 @@ NH LiveView should feel like the same trusted product tailored to New Hampshire:
 
 **P1: launch only where data is verified, otherwise follow shortly after:** plow tracker (prominent during snow), highway signs, power outages (toggle; show coverage clearly), seasonal roads and closures, ski/snow conditions, EV charging and air quality. Treat seasonal roads as a launch priority for mountain driving; if authoritative current status is unavailable, show unknown rather than inventing a closure. No unverified layer should be enabled merely for parity.
 
-**P2:** camping, beaches/lakes, recreation, fire danger, local summer attractions, broader interstate trip coverage and Maine expansion. No accounts, commercial partner widgets or third-party tracking SDKs in the MVP.
+**Post-launch:** optional neighboring-state camera layer near the border (off by default), saving those cameras within each site's local favorites, multi-state trip reports, camping, beaches/lakes, recreation, fire danger, local summer attractions and Maine expansion. No accounts, commercial partner widgets or third-party tracking SDKs in the MVP.
 
 ## 2. Source policy — government and primary sources first
 
@@ -64,7 +64,8 @@ One repository, one shared frontend and backend implementation, independent stat
 - REST and GraphQL contracts stay backward compatible. Resolve state explicitly on server from trusted deployment config, never an arbitrary caller host or arbitrary upstream URL. Use state-aware providers; graph resolvers, C2C network selection, cache keys, camera history, scheduled jobs, IDs, route report search, alert filters, geocoding, static data, SEO renderer and feature usage host allowlist all require audit. Ensure both API primary and server-side routing fallback use correct configuration. If shared services become multi-state, namespace all keys by state/provider/ID.
 - Camera memory/bandwidth: current `trafficCameras.ts` documents ~17 MB Vermont snapshot payload and capped history. Measure NH sizes, cadence and memory before enabling history, maintain single-flight fetches and global cap, and avoid multiplying aggregate pulls per viewer. Keep cached/stale vs fresh state explicit and never label frozen images live.
 - Do not write exact GPS addresses, user-selected coordinates, query strings or source IDs into feature analytics. Favorites/local storage stay origin-specific at launch; don't introduce accounts or silently sync them across domains.
-- Cross-state: model routes geographically (do not create a state-border restriction in TomTom), but MVP reports promise verified NH coverage only. If route leaves supported territory, visibly state incomplete coverage and do not claim an all-clear; later aggregate authorized VT/NH/ME source reports along a single route with dedupe and provenance. No silent omission of off-state hazards.
+- Cross-state: each site's ordinary camera map focuses on its own state. Later offer an optional, off-by-default neighboring-state camera layer, prioritizing border communities, and allow users to favorite those cameras locally on either site. Saved favorites remain origin-specific; cross-domain sync is out of scope.
+- Model routes geographically (do not create a state-border restriction in TomTom). At NH launch, reports promise verified NH coverage only; if a route leaves verified territory, visibly state incomplete coverage and do not claim an all-clear. Multi-state reports are post-launch: automatically aggregate authorized VT/NH reports and ordered cameras across the full route, with deduplication, provenance and explicit gaps, from either site. Do not silently omit off-state hazards. Add ME or other states only when verified.
 
 ## 4. NH geography and launch content
 
@@ -89,10 +90,11 @@ Proposed timing: discovery/source approval drives schedule; parallelize branding
 
 ## 6. Acceptance test checklist
 
-- [ ] Correct state name/logo/host/manifest/SEO metadata on both domains, no VT marker/route content leaking into NH or vice versa; VT URLs, local favorites, maps and PWA do not regress.
+- [ ] Correct state name/logo/host/manifest/SEO metadata on both domains; each site's default camera layer remains state-focused, and VT URLs, local favorites, maps and PWA do not regress.
 - [ ] NH camera gallery shows representative working cameras in north, central, seacoast and southern areas; timestamps/frozen/offline cases accurately labelled; sample direct-feed snapshots verified; no permissions violations.
 - [ ] NH incident, road/weather and alert feeds distinguish empty valid response from unavailable, timeout, stale or partially missing feeds. Failed upstream feed never changes report to silently all-clear.
-- [ ] E2E drives: Manchester–Concord, Nashua–Portsmouth, Concord–Lincoln, Lincoln–North Conway, Lebanon–Manchester, and a VT/NH border-crossing route. Validate realistic route geometry, ordered camera sites and unrelated seasonal road exclusion; simulate closure on actual route; destination weather remains easy to reach.
+- [ ] E2E drives: Manchester–Concord, Nashua–Portsmouth, Concord–Lincoln, Lincoln–North Conway, Lebanon–Manchester, and a VT/NH border-crossing route. Validate realistic route geometry, ordered camera sites in verified coverage and unrelated seasonal road exclusion; the border-crossing report visibly flags incomplete coverage and does not claim an all-clear. Simulate closure on actual route; destination weather remains easy to reach.
+- [ ] Post-launch cross-border acceptance: White River Junction–Lebanon and other border drives show verified cameras and reports across both states, in route order, with source attribution and clear missing/stale coverage. Test neighbor layer default-off, optional display and locally saved neighboring favorites on each origin.
 - [ ] NH weather alert panel starts minimized and area shading only on selection; radar starts minimized at 30%, river gauges show warnings by default, enabled layers display proper icons and relevant contextual controls.
 - [ ] PWA install/launch verified on supported mobile platforms; named-drive share links open correct NH view; GPS privacy protected; favorites work separately on each domain; feature analytics events visible on NH host only, DNT/GPC respected.
 - [ ] Unit/contract tests for both state configs, parser fixtures, identity/cache isolation, CORS and invalid state; build both; all desktop/mobile CI jobs pass. Visual check on small desktop, iPhone SE, Android small and larger phone.
@@ -108,6 +110,6 @@ Proposed timing: discovery/source approval drives schedule; parallelize branding
 2. Owner authorized NH feed use on December 30, 2026 after review of the terms summary; confirm appropriate NHDOT contact, any camera archive/history limitations and vendor-data terms not addressed by the general grant.
 3. Confirm core feed coverage and choose P1 scope based on actual source capabilities rather than parity with VT.
 4. Approve independent initial NH deployment costs after feed sizing and quota checks.
-5. Define public launch timing and interstate report coverage before promotion.
+5. Define public launch timing. Multi-state trip reports and optional neighboring-state cameras are post-launch; incomplete coverage must be explicit at launch.
 
 **Next action:** Phase A source verification and hardcoded-state audit; general Compass redistribution permission and core NH feed listings have been confirmed from the official developer portal; validate payload coverage and remaining source-specific obligations before implementation PRs. No code, production configuration, domain purchase or public launch authorized by this spec alone.
