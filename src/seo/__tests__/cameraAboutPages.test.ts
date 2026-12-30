@@ -59,6 +59,7 @@ describe('/cameras page', () => {
   it('renders grouped online cameras with filter pills, escapes HTML, and lists offline cameras', () => {
     const html = renderCamerasPage({ cameras: CAMS, api: API, fetchedAt: NOW });
     expect(html).toContain('Vermont live traffic cameras');
+    expect(html).toContain('Tri-State');
     expect(html).toContain('/cameras?road=I-89');
     expect(html).toContain('/cameras?road=I-91');
     expect(html).toContain('I-89 NB Berlin');
@@ -118,6 +119,8 @@ describe('/about page', () => {
     const html = renderAboutPage(NOW);
     expect(html).toContain('About VT LiveView');
     expect(html).toContain('VTrans Road Weather (RWIS)');
+    expect(html).toContain('Tri-State');
+    expect(html).toContain('https://nec-por.ne-compass.com/DeveloperPortal/');
     expect(html).toContain('hello@vtliveview.com');
     expect(html).toContain('Conditions near me');
     expect(html).toContain('Mike Mott');
