@@ -5,7 +5,16 @@
  * Units follow NTCIP 1204: temperatures in tenths of °C, friction 0–1.
  * Wind is left out until its units are verified (see VTL-61).
  */
-import { cachedLoader, decodeXml, fetchC2C, micro, tag } from './c2c.js';
+import {
+  cachedLoader,
+  compassBounds,
+  decodeXml,
+  fetchC2C,
+  inCompassBounds,
+  micro,
+  tag,
+  type CompassNetwork,
+} from './c2c.js';
 
 const TTL_MS = 5 * 60 * 1000;
 /** Readings this far "ahead" of now mean the offset label is wrong. */
@@ -70,7 +79,19 @@ export function parseEssTime(value: string | null, now: number = Date.now()): st
   return new Date(at).toISOString();
 }
 
-export function parseEssData(xml: string, now: number = Date.now()): RoadWeatherStation[] {
+/** Do not guess NH timestamps when the reported offset implies a future observation. */
+export function parseNhEssTime(value: string | null, now: number = Date.now()): string | null {
+  if (!value || !/(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return null;
+  const at = Date.parse(value);
+  return Number.isFinite(at) && at <= now + FUTURE_SLACK_MS ? new Date(at).toISOString() : null;
+}
+
+export function parseEssData(
+  xml: string,
+  now: number = Date.now(),
+  network: CompassNetwork = 'Vermont',
+): RoadWeatherStation[] {
+  compassBounds(network);
   const stations: RoadWeatherStation[] = [];
   for (const m of xml.matchAll(/<ess id="([^"]+)"[^>]*>([\s\S]*?)<\/ess>/g)) {
     const [, rawId, body] = m;
@@ -82,7 +103,7 @@ export function parseEssData(xml: string, now: number = Date.now()): RoadWeather
     if (tag(body, 'type') === 'VirtualRwis') continue;
     const lat = micro(tag(body, 'lat'));
     const lng = micro(tag(body, 'lon'));
-    if (lat === null || lng === null || lat < 42 || lat > 46 || lng < -74 || lng > -71) continue;
+    if (lat === null || lng === null || !inCompassBounds(lat, lng, network)) continue;
     stations.push({
       id: decodeXml(rawId),
       name: tag(body, 'name') ?? decodeXml(rawId),
@@ -97,15 +118,22 @@ export function parseEssData(xml: string, now: number = Date.now()): RoadWeather
       dewPointC: tenthsC(tag(body, 'dewPoint')),
       friction: fraction(tag(body, 'surfaceFriction')),
       precip: known(tag(body, 'precipType')),
-      observedAt: parseEssTime(tag(body, 'timestamp'), now),
+      observedAt:
+        network === 'Vermont'
+          ? parseEssTime(tag(body, 'timestamp'), now)
+          : parseNhEssTime(tag(body, 'timestamp'), now),
     });
   }
   return stations;
 }
 
-export function createRoadWeatherService(userAgent: string) {
+export function createRoadWeatherService(
+  userAgent: string,
+  network: CompassNetwork = 'Vermont',
+) {
+  compassBounds(network);
   const stations = cachedLoader(TTL_MS, async () =>
-    parseEssData(await fetchC2C('essData', userAgent)),
+    parseEssData(await fetchC2C('essData', userAgent, network), Date.now(), network),
   );
   return {
     getStations: () => stations.get(),
