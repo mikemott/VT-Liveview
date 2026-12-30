@@ -6,6 +6,10 @@
 import type { MapConfig, VermontConfig, RadarConfig } from '@/types';
 import type { LngLatBoundsLike } from 'maplibre-gl';
 
+/** Deployment state; Vermont remains the default for existing builds. */
+export const LIVEVIEW_STATE: 'VT' | 'NH' =
+  import.meta.env.VITE_LIVEVIEW_STATE === 'NH' ? 'NH' : 'VT';
+
 /** Refresh intervals in milliseconds */
 export const INTERVALS = {
   /** Radar data refresh - 5 minutes */
@@ -29,7 +33,7 @@ export const INTERVALS = {
 } as const;
 
 /** Vermont geographic configuration */
-export const VERMONT: VermontConfig = {
+const VERMONT_CONFIG: VermontConfig = {
   centerLat: 44.0,
   centerLng: -73.3,
   centerZoom: 7.5,
@@ -38,6 +42,20 @@ export const VERMONT: VermontConfig = {
   lat: 44.5588,
   lng: -72.5778,
 } as const;
+
+/** Map defaults for the configured deployment. */
+export const VERMONT: VermontConfig =
+  LIVEVIEW_STATE === 'NH'
+    ? {
+        centerLat: 43.9,
+        centerLng: -71.6,
+        centerZoom: 7.5,
+        defaultLat: 43.2081,
+        defaultLon: -71.5376,
+        lat: 43.2081,
+        lng: -71.5376,
+      }
+    : VERMONT_CONFIG;
 
 /** Map bounds and zoom configuration */
 export const MAP_CONFIG: MapConfig = {

@@ -102,7 +102,7 @@ import ShareMenu from './components/ShareMenu';
 import { conditionsSummary, type ShareContent } from './utils/conditionsShare';
 import { trackFeature, trackLayer } from './utils/featureUsage';
 import type { MapLibreMap, DetailPanelContent, AlertFeature, ObservationStation } from './types';
-import { VERMONT, INTERVALS } from './utils/constants';
+import { VERMONT, INTERVALS, LIVEVIEW_STATE } from './utils/constants';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useSeasonalLayers } from './hooks/useSeasonalLayers';
 import { useVisibleInterval } from './hooks/useVisibleInterval';
@@ -421,7 +421,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   // Fetch merged weather alerts from backend
   const fetchAlertsFromBackend = useCallback(async (): Promise<void> => {
     try {
-      const mergedAlerts = await fetchMergedAlerts('VT');
+      const mergedAlerts = await fetchMergedAlerts(LIVEVIEW_STATE);
       setAlerts(mergedAlerts.map(mergedAlertToFeature));
       // Only after success: a failed fetch must not discard a pending shared alert
       setAlertsLoaded(true);

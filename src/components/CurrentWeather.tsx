@@ -21,11 +21,11 @@ import { hourLabel, hoursInPeriod } from '../utils/hourlyForecast';
 import { loadLastWeather, roundWeatherCoord, saveLastWeather } from '../utils/lastWeather';
 import '../styles/aqi.css';
 import { bothUnits } from '../utils/temperature';
+import { VERMONT } from '../utils/constants';
 import './CurrentWeather.css';
 
-// Default location: Montpelier, VT
-const DEFAULT_LAT = 44.2601;
-const DEFAULT_LON = -72.5754;
+const DEFAULT_LAT = VERMONT.defaultLat;
+const DEFAULT_LON = VERMONT.defaultLon;
 
 interface CurrentWeatherProps {
   lat?: number;
