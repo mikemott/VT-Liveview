@@ -14,6 +14,7 @@ const envSchema = z.object({
     .pipe(z.number().min(1).max(65535)),
   HOST: z.string().default('0.0.0.0'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  LIVEVIEW_STATE: z.enum(['VT', 'NH']).default('VT'),
 
   // CORS configuration (production only)
   ALLOWED_ORIGINS: z.string().optional(),

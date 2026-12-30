@@ -395,6 +395,20 @@ describe('VT 511 proxy routes', () => {
     ['/api/vt511/network', 'networkData', 'network'],
   ] as const;
 
+  it('requests the New Hampshire network when configured for NH', async () => {
+    let network: string | null = null;
+    server.use(
+      http.get(VT511, ({ request }) => {
+        network = new URL(request.url).searchParams.get('networks');
+        return HttpResponse.text('<data/>');
+      }),
+    );
+    const app = await loadApp({ LIVEVIEW_STATE: 'NH' });
+    const response = await app.inject({ method: 'GET', url: '/api/vt511/incidents' });
+    expect(response.statusCode).toBe(200);
+    expect(network).toBe('NewHampshire');
+  });
+
   it.each(routes)('%s relays upstream XML for dataTypes=%s', async (url, dataType) => {
     const seen: { search: URLSearchParams; ua: string | null }[] = [];
     server.use(

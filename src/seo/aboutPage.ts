@@ -90,6 +90,7 @@ export function renderAboutPage(now: Date = new Date()): string {
 <p>Every pavement temperature, closure, alert, camera image, and plow position on ${SITE_NAME} comes directly from public agency feeds. When nothing is reported on a route, the site says <em>“No problems reported right now”</em> rather than claiming a road is clear — conditions between sensors and cameras can change quickly on bridges, in shade, and at higher elevations. Always follow posted signs and VTrans closures.</p>
 
 <h2>Data sources &amp; refresh intervals</h2>
+<p>Road weather, traffic camera, highway sign and road report data are provided through New England Compass by <a href="https://nec-por.ne-compass.com/DeveloperPortal/">Tri-State</a>, the transportation agencies of Vermont, New Hampshire and Maine.</p>
 <table>
 <thead><tr><th>Source</th><th>What it provides</th><th class="num">Refresh</th></tr></thead>
 <tbody>${rows}</tbody>

@@ -9,7 +9,17 @@
  * line, and tags like [jl3] (justification) or [pt30o0] (page timing) only
  * affect layout, so they are dropped.
  */
-import { cachedLoader, decodeXml, easternWallTimeToIso, fetchC2C, micro, tag } from './c2c.js';
+import {
+  cachedLoader,
+  compassBounds,
+  decodeXml,
+  easternWallTimeToIso,
+  fetchC2C,
+  inCompassBounds,
+  micro,
+  tag,
+  type CompassNetwork,
+} from './c2c.js';
 
 /** Signs change when operators post a message; match the road weather refresh */
 const TTL_MS = 2 * 60 * 1000;
@@ -57,7 +67,8 @@ export function parsePostedAt(value: string | null): string | null {
   return easternWallTimeToIso(+y!, +mo!, +d!, +h!, +mi!, +s!);
 }
 
-export function parseDmsData(xml: string): HighwaySign[] {
+export function parseDmsData(xml: string, network: CompassNetwork = 'Vermont'): HighwaySign[] {
+  compassBounds(network);
   const signs: HighwaySign[] = [];
   for (const m of xml.matchAll(/<dms id="([^"]+)"[^>]*>([\s\S]*?)<\/dms>/g)) {
     const [, rawId, body] = m;
@@ -66,7 +77,7 @@ export function parseDmsData(xml: string): HighwaySign[] {
     if (tag(body, 'status') !== 'Device Online') continue;
     const lat = micro(tag(body, 'lat'));
     const lng = micro(tag(body, 'lon'));
-    if (lat === null || lng === null || lat < 42 || lat > 46 || lng < -74 || lng > -71) continue;
+    if (lat === null || lng === null || !inCompassBounds(lat, lng, network)) continue;
     // tag() unescapes, so "&amp;" in a message arrives as "&"
     const pages = parseMulti(tag(body, 'message') ?? '');
     if (pages.length === 0) continue;
@@ -78,15 +89,16 @@ export function parseDmsData(xml: string): HighwaySign[] {
       roadway: tag(body, 'roadway'),
       direction: tag(body, 'direction'),
       pages,
-      postedAt: parsePostedAt(tag(body, 'lastMessageTimestamp')),
+      postedAt: network === 'Vermont' ? parsePostedAt(tag(body, 'lastMessageTimestamp')) : null,
     });
   }
   return signs;
 }
 
-export function createHighwaySignService(userAgent: string) {
+export function createHighwaySignService(userAgent: string, network: CompassNetwork = 'Vermont') {
+  compassBounds(network);
   const signs = cachedLoader(TTL_MS, async () =>
-    parseDmsData(await fetchC2C('dmsData', userAgent)),
+    parseDmsData(await fetchC2C('dmsData', userAgent, network), network),
   );
   return {
     getSigns: () => signs.get(),

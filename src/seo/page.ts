@@ -229,7 +229,7 @@ ${p.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" 
 ${p.body}
 </main>
 <footer class="site">
-<p>${SITE_NAME} is a free, live map of Vermont built from public data: VTrans road weather stations, cameras and highway message signs, VT 511, and the National Weather Service. Always check conditions before you travel, and follow posted signs and closures.</p>
+<p>${SITE_NAME} is a free, live map of Vermont built from public data: VTrans road weather stations, cameras and highway message signs, VT 511, and the National Weather Service. Compass transportation data are provided by <a href="https://nec-por.ne-compass.com/DeveloperPortal/">Tri-State</a> (Vermont, New Hampshire and Maine). Always check conditions before you travel, and follow posted signs and closures.</p>
 <nav aria-label="Vermont conditions"><a href="/roads">Road conditions</a><a href="/cameras">Traffic cameras</a><a href="/roads/seasonal">Seasonal closures</a><a href="/plows">Plow tracker</a><a href="/ski">Ski conditions</a><a href="/towns">Town weather</a><a href="/creemees">Creemee stands</a><a href="/about">About</a><a href="/">Live map</a></nav>
 <p class="contact">Contact: <a href="mailto:hello@vtliveview.com">hello@vtliveview.com</a></p>
 </footer>
