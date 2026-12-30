@@ -182,6 +182,12 @@ export async function fetchZoneBoundaries(zoneUrls: string[]): Promise<Map<strin
   return results;
 }
 
+/** Filter forecast-zone URLs or IDs to a normalized state code. */
+export function filterStateZones(zoneUrls: string[], state: string): string[] {
+  const prefix = `${state.trim().toUpperCase()}Z`;
+  return zoneUrls.filter((zone) => extractZoneId(zone).startsWith(prefix));
+}
+
 /**
  * Filter zone URLs to only Vermont zones.
  */
