@@ -6,7 +6,7 @@
 
 ## Scope and method
 
-Existing trip planning, route reporting, cameras, favorites and related VT features are the starting point; reuse and adapt them. This is a targeted source and code inventory, not a complete code audit, operational verification, budget estimate, or production change. Source documentation was reviewed; Compass NH data endpoints were not requested because the owner has not yet confirmed acceptance of the developer terms, under which use of data constitutes acceptance. No NH samples, counts, freshness measurements, availability claims or source-specific clearances have been verified.
+Existing trip planning, route reporting, cameras, favorites and related VT features are the starting point; reuse and adapt them. This is a targeted source and code inventory, not a complete code audit, operational verification, budget estimate, or production change. Following the owner's December 30, 2026 authorization, sampled NH Compass feeds once per dataset (camera status was requested twice, including an initial connectivity check). Results below are a point-in-time observation, not a guarantee of coverage, freshness or uptime. Camera-history and third-party restrictions remain unconfirmed.
 
 ## Existing platform and confirmed state-specific assumptions
 
@@ -31,7 +31,7 @@ Links below are pinned to the code baseline. Follow call sites and tests during 
 
 | Dataset / priority | Primary source and evidence | Status and remaining work |
 |---|---|---|
-| Cameras, road weather, incidents, lane closures / P0 | [Compass developer portal](https://nec-por.ne-compass.com/DeveloperPortal/) lists state-specific NH CCTV, ESS, incident and closure downloads. | Listed. [Developer agreement](https://nec-por.ne-compass.com/DeveloperPortal/Home/Terms) grants limited, revocable use/reproduction/redistribution; use constitutes acceptance and requires Tri-State acknowledgment. Owner review/acceptance first; then check actual fields, representative regional coverage, timestamp freshness, size, reasonable polling and attribution. Confirm camera history and third-party restrictions where unclear. |
+| Cameras, road weather, incidents, lane closures / P0 | [Compass developer portal](https://nec-por.ne-compass.com/DeveloperPortal/) lists state-specific NH CCTV, ESS, incident and closure downloads. | Listed. [Developer agreement](https://nec-por.ne-compass.com/DeveloperPortal/Home/Terms) grants limited, revocable use/reproduction/redistribution; use constitutes acceptance and requires Tri-State acknowledgment. Owner authorized NH data use on December 30, 2026; initial samples taken. Continue verifying representative regional coverage, timestamp freshness, reasonable polling and attribution. Confirm camera history and third-party restrictions where unclear. |
 | Signs, traffic conditions, travel time / verified P1 or as needed | Same Compass portal lists NH DMS, traffic conditions, network and travel times. | Listed; traffic coverage and third-party restrictions unverified. No assumption these are interchangeable with TomTom traffic. |
 | Plows / P1 | NHDOT direct, source to identify. | Not listed as a dataset on the reviewed Compass portal. Availability and reuse remain unknown. |
 | NWS forecast and alerts / P0 | [NWS API documentation](https://www.weather.gov/documentation/services-web-api); [alerts documentation](https://www.weather.gov/documentation/services-web-alerts). | NWS documents coordinate forecasts and state-filtered alerts and third-party redistribution of alerts. Verify NH responses, office/zone behavior, geometry, coverage, source times and service limits. |
@@ -41,9 +41,28 @@ Links below are pinned to the code baseline. Follow call sites and tests during 
 | Roads, exits, mile markers / P0 for curated geography | [NHDOT routes GIS service](https://maps.dot.nh.gov/arcgis_server/rest/services/Highways/NHDOT_HIGHWAYS_Routes_DataCatalogVersion/FeatureServer) lists state routes, exits and mile markers. | Promising primary source; check metadata, reuse terms, quality, record identifiers and reproducible export before using in pages or camera context. |
 | Outages, seasonal roads, ski, air quality, EV / P1 | Direct utility/road/resort operators, EPA and DOE. | No reuse/coverage verification in this pass; omit or mark unknown until individually checked. |
 
-## Follow-up sampling plan after Compass terms acceptance
+## Initial NH feed samples — 2026-12-30 around 15:05–15:06 UTC
 
-1. Fetch one bounded, respectful sample of each required NH dataset, without recurring polling; record request time, response size, schema, timestamp units, status values and count. Never commit live snapshots, secrets or precise user locations.
+Each source returned HTTP 200 and parseable XML. Counts and online status are point-in-time; they are not validated coverage, continuous uptime or image freshness. Sizes are received response-body bytes, not projected daily bandwidth or peak memory.
+
+| Dataset | Body bytes | Observed records | Findings |
+|---|---:|---:|---|
+| Camera status | 83,721 | 189 | 170 online, 19 offline; 70 coordinates east of -71°. Latitude extent 42.7068–44.4533, longitude extent -72.3694–-70.7231. The camera status feed itself has no direct timestamp field. Actual camera availability and northern coverage need closer review. |
+| Road-weather ESS | 71,901 | 45 | 42 online, 3 offline; 9 coordinates east of -71°. Samples included `2026-12-30T14:59:00-05:00` despite retrieval at about 15:05 UTC: taking the offset literally places them nearly five hours in the future. Validate NH time semantics against additional independent evidence before display; do not simply assume the VT workaround is correct. |
+| Incidents | 192,116 | 12 | 11 status `Verified`, one `Detected`; event geometry is nested, requiring field-level parsing and coverage validation. Counts do not indicate every hazard is reported. |
+| Lane closures | 258,464 | 48 | 44 status `Opened`, four `Unknown`; decode statuses and effective dates carefully before assigning road closure state. |
+| Message signs | 92,620 | 126 | 97 online, 29 offline; invalid/placeholder coordinates were present (including 0 and positive longitude). Filter and validate against NH geometry. |
+| Camera snapshots | 6,595,405 | 183 | Snapshot times sampled around 10:05 Eastern at 15:06 UTC. All snapshot status fields were `Unknown`; do not infer online status from that field. Counts differ from status feed; verify joins, image validity, actual freshness and rights for history. |
+
+Only top-level record fields were enumerated; camera images were not preserved, visually checked, or committed. ESS/camera geographic summaries use listed coordinates without a full state-boundary or duplicate-ID validation. Snapshot payload size is substantially below the documented ~17 MB VT example on this single request, but cannot predict peak usage. No recurring polling, account entitlement checks or load tests were performed.
+
+## Attribution decision
+
+The owner requested explicit Tri-State attribution across all LiveView sites. Include an acknowledgment on the VT and NH About/source pages, and shared source attribution wherever Compass-derived camera, RWIS, signs or incident data is shown, while retaining VTrans/NHDOT credits as applicable. Proposed wording: “Transportation data provided through New England Compass by Tri-State: the transportation agencies of Vermont, New Hampshire and Maine.” Link to the [developer portal](https://nec-por.ne-compass.com/DeveloperPortal/), avoid agency logos and any suggestion of endorsement. Check static search pages, detail views, route reports and future state deployments; do not misattribute unrelated providers. Add this to the existing VT site through an independently reviewed change. No attribution changes are deployed by this discovery document.
+
+## Remaining sampling and validation
+
+1. Follow up initial samples only as needed using respectful, limited requests; verify schema, timestamps and status semantics. Never commit live snapshots, secrets or precise user locations.
 2. Validate cameras and RWIS across seacoast, southern, central and northern NH, including east of -71 longitude; test real timestamp conventions, missing fields and offline cases. Do not interpret a valid zero-event incident feed as broken.
 3. Produce small sanitized, non-image fixtures that respect source retention/redistribution conditions; document provenance and observed date. Capture malformed, stale, empty and failed cases synthetically.
 4. Measure realistic peak memory, bandwidth and cache hit behavior with fixtures before setting collector cadence and history budget; ask NHDOT about history/polling where terms are unclear.
@@ -51,7 +70,7 @@ Links below are pinned to the code baseline. Follow call sites and tests during 
 
 ## Decisions and exit gate
 
-- Owner to review and explicitly decide whether to accept Compass [terms](https://nec-por.ne-compass.com/DeveloperPortal/Home/Terms) and [data-sharing principles](https://nec-por.ne-compass.com/DeveloperPortal/Home/DataSharing) before NH feed use. This document is not acceptance.
+- Owner reviewed the Compass terms summary and authorized NH feed sampling and Tri-State attribution on December 30, 2026; portal terms state that using data constitutes acceptance. Confirm any camera archive/history limitations and vendor-data conditions.
 - Confirm NH LiveView brand/domain availability and rights; no purchase has been made.
 - Confirm TomTom and radar entitlements, provider quotas, actual costs, and deployment spending before commitment.
 - Finish the wider state-assumption inventory, NH normalized samples, source coverage/rights matrix and measured sizing. Phase A is not complete until these are addressed or explicitly deferred.
