@@ -484,9 +484,10 @@ describe('getMergedAlerts', () => {
       }),
       http.get(ZONE, ({ params }) => {
         expect(params.zoneId).toBe('NHZ005');
-        const zone = loadJson<{ geometry: unknown; properties: { id: string; name: string; state: string } }>(
-          'noaa/zone-VTZ005.json',
-        );
+        const zone = loadJson<{
+          geometry: unknown;
+          properties: { id: string; name: string; state: string };
+        }>('noaa/zone-VTZ005.json');
         zone.properties.id = 'NHZ005';
         zone.properties.name = 'New Hampshire test zone';
         zone.properties.state = 'NH';
