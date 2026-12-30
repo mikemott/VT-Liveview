@@ -18,3 +18,8 @@ jobs:
         run: flyctl status --app vt-liveview-api
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+      - name: Check available Fly organizations
+        run: flyctl orgs list
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
