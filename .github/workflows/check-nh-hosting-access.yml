@@ -1,0 +1,20 @@
+name: Check NH hosting access
+
+on:
+  push:
+    branches: [feat/nh-application]
+    paths: [.github/workflows/check-nh-hosting-access.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@1.6
+      - name: Check existing Fly application access
+        run: flyctl status --app vt-liveview-api
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
