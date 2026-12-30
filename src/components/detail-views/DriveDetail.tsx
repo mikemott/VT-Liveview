@@ -844,7 +844,13 @@ export default function DriveDetail({
         <a href="/roads">All Vermont road conditions</a>
       </p>
       <DetailSource
-        sources={[SOURCES.vtrans, SOURCES.newEngland511, SOURCES.triState, SOURCES.nws, SOURCES.tomtom]}
+        sources={[
+          SOURCES.vtrans,
+          SOURCES.newEngland511,
+          SOURCES.triState,
+          SOURCES.nws,
+          SOURCES.tomtom,
+        ]}
       />
     </div>
   );
