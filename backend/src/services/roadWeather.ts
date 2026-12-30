@@ -79,9 +79,9 @@ export function parseEssTime(value: string | null, now: number = Date.now()): st
   return new Date(at).toISOString();
 }
 
-/** Do not guess NH timestamps when the reported offset implies a future observation. */
+/** Only trust explicit UTC NH timestamps until the feed's offset convention is verified. */
 export function parseNhEssTime(value: string | null, now: number = Date.now()): string | null {
-  if (!value || !/(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return null;
+  if (!value || !value.endsWith('Z')) return null;
   const at = Date.parse(value);
   return Number.isFinite(at) && at <= now + FUTURE_SLACK_MS ? new Date(at).toISOString() : null;
 }
