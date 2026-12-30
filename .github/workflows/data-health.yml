@@ -1,0 +1,28 @@
+name: Production data health
+
+on:
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/data-health*.mjs'
+      - '.github/workflows/data-health.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  data-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate health-check logic
+        run: node --test scripts/data-health.test.mjs
+      - name: Check production feeds
+        if: github.event_name != 'pull_request'
+        run: node scripts/data-health.mjs

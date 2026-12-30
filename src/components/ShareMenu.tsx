@@ -11,10 +11,12 @@ import { createPortal } from 'react-dom';
 import { Check, Link2, Mail, MessageSquare, Share2, Upload } from 'lucide-react';
 import { shareTargets, type ShareTarget } from '../utils/sharePreview';
 import './ShareMenu.css';
+import type { ShareContent } from '../utils/conditionsShare';
+import { trackFeature } from '../utils/featureUsage';
 
 interface ShareMenuProps {
   /** Called when the menu opens: the link and one line describing the view */
-  getShare: () => { url: string; text: string };
+  getShare: () => ShareContent;
   isDark: boolean;
   /**
    * map: the floating desktop map button (menu opens beside it);
@@ -43,9 +45,25 @@ const GAP = 8;
 function menuPosition(variant: 'map' | 'panel', button: HTMLElement): CSSProperties {
   const r = button.getBoundingClientRect();
   if (variant === 'panel') {
-    return { top: r.bottom + GAP, right: Math.max(GAP, window.innerWidth - r.right) };
+    const right = Math.max(GAP, window.innerWidth - r.right);
+    if (r.bottom > window.innerHeight / 2) {
+      return {
+        bottom: window.innerHeight - r.top + GAP,
+        right,
+        maxHeight: Math.max(80, r.top - GAP * 2),
+      };
+    }
+    return {
+      top: r.bottom + GAP,
+      right,
+      maxHeight: Math.max(80, window.innerHeight - r.bottom - GAP * 2),
+    };
   }
-  return { top: r.top, right: window.innerWidth - r.left + GAP };
+  return {
+    top: r.top,
+    right: window.innerWidth - r.left + GAP,
+    maxHeight: Math.max(80, window.innerHeight - r.top - GAP),
+  };
 }
 
 const isTouch = (): boolean =>
@@ -57,12 +75,12 @@ export default function ShareMenu({
   variant = 'map',
   label = 'Share this view',
 }: ShareMenuProps) {
-  const [share, setShare] = useState<{ url: string; text: string } | null>(null);
+  const [share, setShare] = useState<ShareContent | null>(null);
   // Where the menu goes. It's portaled to <body> and placed from the button, so
   // no parent can clip it, blur it or stack over it (the weather card, the
   // side panel's blurred header)
   const [anchor, setAnchor] = useState<CSSProperties | null>(null);
-  const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [copied, setCopied] = useState<'idle' | 'copied' | 'summary' | 'failed'>('idle');
   const menuId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -101,11 +119,14 @@ export default function ShareMenu({
     if (open) menuRef.current?.querySelector<HTMLElement>('.share-menu-item')?.focus();
   }, [open]);
 
-  const copy = async (): Promise<void> => {
+  const copy = async (summary = false): Promise<void> => {
     if (!share) return;
     try {
-      await navigator.clipboard.writeText(share.url);
-      setCopied('copied');
+      await navigator.clipboard.writeText(
+        summary && share.summary ? share.summary + '\n\n' + share.url : share.url,
+      );
+      setCopied(summary ? 'summary' : 'copied');
+      trackFeature(summary ? 'share_summary' : 'share_link');
     } catch {
       setCopied('failed');
     }
@@ -114,27 +135,50 @@ export default function ShareMenu({
   const nativeShare = async (): Promise<void> => {
     if (!share) return;
     try {
-      await navigator.share({ title: share.text, text: share.text, url: share.url });
+      await navigator.share({
+        title: share.text,
+        text: share.summary ?? share.text,
+        url: share.url,
+      });
+      trackFeature('share_native');
       close(true);
     } catch {
       // Cancelled or unsupported: leave the menu open
     }
   };
 
-  const targets = share ? shareTargets(share.url, share.text, { sms: isTouch() }) : [];
+  const targets = share
+    ? shareTargets(share.url, share.text, {
+        sms: isTouch(),
+        ...(share.summary ? { summary: share.summary } : {}),
+      })
+    : [];
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   const menu = share ? (
     <div
       ref={menuRef}
       id={menuId}
-      className={`share-menu ${isDark ? 'dark' : ''}`}
+      className={`share-menu ${isDark ? 'dark' : ''} ${share.summary ? 'share-menu--summary' : ''}`}
       style={anchor ?? undefined}
       role="dialog"
       aria-label={label}
     >
       <p className="share-menu-text">{share.text}</p>
+      {share.summary && <p className="share-menu-summary">{share.summary}</p>}
       <ul className="share-menu-list">
+        {share.summary && (
+          <li>
+            <button type="button" className="share-menu-item" onClick={() => void copy(true)}>
+              {copied === 'summary' ? (
+                <Check size={16} aria-hidden="true" />
+              ) : (
+                <Link2 size={16} aria-hidden="true" />
+              )}
+              <span>{copied === 'summary' ? 'Summary copied' : 'Copy conditions summary'}</span>
+            </button>
+          </li>
+        )}
         {targets.map((t) => (
           <li key={t.id}>
             <a
@@ -142,7 +186,10 @@ export default function ShareMenu({
               href={t.href}
               target={t.id === 'email' || t.id === 'sms' ? undefined : '_blank'}
               rel="noopener noreferrer"
-              onClick={() => close(false)}
+              onClick={() => {
+                trackFeature('share_destination');
+                close(false);
+              }}
             >
               {t.id === 'email' ? (
                 <Mail size={16} aria-hidden="true" className="share-menu-icon" />
@@ -177,7 +224,7 @@ export default function ShareMenu({
         )}
       </ul>
       <p className="share-menu-status" role="status">
-        {copied === 'copied'
+        {copied === 'copied' || copied === 'summary'
           ? 'Paste it anywhere, like Front Porch Forum.'
           : copied === 'failed'
             ? "Couldn't copy. You can copy the link from the address bar."

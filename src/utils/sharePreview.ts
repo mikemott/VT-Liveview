@@ -271,7 +271,11 @@ export interface ShareTarget {
  * with the link (and text) filled in. Nothing is posted until the person
  * presses Post there.
  */
-export function shareTargets(url: string, text: string, { sms }: { sms: boolean }): ShareTarget[] {
+export function shareTargets(
+  url: string,
+  text: string,
+  { sms, summary }: { sms: boolean; summary?: string },
+): ShareTarget[] {
   const e = encodeURIComponent;
   const line = `${text} — ${SITE_NAME}`;
   const targets: ShareTarget[] = [
@@ -294,11 +298,15 @@ export function shareTargets(url: string, text: string, { sms }: { sms: boolean 
     {
       id: 'email',
       label: 'Email',
-      href: `mailto:?subject=${e(line)}&body=${e(`${text}\n\n${url}`)}`,
+      href: `mailto:?subject=${e(line)}&body=${e(`${summary ?? text}\n\n${url}`)}`,
     },
   ];
   // sms: links only do something on phones; "?&body" works on both iOS and Android
   if (sms)
-    targets.push({ id: 'sms', label: 'Text message', href: `sms:?&body=${e(`${text} ${url}`)}` });
+    targets.push({
+      id: 'sms',
+      label: 'Text message',
+      href: `sms:?&body=${e(`${summary ?? text} ${url}`)}`,
+    });
   return targets;
 }
