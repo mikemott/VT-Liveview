@@ -219,7 +219,15 @@ const CASES: [label: string, content: DetailPanelContent, links: [name: string, 
     [
       'incident (511)',
       { type: 'incident', data: makeVT511Incident() },
-      [['New England 511', /^https:\/\/newengland511\.org\/$/]],
+      [
+        ['New England 511', /^https:\/\/newengland511\.org\/$/],
+        ['Tri-State', /^https:\/\/nec-por\.ne-compass\.com\/DeveloperPortal\/$/],
+      ],
+    ],
+    [
+      'incident (NWS flood)',
+      { type: 'incident', data: makeVT511Incident({ id: 'flood-ESSV1', type: 'FLOODING' }) },
+      [['National Weather Service', /^https:\/\/water\.noaa\.gov\/gauges\/ESSV1$/]],
     ],
     [
       'station',
@@ -248,6 +256,7 @@ const CASES: [label: string, content: DetailPanelContent, links: [name: string, 
       [
         ['VTrans', /^https:\/\/vtrans\.vermont\.gov\/$/],
         ['New England 511', /newengland511\.org/],
+        ['Tri-State', /nec-por\.ne-compass\.com\/DeveloperPortal/],
       ],
     ],
     [
@@ -256,6 +265,7 @@ const CASES: [label: string, content: DetailPanelContent, links: [name: string, 
       [
         ['VTrans', /vtrans\.vermont\.gov/],
         ['New England 511', /newengland511\.org/],
+        ['Tri-State', /nec-por\.ne-compass\.com\/DeveloperPortal/],
       ],
     ],
     [
