@@ -61,6 +61,10 @@ Only top-level record fields were enumerated; camera images were not preserved, 
 
 On December 30, 2026, a single point metadata request each for Manchester, Portsmouth, Whitefield and Hanover returned NWS office GYX, valid NH forecast zone identifiers and links for standard and hourly forecasts. One NH active-alert request returned two features. This confirms these endpoints responded for these points at that moment; it does not verify forecast contents, all NH offices, zone geometry, alert freshness or statewide station/gauge coverage. Use fixtures to cover no alerts, NH-only alerts, cross-border geometry and upstream failure.
 
+## NWPS gauge sample
+
+A single NWPS gauge-list query on December 30, 2026 for a preliminary NH-area bounding box (-72.6, 42.65 to -70.55, 45.4, EPSG:4326) returned 98 gauges: 57 labeled NH, 24 VT, 10 MA and 7 ME. This box includes neighboring states, so apply deliberate state and border-water inclusion rules; it is not a verified statewide completeness count. A query without the explicit SRID returned an empty list; the current VT adapter supplies `srid=EPSG_4326`, which must be retained. A sampled NH gauge had an observation but no current forecast; represent missing forecasts honestly. No sustained freshness or gauge-by-gauge validation was performed.
+
 ## Map and cross-border product decision
 
 Owner approved a state-focused default map, with optional neighboring-state cameras (off by default) and local favorites as post-launch work. Multi-state trips are also post-launch. At launch, any drive outside verified report coverage must clearly say coverage is incomplete and must not imply an all-clear. Future reports should automatically combine verified, attributed VT/NH cameras and incidents in route order; user favorites stay separate by site origin. Existing Vermont trip planning remains the baseline.
