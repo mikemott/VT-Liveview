@@ -1,6 +1,6 @@
 # NOAA radar evaluation — 2026-12-30
 
-Status: investigation in progress. An isolated map prototype is included; it has not been browser-validated or integrated into the production app. No production changes. Existing RainViewer/IEM behavior remains untouched. The objective is to assess a replacement without rebuilding existing map controls.
+Status: promising; paused at owner direction while other NH launch work proceeds. An isolated map prototype is included; it has not been browser-validated or integrated into the production app. No production changes. Existing RainViewer/IEM behavior remains untouched. The objective is to assess a replacement without rebuilding existing map controls.
 
 ## Provider
 
