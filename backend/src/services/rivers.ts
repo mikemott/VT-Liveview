@@ -191,7 +191,8 @@ export function parseGauges(body: unknown, state: RiverState = 'VT'): RiverGauge
     const gaugeState = row.state?.abbreviation ?? '';
     if (!id || !GAUGE_ID.test(id) || !name) continue;
     if (typeof lat !== 'number' || typeof lng !== 'number') continue;
-    if (state === 'VT' ? !isVermontGauge(gaugeState, name) : !isNewHampshireGauge(gaugeState, name)) continue;
+    if (state === 'VT' ? !isVermontGauge(gaugeState, name) : !isNewHampshireGauge(gaugeState, name))
+      continue;
     const obs = row.status?.observed ?? {};
     const fcst = row.status?.forecast ?? {};
     const hasObs = present(obs.primary) && (obs.primaryUnit ?? 'ft') === 'ft';
