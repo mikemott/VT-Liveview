@@ -14,8 +14,17 @@
 import { cachedLoader } from './c2c.js';
 
 const NWPS = 'https://api.water.noaa.gov/nwps/v1';
-/** Vermont plus a margin for border gauges (EPSG:4326) */
-const BBOX = { xmin: '-73.5', ymin: '42.65', xmax: '-71.4', ymax: '45.1' };
+/** Query extents include a margin for shared waters; these are not state boundaries. */
+export type RiverState = 'VT' | 'NH';
+const BOUNDS = {
+  VT: { xmin: '-73.5', ymin: '42.65', xmax: '-71.4', ymax: '45.1' },
+  NH: { xmin: '-72.6', ymin: '42.65', xmax: '-70.55', ymax: '45.4' },
+} as const;
+
+function boundsFor(state: RiverState) {
+  if (state !== 'VT' && state !== 'NH') throw new Error('Unsupported river state');
+  return BOUNDS[state];
+}
 const GAUGES_TTL_MS = 10 * 60 * 1000;
 const DETAIL_TTL_MS = 10 * 60 * 1000;
 const DETAIL_CACHE_MAX = 100;
@@ -165,7 +174,13 @@ export function isVermontGauge(state: string, name: string): boolean {
   );
 }
 
-export function parseGauges(body: unknown): RiverGauge[] {
+/** NH gauges and Connecticut River gauges across its Vermont border. */
+export function isNewHampshireGauge(state: string, name: string): boolean {
+  return state === 'NH' || (state === 'VT' && /Connecticut River/i.test(name));
+}
+
+export function parseGauges(body: unknown, state: RiverState = 'VT'): RiverGauge[] {
+  boundsFor(state);
   const rows = (body as { gauges?: unknown } | null)?.gauges;
   if (!Array.isArray(rows)) return [];
   const gauges: RiverGauge[] = [];
@@ -173,10 +188,10 @@ export function parseGauges(body: unknown): RiverGauge[] {
     if (!row || typeof row !== 'object') continue;
     const { lid: id, latitude: lat, longitude: lng } = row;
     const name = row.name?.trim() ?? '';
-    const state = row.state?.abbreviation ?? '';
+    const gaugeState = row.state?.abbreviation ?? '';
     if (!id || !GAUGE_ID.test(id) || !name) continue;
     if (typeof lat !== 'number' || typeof lng !== 'number') continue;
-    if (!isVermontGauge(state, name)) continue;
+    if (state === 'VT' ? !isVermontGauge(gaugeState, name) : !isNewHampshireGauge(gaugeState, name)) continue;
     const obs = row.status?.observed ?? {};
     const fcst = row.status?.forecast ?? {};
     const hasObs = present(obs.primary) && (obs.primaryUnit ?? 'ft') === 'ft';
@@ -184,7 +199,7 @@ export function parseGauges(body: unknown): RiverGauge[] {
     gauges.push({
       id,
       name,
-      state,
+      state: gaugeState,
       lat,
       lng,
       stageFt: hasObs ? obs.primary! : null,
@@ -266,7 +281,12 @@ export function parseGaugeDetail(
   };
 }
 
-export function createRiverService(userAgent: string, now: () => number = Date.now) {
+export function createRiverService(
+  userAgent: string,
+  now: () => number = Date.now,
+  state: RiverState = 'VT',
+) {
+  const bounds = boundsFor(state);
   async function getJson(path: string, query: Record<string, string> = {}): Promise<unknown> {
     const url = new URL(`${NWPS}${path}`);
     for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
@@ -281,12 +301,13 @@ export function createRiverService(userAgent: string, now: () => number = Date.n
   const gauges = cachedLoader(GAUGES_TTL_MS, async () =>
     parseGauges(
       await getJson('/gauges', {
-        'bbox.xmin': BBOX.xmin,
-        'bbox.ymin': BBOX.ymin,
-        'bbox.xmax': BBOX.xmax,
-        'bbox.ymax': BBOX.ymax,
+        'bbox.xmin': bounds.xmin,
+        'bbox.ymin': bounds.ymin,
+        'bbox.xmax': bounds.xmax,
+        'bbox.ymax': bounds.ymax,
         srid: 'EPSG_4326',
       }),
+      state,
     ),
   );
 
