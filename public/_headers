@@ -70,3 +70,11 @@
 /assets/nh-liveview-dark.svg
   ! Cache-Control
   Cache-Control: public, max-age=14400, must-revalidate
+
+/assets/nh-liveview-winter-light.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/assets/nh-liveview-winter-dark.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=14400, must-revalidate
