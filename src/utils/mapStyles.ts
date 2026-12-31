@@ -11,8 +11,9 @@ import type {
   SourceSpecification,
   StyleSpecification,
 } from 'maplibre-gl';
-import { VERMONT } from './constants';
+import { LIVEVIEW_STATE, VERMONT } from './constants';
 import { VERMONT_OUTLINE } from '../data/vermontOutline';
+import { NEW_HAMPSHIRE_OUTLINE } from '../data/newHampshireOutline';
 import { getMapSeason, type MapSeason } from '../config/seasons';
 import { calculateSunTimes } from './time';
 
@@ -57,7 +58,9 @@ export const VERMONT_BORDER_SOURCE = 'vermont-border';
  * base style, so it survives theme swaps and always sits under the app's own
  * layers (alerts, radar, roads and markers are added on top).
  */
-export function vermontBorderSource(): SourceSpecification {
+export function vermontBorderSource(
+  outline: [number, number][][] = VERMONT_OUTLINE,
+): SourceSpecification {
   const world: [number, number][] = [
     [-180, -85],
     [180, -85],
@@ -74,14 +77,14 @@ export function vermontBorderSource(): SourceSpecification {
           type: 'Feature',
           properties: { kind: 'outside' },
           // Vermont punched out of a world-sized polygon
-          geometry: { type: 'Polygon', coordinates: [world, ...VERMONT_OUTLINE] },
+          geometry: { type: 'Polygon', coordinates: [world, ...outline] },
         },
         {
           type: 'Feature',
           properties: { kind: 'vermont' },
           geometry: {
             type: 'MultiPolygon',
-            coordinates: VERMONT_OUTLINE.map((ring) => [ring]),
+            coordinates: outline.map((ring) => [ring]),
           },
         },
       ],
@@ -348,7 +351,9 @@ export function getMapStyle(
         attribution:
           '<a href="https://protomaps.com">Protomaps</a> | <a href="https://openstreetmap.org">© OpenStreetMap</a>',
       },
-      [VERMONT_BORDER_SOURCE]: vermontBorderSource(),
+      [VERMONT_BORDER_SOURCE]: vermontBorderSource(
+        LIVEVIEW_STATE === 'NH' ? NEW_HAMPSHIRE_OUTLINE : VERMONT_OUTLINE,
+      ),
     },
     layers: [...adjustedLayers, ...vermontBorderLayers(isDark)],
   };
