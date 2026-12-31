@@ -62,3 +62,11 @@
 /assets/vt-liveview-fall-dark.svg
   ! Cache-Control
   Cache-Control: public, max-age=14400, must-revalidate
+
+/assets/nh-liveview-light.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=14400, must-revalidate
+
+/assets/nh-liveview-dark.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=14400, must-revalidate
