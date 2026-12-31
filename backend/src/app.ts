@@ -133,6 +133,8 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
       '/api/power-outages',
       '/api/ev-chargers',
       '/api/snow/reports',
+      '/api/snow/depth',
+      '/api/climate/today',
       '/api/ski-webcams',
       '/api/ski-conditions/refresh',
       '/api/air-quality/monitors',

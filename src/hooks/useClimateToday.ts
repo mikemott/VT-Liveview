@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchClimateToday, type ClimateDay } from '../services/climateApi';
+import { LIVEVIEW_STATE } from '../utils/constants';
 
 const TIME_ZONE = 'America/New_York';
 
@@ -48,6 +49,7 @@ export function useClimateToday(lat: number, lng: number) {
   const rLat = Math.round(lat * 5) / 5;
   const rLng = Math.round(lng * 5) / 5;
   return useQuery<ClimateDay>({
+    enabled: LIVEVIEW_STATE === 'VT',
     queryKey: ['climate', 'today', day, rLat, rLng],
     queryFn: async () => {
       const result = await fetchClimateToday(rLat, rLng, day);

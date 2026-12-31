@@ -508,6 +508,8 @@ describe('New Hampshire source isolation', () => {
       '/api/power-outages',
       '/api/ev-chargers',
       '/api/snow/reports',
+      '/api/snow/depth?lat=43.2&lon=-71.5',
+      '/api/climate/today?lat=43.2&lon=-71.5',
       '/api/cameras/example/location',
     ]) {
       const response = await app.inject({ method: 'GET', url });
