@@ -27,6 +27,7 @@ jobs:
               const data = await response.json();
               const value = field && Array.isArray(data[field]) ? data[field].length : field ? data[field] : data.status;
               const cors = response.headers.get('access-control-allow-origin');
+              if (path === '/api/cameras' && Array.isArray(data.cameras)) console.log(JSON.stringify({sample_cameras: data.cameras.slice(0, 3).map(({name,lat,lng}) => ({name,lat,lng}))}));
               console.log(JSON.stringify({path, status: response.status, value, cors}));
               if (!response.ok) process.exitCode = 1;
             } catch (e) {
@@ -34,4 +35,5 @@ jobs:
               process.exitCode = 1;
             }
           }));
+          fetch(base + '/graphql', {method: 'POST', headers: {'content-type':'application/json', Origin:'https://feat-nh-application.nh-liveview.pages.dev'}, body: JSON.stringify({query:'query { mergedAlerts(state: \"NH\") { id event affectedZoneIds } }'}), signal: AbortSignal.timeout(90000)}).then(async r => {const body = await r.json(); console.log(JSON.stringify({path:'/graphql NH alerts', status:r.status, count:body.data?.mergedAlerts?.length, errors:body.errors?.length || 0})); if (!r.ok || body.errors?.length) process.exitCode=1;}).catch(e => {console.log(String(e)); process.exitCode=1;});
           NODE
