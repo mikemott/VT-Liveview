@@ -1,9 +1,11 @@
-name: Deploy NH preview backend
+name: Deploy NH backend
 
 on:
   push:
-    branches: [feat/nh-application]
-    paths: [.github/workflows/deploy-nh-preview.yml]
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-nh-preview.yml'
   workflow_dispatch:
 
 permissions:
@@ -15,17 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: superfly/flyctl-actions/setup-flyctl@1.6
-      - name: Create NH app if necessary
-        run: |
-          if ! flyctl status --app nh-liveview-api >/dev/null 2>&1; then
-            flyctl apps create nh-liveview-api --org personal
-          fi
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-      - name: Deploy exactly one machine
+      - name: Deploy NH backend
         working-directory: backend
         run: flyctl deploy --config fly.nh.toml --remote-only --ha=false
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-
-# Refresh the NH preview backend after state-specific source safeguards.
