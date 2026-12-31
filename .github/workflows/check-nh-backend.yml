@@ -11,7 +11,7 @@ jobs:
       - name: Check live NH endpoints
         run: |
           node <<'NODE'
-          const base = 'https://nh-liveview-api.fly.dev';
+          const base = 'https://api.nhliveview.com';
           const endpoints = [
             ['/health', null],
             ['/api/cameras', 'cameras'],
