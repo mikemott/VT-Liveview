@@ -8,6 +8,7 @@
 import { toFloodIncident } from '../utils/floodIncidents';
 import { fetchRiverGauges } from './riverApi';
 import { fetchVT511Incidents, fetchVT511LaneClosures, type VT511ParsedIncident } from './vt511Api';
+import { LIVEVIEW_STATE } from '../utils/constants';
 
 // =============================================================================
 // Types
@@ -63,8 +64,14 @@ export interface IncidentFetchResult {
 }
 
 const INCIDENT_SOURCES: { label: string; fetch: () => Promise<TravelIncident[]> }[] = [
-  { label: 'VT 511 incidents', fetch: fetchVT511Incidents },
-  { label: 'VT 511 lane closures', fetch: fetchVT511LaneClosures },
+  {
+    label: `${LIVEVIEW_STATE === 'NH' ? 'New England 511' : 'VT 511'} incidents`,
+    fetch: fetchVT511Incidents,
+  },
+  {
+    label: `${LIVEVIEW_STATE === 'NH' ? 'New England 511' : 'VT 511'} lane closures`,
+    fetch: fetchVT511LaneClosures,
+  },
   { label: 'River gauges', fetch: fetchFloodGauges },
 ];
 
