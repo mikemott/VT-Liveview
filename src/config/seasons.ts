@@ -40,6 +40,9 @@ export function resolveActiveSeason(date: Date = new Date()): MapSeason {
 
 /** Path to the matching seasonal vintage topographic logo SVG */
 export function seasonalLogoSrc(season: MapSeason, isDark: boolean): string {
-  if (LIVEVIEW_STATE === 'NH') return `/assets/nh-liveview-${isDark ? 'dark' : 'light'}.svg`;
+  if (LIVEVIEW_STATE === 'NH') {
+    const winter = season === 'winter' ? '-winter' : '';
+    return `/assets/nh-liveview${winter}-${isDark ? 'dark' : 'light'}.svg`;
+  }
   return `/assets/vt-liveview-${season}-${isDark ? 'dark' : 'light'}.svg`;
 }
