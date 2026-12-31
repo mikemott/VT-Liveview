@@ -2,6 +2,8 @@
  * Small geography helpers for "What's here?" (VTL-65).
  */
 import { VT_COUNTIES, VT_TOWNS } from '../data/vtTowns';
+import { NH_TOWNS } from '../data/nhTowns';
+import { LIVEVIEW_STATE } from './constants';
 
 const EARTH_RADIUS_MI = 3958.8;
 
@@ -28,6 +30,14 @@ export interface NearestTown {
  * point overall (outside Vermont: null beyond 15 miles).
  */
 export function nearestTown(lat: number, lng: number): NearestTown | null {
+  if (LIVEVIEW_STATE === 'NH') {
+    let closest: NearestTown | null = null;
+    for (const [name, county, townLat, townLng] of NH_TOWNS) {
+      const distanceMi = distanceMiles(lat, lng, townLat, townLng);
+      if (!closest || distanceMi < closest.distanceMi) closest = { name, county, distanceMi };
+    }
+    return closest && closest.distanceMi <= 15 ? closest : null;
+  }
   let best: { row: (typeof VT_TOWNS)[number]; d: number; inBox: boolean } | null = null;
   for (const row of VT_TOWNS) {
     const [, , tLat, tLng, w, s, e, n] = row;

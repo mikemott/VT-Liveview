@@ -15,9 +15,10 @@
  */
 import { parseUrlState, type Selection, type UrlState } from './urlState';
 import { nearestTown } from './geo';
+import { LIVEVIEW_STATE } from './constants';
 
-export const SITE_NAME = 'VT LiveView';
-export const DEFAULT_SHARE_TEXT = 'Live Vermont roads, weather & alerts';
+export const SITE_NAME = `${LIVEVIEW_STATE} LiveView`;
+export const DEFAULT_SHARE_TEXT = `Live ${LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'Vermont'} roads, weather & alerts`;
 
 /** The query params that carry map state (anything else in the query is left alone). */
 const STATE_PARAMS = ['map', 'layers', 'riverMode', 'sel'] as const;
@@ -115,11 +116,15 @@ export function describeSelection(selection: Selection | undefined, name: string
   if (!selection) return DEFAULT_SHARE_TEXT;
   if (selection.type === 'location') {
     const town = nearestTown(selection.lat, selection.lng);
-    return town ? `What's here near ${town.name}` : "What's here in Vermont";
+    return town
+      ? `What's here near ${town.name}`
+      : `What's here in ${LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'Vermont'}`;
   }
   const label = selectionLabel(selection);
   const clean = name ? cleanName(name) : '';
-  return clean ? `${label}: ${clean}` : `${label} in Vermont`;
+  return clean
+    ? `${label}: ${clean}`
+    : `${label} in ${LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'Vermont'}`;
 }
 
 /** Collapse whitespace and cap the length of a looked-up name. */

@@ -2454,7 +2454,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       {/* Desktop: share and theme float at the top right; on phones they're in the sheet */}
       {!isMobile && (
         <div className="standalone-theme-toggle">
-          {!installApp.installed && (
+          {LIVEVIEW_STATE === 'VT' && !installApp.installed && (
             <InstallAppButton compact onClick={installApp.requestInstall} />
           )}
           <ShareMenu getShare={getShare} isDark={isDark} />
@@ -2492,7 +2492,9 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           <div className="sheet-actions">
             <ShareMenu getShare={getShare} isDark={isDark} variant="panel" />
             <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
-            {!installApp.installed && <InstallAppButton onClick={installApp.requestInstall} />}
+            {LIVEVIEW_STATE === 'VT' && !installApp.installed && (
+              <InstallAppButton onClick={installApp.requestInstall} />
+            )}
           </div>
           {panelBody}
         </BottomSheet>
@@ -2542,7 +2544,8 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         onDismiss={handleDismissAlert}
       />
 
-      {isMobile &&
+      {LIVEVIEW_STATE === 'VT' &&
+        isMobile &&
         mapLoaded &&
         sheetDetent === 'peek' &&
         !panelOpen &&
@@ -2555,7 +2558,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           />
         )}
 
-      {installApp.guideOpen && (
+      {LIVEVIEW_STATE === 'VT' && installApp.guideOpen && (
         <InstallAppGuide
           platform={installApp.platform}
           isDark={isDark}

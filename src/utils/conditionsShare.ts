@@ -1,6 +1,7 @@
 import type { CorridorReport } from './corridors';
 import type { DriveReport } from './driveReport';
 import { formatDistance, formatDuration } from './driveReport';
+import { LIVEVIEW_STATE } from './constants';
 
 export interface ShareContent {
   url: string;
@@ -23,7 +24,7 @@ export function conditionsSummary(
   }).format(now);
   const route = 'route' in report ? report.route : null;
   const lines = [
-    `${name} — VT LiveView`,
+    `${name} — ${LIVEVIEW_STATE} LiveView`,
     `Checked ${checked}`,
     ...(route
       ? [

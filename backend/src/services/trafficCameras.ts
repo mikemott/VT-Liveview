@@ -239,6 +239,9 @@ export function createTrafficCameraService(
     SNAPSHOT_TTL_MS,
     async () => {
       const parsed = parseSnapshots(await fetchC2C('cctvSnapshotData', userAgent, network));
+      if (network === 'NewHampshire') {
+        for (const snapshot of parsed.values()) snapshot.takenAt = null;
+      }
       if (historyEnabled) await recordHistory(parsed, now());
       return parsed;
     },

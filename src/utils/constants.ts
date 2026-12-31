@@ -8,7 +8,7 @@ import type { LngLatBoundsLike } from 'maplibre-gl';
 
 /** Deployment state; Vermont remains the default for existing builds. */
 export const LIVEVIEW_STATE: 'VT' | 'NH' =
-  import.meta.env.VITE_LIVEVIEW_STATE === 'NH' ? 'NH' : 'VT';
+  import.meta.env?.VITE_LIVEVIEW_STATE === 'NH' ? 'NH' : 'VT';
 
 /** Vermont-only layers are withheld from NH until equivalent sources are integrated. */
 const NH_UNAVAILABLE_LAYERS = new Set([
