@@ -16,7 +16,7 @@ export default defineConfig({
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NH LiveView — New Hampshire Roads, Weather &amp; Alerts</title>
 <meta name="description" content="Explore New Hampshire traffic cameras, road conditions, weather and alerts on one map.">
-${process.env.VITE_NH_INDEXABLE === 'true' ? '' : '<meta name="robots" content="noindex, nofollow">' }
+${process.env.VITE_NH_INDEXABLE === 'true' ? '' : '<meta name="robots" content="noindex, nofollow">'}
 <meta name="theme-color" content="#264c60">
 </head><body><div id="root"><main><h1>NH LiveView</h1><p>New Hampshire roads, weather and alerts.</p><p>JavaScript is required to use the interactive map.</p></main></div>
 <script type="module" src="/src/main.tsx"></script></body></html>`;
