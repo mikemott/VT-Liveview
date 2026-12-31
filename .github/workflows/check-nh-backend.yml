@@ -41,6 +41,21 @@ jobs:
             }
           }
           try {
+            const response = await fetch(base + '/graphql', {
+              method: 'POST',
+              headers: {'content-type': 'application/json'},
+              body: JSON.stringify({query: 'query { mergedAlerts(state: "NH") { id } }'}),
+              signal: AbortSignal.timeout(30000),
+            });
+            const data = await response.json();
+            if (!response.ok || data.errors || !Array.isArray(data.data?.mergedAlerts))
+              throw new Error('Alerts unavailable');
+            console.log('NH alerts OK');
+          } catch (error) {
+            console.error('NH alerts', String(error));
+            process.exitCode = 1;
+          }
+          try {
             const response = await fetch('https://nhliveview.com/', {signal: AbortSignal.timeout(30000)});
             const html = await response.text();
             if (!response.ok || !html.includes('NH LiveView')) throw new Error('Site unavailable');
