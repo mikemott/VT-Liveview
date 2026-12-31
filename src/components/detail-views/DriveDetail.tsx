@@ -838,6 +838,11 @@ export default function DriveDetail({
             Conditions are based on reports near your route. Unreported hazards may exist,
             especially on bridges, in shade and at elevation.
           </p>
+          {LIVEVIEW_STATE === 'NH' && report.stations.some((station) => !station.observedAt) && (
+            <p className="detail-note" role="status">
+              Some road-weather observation times could not be verified; those readings may be old.
+            </p>
+          )}
         </div>
       )}
 

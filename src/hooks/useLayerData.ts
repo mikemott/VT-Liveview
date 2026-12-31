@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useVisibleInterval } from './useVisibleInterval';
+import { LIVEVIEW_STATE } from '../utils/constants';
 
 export function useLayerData<T>(
   enabled: boolean,
@@ -35,6 +36,10 @@ export function useLayerData<T>(
         setItems(data);
         onLoadedRef.current?.(data);
       } catch (error) {
+        if (!cancelled && LIVEVIEW_STATE === 'NH') {
+          setItems([]);
+          onLoadedRef.current?.([]);
+        }
         if (import.meta.env.DEV) console.error(`Error fetching ${label}:`, error);
       }
     };

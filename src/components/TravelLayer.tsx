@@ -8,7 +8,7 @@ import { getIncidentIcon } from '../utils/incidentIcons';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
 import { incidentSeverity } from '../utils/notable';
-import { INTERVALS, layerAvailable } from '../utils/constants';
+import { INTERVALS, LIVEVIEW_STATE, layerAvailable } from '../utils/constants';
 import { useVisibleInterval } from '../hooks/useVisibleInterval';
 import type { MapLibreMap, IncidentType } from '../types';
 import StargazingLayer from './StargazingLayer';
@@ -424,6 +424,11 @@ function TravelLayer({
       setUnavailableSources(failed);
       setLastUpdated(new Date());
     } catch (error) {
+      if (LIVEVIEW_STATE === 'NH') {
+        bySourceRef.current.clear();
+        setIncidents([]);
+        onIncidentsLoadedRef.current?.([]);
+      }
       if (import.meta.env.DEV) {
         console.error('Error fetching travel incidents:', error);
       }

@@ -79,6 +79,12 @@ export default function RoadWeatherDetail({ station, onNavigate, isDark }: RoadW
         </div>
       )}
 
+      {LIVEVIEW_STATE === 'NH' && !station.observedAt && (
+        <p className="detail-note" role="status">
+          Observation time could not be verified; this reading may be old.
+        </p>
+      )}
+
       <p className="detail-note">
         Pavement temperature is measured at this spot only; bridges and shaded curves can be colder.
       </p>
