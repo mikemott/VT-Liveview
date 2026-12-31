@@ -7,6 +7,7 @@
  * start to finish, plus checked against closed seasonal notches/gaps.
  */
 import { SEASONAL_ROADS, type SeasonalRoad } from '../data/seasonalRoads';
+import { LIVEVIEW_STATE } from './constants';
 import type { AlertFeature } from '../types/detailPanel';
 import type { RoadWeatherStation } from '../services/roadWeatherApi';
 import type { TrafficCamera } from '../services/cameraApi';
@@ -186,7 +187,7 @@ export function buildDriveReport(
   // Check if the route passes over any closed or closing-soon seasonal notch/gap
   const seasonalStatuses = getSeasonalStatuses(closurePoints(src.incidents), now);
   const seasonalWarnings: DriveSeasonalWarning[] = [];
-  for (const road of SEASONAL_ROADS) {
+  for (const road of LIVEVIEW_STATE === 'NH' ? [] : SEASONAL_ROADS) {
     const status = seasonalStatuses.get(road.id);
     if (!status || status.status === 'open') continue;
     const touches = path.some(

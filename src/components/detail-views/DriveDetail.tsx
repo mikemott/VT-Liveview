@@ -46,6 +46,7 @@ import { isFullClosure } from '../../utils/seasonalRoads';
 import { getObservationAge } from '../../utils/observationAge';
 import { formatDistance, formatDuration, type DriveReport } from '../../utils/driveReport';
 import { SOURCES } from '../../utils/sourceLinks';
+import { LIVEVIEW_STATE } from '../../utils/constants';
 import Temp from '../Temp';
 import WinterOutlook from '../WinterOutlook';
 import { CameraStrip } from './NearbyCameras';
@@ -294,7 +295,7 @@ function PlaceCombobox({
         })}
         {showList && results.length === 0 && (
           <li className="drive-suggestion-empty" role="presentation">
-            No matching Vermont places
+            No matching {LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'Vermont'} places
           </li>
         )}
       </ul>
@@ -389,7 +390,7 @@ export default function DriveDetail({
         const { latitude: lat, longitude: lng } = pos.coords;
         if (!IN_MAP_BOUNDS(lat, lng)) {
           setGeoError(
-            'Your location is outside the Vermont map area. Pick a Vermont town instead.',
+            `Your location is outside the map area. Pick a ${LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'Vermont'} town instead.`,
           );
           return;
         }
@@ -478,8 +479,8 @@ export default function DriveDetail({
     <div className={`detail-view drive-detail ${isDark ? 'dark' : ''}`}>
       {!bothSelected && (
         <p className="detail-note drive-intro">
-          Pick a start and destination in Vermont to check live road temperatures, incidents, alerts
-          and cameras along your route.
+          Pick a start and destination in {LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'Vermont'} to
+          check live road temperatures, incidents, alerts and cameras along your route.
         </p>
       )}
 
@@ -623,7 +624,7 @@ export default function DriveDetail({
 
       {bothSelected && !routeLoading && routeConfigured && routeNotFound && (
         <div className="drive-notice" role="status">
-          No driving route was found between these two places. Try a nearby Vermont town.
+          No driving route was found between these two places. Try a nearby town.
         </div>
       )}
 
@@ -840,12 +841,14 @@ export default function DriveDetail({
         </div>
       )}
 
-      <p className="detail-note corridor-page-link">
-        <a href="/roads">All Vermont road conditions</a>
-      </p>
+      {LIVEVIEW_STATE === 'VT' && (
+        <p className="detail-note corridor-page-link">
+          <a href="/roads">All Vermont road conditions</a>
+        </p>
+      )}
       <DetailSource
         sources={[
-          SOURCES.vtrans,
+          ...(LIVEVIEW_STATE === 'VT' ? [SOURCES.vtrans] : []),
           SOURCES.newEngland511,
           SOURCES.triState,
           SOURCES.nws,
