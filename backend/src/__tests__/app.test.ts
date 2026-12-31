@@ -340,6 +340,23 @@ describe('rate limiting', () => {
     expect((await get('198.51.100.1', '203.0.113.3')).statusCode).toBe(200);
     expect((await get('198.51.100.1', '203.0.113.4')).statusCode).toBe(429);
   });
+
+  it('keeps two busy Cloudflare visitors in separate default-limit buckets', async () => {
+    server.use(http.get(VT511, () => HttpResponse.text('<ok/>')));
+    const app = await loadApp({ FLY_APP_NAME: 'nh-liveview-api' });
+    const get = (visitor: string) =>
+      app.inject({
+        method: 'GET',
+        url: '/api/vt511/incidents',
+        headers: { 'fly-client-ip': '104.16.1.1', 'cf-connecting-ip': visitor },
+      });
+    for (let i = 0; i < 300; i++) {
+      expect((await get('203.0.113.1')).statusCode).toBe(200);
+      expect((await get('203.0.113.2')).statusCode).toBe(200);
+    }
+    expect((await get('203.0.113.1')).statusCode).toBe(429);
+    expect((await get('203.0.113.2')).statusCode).toBe(429);
+  });
 });
 
 describe('POST /admin/clear-cache', () => {
