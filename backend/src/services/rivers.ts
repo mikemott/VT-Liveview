@@ -299,17 +299,20 @@ export function createRiverService(
     return res.json();
   }
 
-  const gauges = cachedLoader(GAUGES_TTL_MS, async () =>
-    parseGauges(
-      await getJson('/gauges', {
-        'bbox.xmin': bounds.xmin,
-        'bbox.ymin': bounds.ymin,
-        'bbox.xmax': bounds.xmax,
-        'bbox.ymax': bounds.ymax,
-        srid: 'EPSG_4326',
-      }),
-      state,
-    ),
+  const gauges = cachedLoader(
+    GAUGES_TTL_MS,
+    async () =>
+      parseGauges(
+        await getJson('/gauges', {
+          'bbox.xmin': bounds.xmin,
+          'bbox.ymin': bounds.ymin,
+          'bbox.xmax': bounds.xmax,
+          'bbox.ymax': bounds.ymax,
+          srid: 'EPSG_4326',
+        }),
+        state,
+      ),
+    state === 'VT',
   );
 
   // LRU of gauge details (Map keeps insertion order)
@@ -347,7 +350,7 @@ export function createRiverService(
     try {
       return await pending;
     } catch (error) {
-      if (!hit) throw error;
+      if (!hit || state === 'NH') throw error;
       // Stale beats nothing; don't retry on every request while NWPS is down
       details.set(id, { value: hit.value, at: now() - DETAIL_TTL_MS + RETRY_AFTER_ERROR_MS });
       return hit.value;

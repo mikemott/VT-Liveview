@@ -8,7 +8,7 @@ import { getIncidentIcon } from '../utils/incidentIcons';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
 import { incidentSeverity } from '../utils/notable';
-import { INTERVALS } from '../utils/constants';
+import { INTERVALS, layerAvailable } from '../utils/constants';
 import { useVisibleInterval } from '../hooks/useVisibleInterval';
 import type { MapLibreMap, IncidentType } from '../types';
 import StargazingLayer from './StargazingLayer';
@@ -585,7 +585,7 @@ function TravelLayer({
     onClick: (() => void) | undefined,
     count?: number,
   ): void => {
-    if (!onClick) return;
+    if (!onClick || !layerAvailable(layer)) return;
     const suggestion = !active && layer !== 'roadReports' ? suggestions?.[layer] : undefined;
     chips.push({
       group,

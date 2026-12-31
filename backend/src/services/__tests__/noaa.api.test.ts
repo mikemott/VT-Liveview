@@ -698,6 +698,32 @@ function useTotalOutage(): void {
 }
 
 describe('getObservationStations', () => {
+  it('uses New Hampshire grid points and omits the Lake Champlain sensor for NH', async () => {
+    vi.stubEnv('LIVEVIEW_STATE', 'NH');
+    const points: string[] = [];
+    let lakeCalls = 0;
+    server.use(
+      http.get(POINTS, ({ params }) => {
+        points.push(String(params.coords));
+        return HttpResponse.json(loadJson('noaa/points.json'));
+      }),
+      http.get(STATIONS, () => HttpResponse.json(loadJson('noaa/stations.json'))),
+      http.get(OBS, () => HttpResponse.json(observation())),
+      http.get(USGS, () => {
+        lakeCalls++;
+        return HttpResponse.json(loadJson('usgs/lake-champlain-iv.json'));
+      }),
+    );
+    try {
+      const { getObservationStations } = await loadNoaa();
+      await getObservationStations();
+      expect(points).toContain('43.2081,-71.5376');
+      expect(points).not.toContain('44.4759,-73.2121');
+      expect(lakeCalls).toBe(0);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it('dedupes stations across grid points and adds the Lake Champlain sensor', async () => {
     const { obsCalls } = useStationsHappyPath();
     const { getObservationStations } = await loadNoaa();

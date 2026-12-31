@@ -4,7 +4,26 @@ import { fileURLToPath, URL } from 'node:url';
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'nh-index',
+      transformIndexHtml: {
+        order: 'pre',
+        handler(html) {
+          if (process.env.VITE_LIVEVIEW_STATE !== 'NH') return html;
+          return `<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NH LiveView — New Hampshire Roads, Weather &amp; Alerts</title>
+<meta name="description" content="Explore New Hampshire traffic cameras, road conditions, weather and alerts on one map.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#264c60">
+</head><body><div id="root"><main><h1>NH LiveView</h1><p>New Hampshire roads, weather and alerts.</p><p>JavaScript is required to use the interactive map.</p></main></div>
+<script type="module" src="/src/main.tsx"></script></body></html>`;
+        },
+      },
+    },
+  ],
   build: {
     // Small files are normally inlined into the JS as data URLs. For the ~240
     // weather icons that put ~400 KB of SVG text in the main chunk, though only a

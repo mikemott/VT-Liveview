@@ -97,8 +97,10 @@ export function parseDmsData(xml: string, network: CompassNetwork = 'Vermont'): 
 
 export function createHighwaySignService(userAgent: string, network: CompassNetwork = 'Vermont') {
   compassBounds(network);
-  const signs = cachedLoader(TTL_MS, async () =>
-    parseDmsData(await fetchC2C('dmsData', userAgent, network), network),
+  const signs = cachedLoader(
+    TTL_MS,
+    async () => parseDmsData(await fetchC2C('dmsData', userAgent, network), network),
+    network === 'Vermont',
   );
   return {
     getSigns: () => signs.get(),

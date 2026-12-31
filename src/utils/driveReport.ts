@@ -207,6 +207,7 @@ export function buildDriveReport(
   const unavailable = [
     src.roadWeather.length === 0 && 'road temperatures',
     src.cameras.length === 0 && 'cameras',
+    LIVEVIEW_STATE === 'NH' && 'verification of complete incident and alert coverage',
   ].filter((x): x is string => Boolean(x));
 
   const status = driveStatus({
@@ -311,7 +312,10 @@ function driveStatus(r: {
   if (all.length === 0) {
     return {
       tone: 'ok',
-      headline: 'No problems reported right now',
+      headline:
+        LIVEVIEW_STATE === 'NH'
+          ? 'No problems in the available reports'
+          : 'No problems reported right now',
       reasons: routineLine ? [routineLine] : [],
     };
   }

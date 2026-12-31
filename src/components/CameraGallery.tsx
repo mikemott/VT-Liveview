@@ -248,7 +248,7 @@ export default function CameraGallery({
                       ) : (
                         <img
                           src={cameraSnapshotUrl(cam.id, cacheBust)}
-                          alt={`${cam.frozen ? 'Possibly stale' : 'Live'} view from ${cam.name}`}
+                          alt={`Camera view from ${cam.name}`}
                           loading="lazy"
                           onError={() =>
                             setFailedIds((prev) => {

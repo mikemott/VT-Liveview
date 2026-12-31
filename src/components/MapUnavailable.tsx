@@ -84,7 +84,7 @@ export default function MapUnavailable({ reason }: MapUnavailableProps) {
       <header className="map-unavailable-header">
         <img
           src={seasonalLogoSrc(season, isDark)}
-          alt="VT LiveView"
+          alt={`${LIVEVIEW_STATE} LiveView`}
           className="map-unavailable-logo"
         />
       </header>

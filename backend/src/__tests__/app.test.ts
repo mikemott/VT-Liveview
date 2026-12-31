@@ -499,6 +499,23 @@ describe('VT 511 proxy routes', () => {
   });
 });
 
+describe('New Hampshire source isolation', () => {
+  it('does not serve Vermont-specific feeds from the NH backend', async () => {
+    const app = await loadApp({ LIVEVIEW_STATE: 'NH' });
+    for (const url of [
+      '/api/plow-trucks',
+      '/api/fire-danger',
+      '/api/power-outages',
+      '/api/ev-chargers',
+      '/api/snow/reports',
+      '/api/cameras/example/location',
+    ]) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode, url).toBe(503);
+    }
+  });
+});
+
 describe('POST /api/ski-conditions/refresh', () => {
   it('reports the number of resorts', async () => {
     mocks.fetchSkiConditions.mockResolvedValue([{}, {}, {}]);

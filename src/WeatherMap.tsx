@@ -102,7 +102,7 @@ import ShareMenu from './components/ShareMenu';
 import { conditionsSummary, type ShareContent } from './utils/conditionsShare';
 import { trackFeature, trackLayer } from './utils/featureUsage';
 import type { MapLibreMap, DetailPanelContent, AlertFeature, ObservationStation } from './types';
-import { VERMONT, INTERVALS, LIVEVIEW_STATE } from './utils/constants';
+import { VERMONT, INTERVALS, LIVEVIEW_STATE, layerAvailable } from './utils/constants';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useSeasonalLayers } from './hooks/useSeasonalLayers';
 import { useVisibleInterval } from './hooks/useVisibleInterval';
@@ -222,6 +222,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   const [alerts, setAlerts] = useState<AlertFeature[]>([]);
   // True after the first alerts fetch settles (a shared alert link waits for it)
   const [alertsLoaded, setAlertsLoaded] = useState(false);
+  const [alertsUnavailable, setAlertsUnavailable] = useState(false);
   // Alerts the user dismissed; kept across refetches so they don't reappear
   const [dismissedAlertKeys, setDismissedAlertKeys] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -285,7 +286,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     };
   });
   const [showStargazing, setShowStargazing] = useState(
-    () => initialUrlState.layers?.has('stargazing') ?? false,
+    () => layerAvailable('stargazing') && (initialUrlState.layers?.has('stargazing') ?? false),
   );
   const [showTrafficFlow, setShowTrafficFlow] = useState(
     () => initialUrlState.layers?.has('trafficFlow') ?? true,
@@ -305,6 +306,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
   // Calculate actual layer visibility (user override or auto based on season)
   const isLayerVisible = useCallback(
     (layerId: string): boolean => {
+      if (!layerAvailable(layerId)) return false;
       const manualToggle = layerVisibility[layerId] ?? null;
 
       // If user has manually toggled, respect that
@@ -423,9 +425,11 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
     try {
       const mergedAlerts = await fetchMergedAlerts(LIVEVIEW_STATE);
       setAlerts(mergedAlerts.map(mergedAlertToFeature));
+      setAlertsUnavailable(false);
       // Only after success: a failed fetch must not discard a pending shared alert
       setAlertsLoaded(true);
     } catch (error) {
+      setAlertsUnavailable(true);
       if (import.meta.env.DEV) {
         console.error('Error fetching merged alerts:', error);
       }
@@ -1441,7 +1445,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           Object.fromEntries(Object.keys(prev).map((id) => [id, layers.has(id as LayerId)])),
         );
         setShowTrafficFlow(layers.has('trafficFlow'));
-        setShowStargazing(layers.has('stargazing'));
+        setShowStargazing(layerAvailable('stargazing') && layers.has('stargazing'));
       }
       // Roads and ferries are static data, so open now; others wait for their data.
       // Drop any older pending selection so its data can't replace this one.
@@ -2089,6 +2093,11 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
   const panelBody = (
     <div className="controls-panel-scroll">
+      {LIVEVIEW_STATE === 'NH' && alertsUnavailable && (
+        <p role="status">
+          Weather alerts could not be refreshed. Previously loaded alerts may be out of date.
+        </p>
+      )}
       {/* Radar Controls (on phones, after the layers: "Layers" opens to them) */}
       {!isMobile && radarControls}
 
@@ -2254,7 +2263,10 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         <PlowLayer
           map={map.current}
           visible={isLayerVisible('plowTrucks')}
-          load={shouldLoadPlowSuggestions(suggestionTime, layerSuggestions.roadWeather)}
+          load={
+            LIVEVIEW_STATE === 'VT' &&
+            shouldLoadPlowSuggestions(suggestionTime, layerSuggestions.roadWeather)
+          }
           isDark={isDark}
           currentZoom={currentZoom}
           mapStyleVersion={mapStyleVersion}
@@ -2323,7 +2335,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
         <EvChargerLayer
           map={map.current}
           visible={isLayerVisible('evChargers')}
-          load={searchActive || evLinked}
+          load={LIVEVIEW_STATE === 'VT' && (searchActive || evLinked)}
           onSelect={handleEvChargerClick}
           onLoaded={handleEvChargersLoaded}
         />
@@ -2380,16 +2392,24 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
 
       {/* Contact (VTL-74): forwards to the maintainer via Cloudflare Email Routing */}
       <footer className="panel-footer">
-        <nav className="panel-page-links" aria-label="Vermont conditions pages">
-          <a href="/roads">Road conditions</a>
-          <a href="/cameras">Traffic cameras</a>
-          <a href="/roads/seasonal">Seasonal closures</a>
-          <a href="/plows">Plow tracker</a>
-          <a href="/ski">Ski conditions</a>
-          <a href="/towns">Town weather</a>
-          <a href="/creemees">Creemee stands</a>
-          <a href="/about">About</a>
-        </nav>
+        {LIVEVIEW_STATE === 'VT' && (
+          <nav className="panel-page-links" aria-label="Vermont conditions pages">
+            <a href="/roads">Road conditions</a>
+            <a href="/cameras">Traffic cameras</a>
+            <a href="/roads/seasonal">Seasonal closures</a>
+            <a href="/plows">Plow tracker</a>
+            <a href="/ski">Ski conditions</a>
+            <a href="/towns">Town weather</a>
+            <a href="/creemees">Creemee stands</a>
+            <a href="/about">About</a>
+          </nav>
+        )}
+        {LIVEVIEW_STATE === 'NH' && (
+          <p>
+            Road and camera data: <a href="https://newengland511.org/">New England 511</a> and{' '}
+            <a href="https://nec-por.ne-compass.com/DeveloperPortal/">Tri-State</a>.
+          </p>
+        )}
         <a className="panel-contact" href="mailto:hello@vtliveview.com">
           <Mail size={13} aria-hidden="true" />
           <span>Contact: hello@vtliveview.com</span>
@@ -2414,8 +2434,10 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
       {loading && (
         <div className="loading-overlay">
           <div className="loading-spinner" aria-hidden="true" />
-          <p role="status">Loading Vermont Weather Map...</p>
-          <a href="/roads">View road conditions</a>
+          <p role="status">
+            Loading {LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'Vermont'} Weather Map...
+          </p>
+          {LIVEVIEW_STATE === 'VT' && <a href="/roads">View road conditions</a>}
         </div>
       )}
 
@@ -2497,7 +2519,7 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
             <div className="logo-container">
               <img
                 src={seasonalLogoSrc(mapSeason, isDark)}
-                alt="VT LiveView"
+                alt={`${LIVEVIEW_STATE} LiveView`}
                 className="app-logo"
               />
             </div>

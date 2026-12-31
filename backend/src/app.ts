@@ -124,6 +124,27 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
     logger: options.logger ?? true,
   });
 
+  // These services use Vermont-only upstreams. Do not return their data from
+  // the NH deployment until state-appropriate providers are implemented.
+  if (env.LIVEVIEW_STATE === 'NH') {
+    const unavailable = new Set([
+      '/api/plow-trucks',
+      '/api/fire-danger',
+      '/api/power-outages',
+      '/api/ev-chargers',
+      '/api/snow/reports',
+      '/api/ski-webcams',
+      '/api/ski-conditions/refresh',
+      '/api/air-quality/monitors',
+    ]);
+    fastify.addHook('onRequest', async (request, reply) => {
+      const path = request.url.split('?')[0] ?? '';
+      if (unavailable.has(path) || /^\/api\/cameras\/[^/]+\/location$/.test(path)) {
+        return reply.code(503).send({ error: 'This source is not available for New Hampshire' });
+      }
+    });
+  }
+
   // Parse allowed origins from environment
   const allowedOrigins = new Set(
     (env.ALLOWED_ORIGINS ?? 'https://vtliveview.com')
@@ -287,19 +308,23 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
   const VT511_TIMEOUT_MS = 10_000;
   class Vt511UpstreamError extends Error {}
   const proxyVt511 = (path: string, dataType: string, label: string): (() => Promise<string>) => {
-    const feed = cachedLoader(VT511_TTL_MS, async (): Promise<string> => {
-      const response = await fetch(
-        `${VT_511_BASE}?networks=${compassNetwork}&dataTypes=${dataType}`,
-        {
-          ...vt511FetchOptions,
-          signal: AbortSignal.timeout(VT511_TIMEOUT_MS),
-        },
-      );
-      if (!response.ok) {
-        throw new Vt511UpstreamError(`VT 511 upstream returned ${response.status}`);
-      }
-      return response.text();
-    });
+    const feed = cachedLoader(
+      VT511_TTL_MS,
+      async (): Promise<string> => {
+        const response = await fetch(
+          `${VT_511_BASE}?networks=${compassNetwork}&dataTypes=${dataType}`,
+          {
+            ...vt511FetchOptions,
+            signal: AbortSignal.timeout(VT511_TIMEOUT_MS),
+          },
+        );
+        if (!response.ok) {
+          throw new Vt511UpstreamError(`VT 511 upstream returned ${response.status}`);
+        }
+        return response.text();
+      },
+      env.LIVEVIEW_STATE === 'VT',
+    );
     fastify.get(path, async (_request: FastifyRequest, reply: FastifyReply): Promise<void> => {
       try {
         const xml = await feed.get();

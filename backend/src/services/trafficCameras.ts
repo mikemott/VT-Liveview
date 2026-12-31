@@ -230,14 +230,20 @@ export function createTrafficCameraService(
     return added;
   }
 
-  const list = cachedLoader(LIST_TTL_MS, async () =>
-    parseCameraList(await fetchC2C('cctvStatusData', userAgent, network), network),
+  const list = cachedLoader(
+    LIST_TTL_MS,
+    async () => parseCameraList(await fetchC2C('cctvStatusData', userAgent, network), network),
+    network === 'Vermont',
   );
-  const snapshots = cachedLoader(SNAPSHOT_TTL_MS, async () => {
-    const parsed = parseSnapshots(await fetchC2C('cctvSnapshotData', userAgent, network));
-    if (historyEnabled) await recordHistory(parsed, now());
-    return parsed;
-  });
+  const snapshots = cachedLoader(
+    SNAPSHOT_TTL_MS,
+    async () => {
+      const parsed = parseSnapshots(await fetchC2C('cctvSnapshotData', userAgent, network));
+      if (historyEnabled) await recordHistory(parsed, now());
+      return parsed;
+    },
+    network === 'Vermont',
+  );
 
   return {
     async getCameras(): Promise<TrafficCamera[]> {

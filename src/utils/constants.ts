@@ -10,6 +10,24 @@ import type { LngLatBoundsLike } from 'maplibre-gl';
 export const LIVEVIEW_STATE: 'VT' | 'NH' =
   import.meta.env.VITE_LIVEVIEW_STATE === 'NH' ? 'NH' : 'VT';
 
+/** Vermont-only layers are withheld from NH until equivalent sources are integrated. */
+const NH_UNAVAILABLE_LAYERS = new Set([
+  'airQuality',
+  'evChargers',
+  'fireDanger',
+  'powerOutages',
+  'ferries',
+  'seasonalRoads',
+  'plowTrucks',
+  'skiResorts',
+  'stargazing',
+  'creemeeStands',
+  'campingSites',
+  'beachSites',
+]);
+export const layerAvailable = (layerId: string): boolean =>
+  LIVEVIEW_STATE !== 'NH' || !NH_UNAVAILABLE_LAYERS.has(layerId);
+
 /** Refresh intervals in milliseconds */
 export const INTERVALS = {
   /** Radar data refresh - 5 minutes */

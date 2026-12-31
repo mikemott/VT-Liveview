@@ -434,7 +434,7 @@ export async function getMergedAlerts(state: string): Promise<MergedAlert[]> {
       const oldest = mergedAlertLoaders.keys().next().value;
       if (oldest !== undefined) mergedAlertLoaders.delete(oldest);
     }
-    loader = cachedLoader(MERGED_ALERTS_TTL_MS, () => fetchMergedAlerts(code));
+    loader = cachedLoader(MERGED_ALERTS_TTL_MS, () => fetchMergedAlerts(code), code !== 'NH');
     mergedAlertLoaders.set(code, loader);
   }
   return loader.get();
@@ -710,6 +710,16 @@ const VERMONT_GRID_POINTS = [
   { name: 'Newport', lat: 44.9364, lon: -72.2051 },
 ];
 
+const NEW_HAMPSHIRE_GRID_POINTS = [
+  { name: 'Concord', lat: 43.2081, lon: -71.5376 },
+  { name: 'Manchester', lat: 42.9956, lon: -71.4548 },
+  { name: 'Portsmouth', lat: 43.0718, lon: -70.7626 },
+  { name: 'Keene', lat: 42.9337, lon: -72.2781 },
+  { name: 'Lebanon', lat: 43.6423, lon: -72.2518 },
+  { name: 'North Conway', lat: 44.0537, lon: -71.1284 },
+  { name: 'Berlin', lat: 44.4687, lon: -71.1851 },
+];
+
 /**
  * Logging utility for station fetching diagnostics.
  * Only logs in development mode.
@@ -886,6 +896,8 @@ async function fetchLakeChamplainSensor(): Promise<ObservationStation | null> {
  * Results are cached for 15 minutes.
  */
 export async function getObservationStations(): Promise<ObservationStation[]> {
+  const isNewHampshire = getEnv().LIVEVIEW_STATE === 'NH';
+  const gridPoints = isNewHampshire ? NEW_HAMPSHIRE_GRID_POINTS : VERMONT_GRID_POINTS;
   // Check cache first
   if (stationsCache.data && stationsCache.timestamp) {
     const age = Date.now() - stationsCache.timestamp;
@@ -903,11 +915,9 @@ export async function getObservationStations(): Promise<ObservationStation[]> {
   // Fetch NOAA stations and Lake Champlain sensor in parallel
   const [stationArrays, lakeChamplainSensor] = await Promise.all([
     Promise.all(
-      VERMONT_GRID_POINTS.map((point) =>
-        fetchStationsFromGridPoint(point.name, point.lat, point.lon),
-      ),
+      gridPoints.map((point) => fetchStationsFromGridPoint(point.name, point.lat, point.lon)),
     ),
-    fetchLakeChamplainSensor(),
+    isNewHampshire ? Promise.resolve(null) : fetchLakeChamplainSensor(),
   ]);
 
   // Deduplicate stations by ID (same station appears from multiple grid points)
@@ -925,7 +935,7 @@ export async function getObservationStations(): Promise<ObservationStation[]> {
   logStationDebug('Unique stations discovered', {
     total: uniqueStations.length,
     byGridPoint: stationArrays.map((arr, i) => ({
-      name: VERMONT_GRID_POINTS[i]?.name ?? 'Unknown',
+      name: gridPoints[i]?.name ?? 'Unknown',
       count: arr.length,
     })),
   });

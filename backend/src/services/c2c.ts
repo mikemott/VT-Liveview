@@ -75,7 +75,7 @@ interface Cached<T> {
  * Single-flight + TTL cache around an async loader. On a failed refresh the
  * last good value is served, and the next attempt waits RETRY_AFTER_ERROR_MS.
  */
-export function cachedLoader<T>(ttlMs: number, load: () => Promise<T>) {
+export function cachedLoader<T>(ttlMs: number, load: () => Promise<T>, allowStaleOnError = true) {
   let cached: Cached<T> | null = null;
   let inFlight: Promise<T> | null = null;
   return {
@@ -94,7 +94,7 @@ export function cachedLoader<T>(ttlMs: number, load: () => Promise<T>) {
       try {
         return await inFlight;
       } catch (error) {
-        if (cached) {
+        if (cached && allowStaleOnError) {
           cached = {
             value: cached.value,
             fetchedAt: Date.now() - ttlMs + RETRY_AFTER_ERROR_MS,
