@@ -1,14 +1,19 @@
-name: Check NH backend
+name: NH production data health
+
 on:
-  push:
-    branches: [feat/nh-application]
-    paths: [.github/workflows/check-nh-backend.yml]
-permissions: {}
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 4
     steps:
-      - name: Check live NH endpoints
+      - name: Check NH site and feeds
         run: |
           node <<'NODE'
           const base = 'https://api.nhliveview.com';
@@ -17,23 +22,31 @@ jobs:
             ['/api/cameras', 'cameras'],
             ['/api/road-weather', 'stations'],
             ['/api/highway-signs', 'signs'],
-            ['/api/rivers', 'gauges'],
             ['/api/vt511/events', 'events'],
-            ['/api/route?from=43.2081,-71.5376&to=42.9956,-71.4548', 'configured']
+            ['/api/rivers', 'gauges'],
           ];
-          Promise.all(endpoints.map(async ([path, field]) => {
+          for (const [path, field] of endpoints) {
             try {
-              const response = await fetch(base + path, {signal: AbortSignal.timeout(90000), headers: {Origin: 'https://feat-nh-application.nh-liveview.pages.dev'}});
+              const response = await fetch(base + path, {signal: AbortSignal.timeout(30000)});
+              if (!response.ok) throw new Error('HTTP ' + response.status);
               const data = await response.json();
-              const value = field && Array.isArray(data[field]) ? data[field].length : field ? data[field] : data.status;
-              const cors = response.headers.get('access-control-allow-origin');
-              if (path === '/api/cameras' && Array.isArray(data.cameras)) console.log(JSON.stringify({sample_cameras: data.cameras.slice(0, 3).map(({name,lat,lng}) => ({name,lat,lng}))}));
-              console.log(JSON.stringify({path, status: response.status, value, cors}));
-              if (!response.ok || (field === 'configured' && (value !== true || !data.route))) process.exitCode = 1;
-            } catch (e) {
-              console.log(JSON.stringify({path, error: String(e)}));
+              if (field && !Array.isArray(data[field])) throw new Error('Missing ' + field);
+              if (['cameras', 'stations', 'gauges'].includes(field) && !data[field].length)
+                throw new Error('Empty ' + field);
+              if (!field && data.status !== 'ok') throw new Error('Unhealthy');
+              console.log(path, field ? data[field].length : data.status);
+            } catch (error) {
+              console.error(path, String(error));
               process.exitCode = 1;
             }
-          }));
-          fetch(base + '/graphql', {method: 'POST', headers: {'content-type':'application/json', Origin:'https://feat-nh-application.nh-liveview.pages.dev'}, body: JSON.stringify({query:'query { mergedAlerts(state: \"NH\") { id event affectedZoneIds } }'}), signal: AbortSignal.timeout(90000)}).then(async r => {const body = await r.json(); console.log(JSON.stringify({path:'/graphql NH alerts', status:r.status, count:body.data?.mergedAlerts?.length, errors:body.errors?.length || 0})); if (!r.ok || body.errors?.length) process.exitCode=1;}).catch(e => {console.log(String(e)); process.exitCode=1;});
+          }
+          try {
+            const response = await fetch('https://nhliveview.com/', {signal: AbortSignal.timeout(30000)});
+            const html = await response.text();
+            if (!response.ok || !html.includes('NH LiveView')) throw new Error('Site unavailable');
+            console.log('NH website OK');
+          } catch (error) {
+            console.error('NH website', String(error));
+            process.exitCode = 1;
+          }
           NODE
