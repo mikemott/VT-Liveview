@@ -29,7 +29,7 @@ jobs:
               const cors = response.headers.get('access-control-allow-origin');
               if (path === '/api/cameras' && Array.isArray(data.cameras)) console.log(JSON.stringify({sample_cameras: data.cameras.slice(0, 3).map(({name,lat,lng}) => ({name,lat,lng}))}));
               console.log(JSON.stringify({path, status: response.status, value, cors}));
-              if (!response.ok) process.exitCode = 1;
+              if (!response.ok || (field === 'configured' && (value !== true || !data.route))) process.exitCode = 1;
             } catch (e) {
               console.log(JSON.stringify({path, error: String(e)}));
               process.exitCode = 1;
