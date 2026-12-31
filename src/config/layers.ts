@@ -36,6 +36,7 @@ import {
   Wind,
 } from 'lucide-react';
 import type { IncidentType } from '../types';
+import { LIVEVIEW_STATE } from '../utils/constants';
 
 export type LayerStyleKey =
   | 'weatherStations'
@@ -95,7 +96,7 @@ export const LAYER_STYLES: Record<LayerStyleKey, LayerStyle> = {
     icon: ThermometerSnowflake,
     color: '#334155',
     colorDark: '#94a3b8',
-    description: 'Pavement temperature and surface from VTrans road weather stations',
+    description: `Pavement temperature and surface from ${LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'VTrans'} road weather stations`,
   },
   highwaySigns: {
     label: 'Highway messages',
@@ -103,8 +104,7 @@ export const LAYER_STYLES: Record<LayerStyleKey, LayerStyle> = {
     // Sign-board amber; the markers are drawn as small message boards
     color: '#995500',
     colorDark: '#f0b44c',
-    description:
-      'What VTrans highway message signs say: chain-up rules, low-grip warnings, closures',
+    description: `What ${LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'VTrans'} highway message signs say: chain-up rules, low-grip warnings, closures`,
   },
   plowTrucks: {
     label: 'Plows',

@@ -7,6 +7,7 @@ import type { RoadWeatherStation } from '../../services/roadWeatherApi';
 import { getObservationAge } from '../../utils/observationAge';
 import { describeFriction, describeRoadRisk, getRoadRisk } from '../../utils/roadWeather';
 import { SOURCES } from '../../utils/sourceLinks';
+import { LIVEVIEW_STATE } from '../../utils/constants';
 import Temp from '../Temp';
 import LayerBadge from './LayerBadge';
 import { DetailSource } from './DetailParts';
@@ -92,7 +93,13 @@ export default function RoadWeatherDetail({ station, onNavigate, isDark }: RoadW
         }
       />
 
-      <DetailSource sources={[SOURCES.vtrans, SOURCES.newEngland511, SOURCES.triState]}>
+      <DetailSource
+        sources={[
+          ...(LIVEVIEW_STATE === 'VT' ? [SOURCES.vtrans] : []),
+          SOURCES.newEngland511,
+          SOURCES.triState,
+        ]}
+      >
         road weather information system (RWIS)
       </DetailSource>
     </div>
