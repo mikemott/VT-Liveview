@@ -117,6 +117,26 @@ describe('seasonal calendar and theme persistence', () => {
 });
 
 describe('Vermont border (VTL-69)', () => {
+  it('highlights New Hampshire instead of Vermont for the NH build', async () => {
+    vi.stubEnv('VITE_LIVEVIEW_STATE', 'NH');
+    vi.resetModules();
+    try {
+      const { getMapStyle: nhStyle } = await import('../mapStyles');
+      const source = nhStyle(false).sources['vermont-border'] as {
+        data: GeoJSON.FeatureCollection;
+      };
+      const outline = source.data.features.find(
+        (feature) => feature.properties?.kind === 'vermont',
+      )!;
+      if (outline.geometry.type !== 'MultiPolygon') throw new Error('Expected a state outline');
+      expect(pointInGeometry([-71.4548, 42.9956], outline.geometry)).toBe(true);
+      expect(pointInGeometry([-73.212, 44.476], outline.geometry)).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
   it('is drawn on top of the base map, so app layers added later sit above it', () => {
     const ids = getMapStyle(false).layers.map((l) => l.id);
     expect(ids.slice(-3)).toEqual(['vermont-outside-dim', 'vermont-border-halo', 'vermont-border']);
