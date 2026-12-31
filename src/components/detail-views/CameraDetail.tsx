@@ -4,6 +4,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { LayoutGrid, MapPin, Pause, Play, RefreshCw, VideoOff } from 'lucide-react';
+import { LIVEVIEW_STATE } from '../../utils/constants';
 import {
   cameraHistoryFrameUrl,
   type CameraHistoryFrame,
@@ -293,7 +294,11 @@ export default function CameraDetail({
             {age.ago} ({age.asOf})
           </>
         ) : state.status === 'ready' ? (
-          'Latest image'
+          LIVEVIEW_STATE === 'NH' ? (
+            'Image time not verified; the camera may be delayed.'
+          ) : (
+            'Latest image'
+          )
         ) : null}
         {!isViewingHistory && state.status === 'ready' && (
           <span className="camera-refresh-note">
@@ -305,7 +310,7 @@ export default function CameraDetail({
       {onOpenGallery && (
         <button type="button" className="camera-gallery-launch" onClick={onOpenGallery}>
           <LayoutGrid size={15} aria-hidden="true" />
-          <span>Browse all Vermont cameras</span>
+          <span>Browse all {LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'Vermont'} cameras</span>
         </button>
       )}
 
@@ -331,8 +336,16 @@ export default function CameraDetail({
 
       {siteStation && <SiteRoadWeather station={siteStation} />}
 
-      <DetailSource sources={[SOURCES.vtrans, SOURCES.newEngland511]}>
-        cameras, location{siteStation ? ' and road weather' : ''} from VTrans
+      <DetailSource
+        sources={[
+          ...(LIVEVIEW_STATE === 'VT' ? [SOURCES.vtrans] : []),
+          SOURCES.newEngland511,
+          SOURCES.triState,
+        ]}
+      >
+        cameras{LIVEVIEW_STATE === 'VT' ? ', location' : ''}
+        {siteStation ? ' and road weather' : ''} from{' '}
+        {LIVEVIEW_STATE === 'NH' ? 'New England 511' : 'VTrans'}
       </DetailSource>
     </div>
   );

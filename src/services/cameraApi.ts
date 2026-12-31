@@ -44,7 +44,9 @@ export async function fetchCameraImage(
   });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Camera image unavailable (HTTP ${res.status})`);
-  const lastModified = res.headers.get('Last-Modified');
+  // NH capture times are not verified; intermediaries may supply their own Last-Modified.
+  const lastModified =
+    import.meta.env?.VITE_LIVEVIEW_STATE === 'NH' ? null : res.headers.get('Last-Modified');
   const takenAt = lastModified ? new Date(lastModified) : null;
   return {
     url: URL.createObjectURL(await res.blob()),

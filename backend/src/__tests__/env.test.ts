@@ -65,6 +65,7 @@ describe('validateEnv', () => {
     ['PORT', '65536'],
     ['PORT', 'not-a-port'],
     ['NODE_ENV', 'staging'],
+    ['LIVEVIEW_STATE', 'ME'],
     ['CONTACT_EMAIL', 'not-an-email'],
     ['STAGING_ORIGIN', 'not a url'],
     ['DATABASE_URL', 'not a url'],

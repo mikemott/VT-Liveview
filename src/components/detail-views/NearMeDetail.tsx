@@ -16,6 +16,7 @@ import { signMessage } from '../../utils/highwaySigns';
 import type { NearMeContext } from '../../utils/nearMe';
 import { buildNearMe } from '../../utils/nearMe';
 import { nwsPointForecastUrl, SOURCES } from '../../utils/sourceLinks';
+import { LIVEVIEW_STATE } from '../../utils/constants';
 import { DetailHeader, DetailSource } from './DetailParts';
 import NearbyCameras from './NearbyCameras';
 import CurrentHere from './CurrentHere';
@@ -265,8 +266,9 @@ export default function NearMeDetail({ coordinates, context, onOpen, isDark }: N
       <DetailSource
         sources={[
           { name: 'National Weather Service', href: nwsPointForecastUrl(lat, lng) },
-          SOURCES.vtrans,
+          ...(LIVEVIEW_STATE === 'VT' ? [SOURCES.vtrans] : []),
           SOURCES.newEngland511,
+          SOURCES.triState,
           ...(near?.power ? [SOURCES.vtOutages] : []),
         ]}
       />

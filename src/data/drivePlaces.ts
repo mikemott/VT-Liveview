@@ -6,6 +6,8 @@
  * Built entirely from static in-bundle data — zero geocoding API calls.
  */
 import { VT_COUNTIES, VT_TOWNS } from './vtTowns';
+import { NH_TOWNS } from './nhTowns';
+import { LIVEVIEW_STATE } from '../utils/constants';
 import { SKI_AREAS } from './skiAreas';
 import { FERRIES } from './ferries';
 import { SEASONAL_ROADS } from './seasonalRoads';
@@ -213,13 +215,25 @@ function buildNotchPlaces(): DrivePlace[] {
   });
 }
 
-export const DRIVE_PLACES: readonly DrivePlace[] = [
+const VERMONT_DRIVE_PLACES: readonly DrivePlace[] = [
   ...VT_HUBS,
   ...buildTownPlaces(),
   ...buildSkiPlaces(),
   ...buildFerryPlaces(),
   ...buildNotchPlaces(),
 ];
+
+const NH_DRIVE_PLACES: readonly DrivePlace[] = NH_TOWNS.map(([name, county, lat, lng]) => ({
+  id: `town:${slugify(name)}`,
+  name,
+  shortName: name,
+  detail: `${county} County`,
+  kind: 'town',
+  lat,
+  lng,
+}));
+
+export const DRIVE_PLACES = LIVEVIEW_STATE === 'NH' ? NH_DRIVE_PLACES : VERMONT_DRIVE_PLACES;
 
 const PLACE_BY_ID = new Map(DRIVE_PLACES.map((p) => [p.id, p]));
 
@@ -251,7 +265,23 @@ const GENERAL_QUICK_PICK_IDS = [
 ] as const;
 
 export function popularDrivePlaces(season: MapSeason): DrivePlace[] {
-  const ids = season === 'winter' ? WINTER_QUICK_PICK_IDS : GENERAL_QUICK_PICK_IDS;
+  const ids =
+    LIVEVIEW_STATE === 'NH'
+      ? [
+          'town:concord',
+          'town:manchester',
+          'town:nashua',
+          'town:portsmouth',
+          'town:dover',
+          'town:keene',
+          'town:lebanon',
+          'town:conway',
+          'town:berlin',
+          'town:littleton',
+        ]
+      : season === 'winter'
+        ? WINTER_QUICK_PICK_IDS
+        : GENERAL_QUICK_PICK_IDS;
   return ids.map((id) => PLACE_BY_ID.get(id)).filter((p): p is DrivePlace => p !== undefined);
 }
 

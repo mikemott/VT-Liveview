@@ -5,6 +5,7 @@
  */
 
 import type { IncidentType, IncidentSeverity } from '@/types';
+import { LIVEVIEW_STATE } from '../utils/constants';
 
 // =============================================================================
 // Types
@@ -39,7 +40,7 @@ export interface VT511ParsedIncident {
   severity: IncidentSeverity;
   startTime: string | null;
   endTime: null;
-  source: 'VT 511';
+  source: 'VT 511' | 'New England 511';
   roadName: string;
   affectedLanes: string | null;
   roadRestrictions?: RoadRestrictions;
@@ -224,7 +225,7 @@ function parseIncident(incidentElement: Element): VT511ParsedIncident | null {
       severity: mapSeverity(getElementText(incidentElement, 'severity')),
       startTime: getElementText(incidentElement, 'createdTimestamp'),
       endTime: null,
-      source: 'VT 511',
+      source: LIVEVIEW_STATE === 'NH' ? 'New England 511' : 'VT 511',
       roadName: `${getElementText(startLocation, 'roadway') ?? 'Unknown Road'} in ${getElementText(startLocation, 'city') ?? 'Unknown City'}`,
       affectedLanes: getElementText(incidentElement, 'affectedLanesDescription'),
       roadRestrictions: {
@@ -271,7 +272,7 @@ function parseLaneClosure(closureElement: Element): VT511ParsedIncident | null {
       severity: mapSeverity(getElementText(closureElement, 'severity')),
       startTime: getElementText(closureElement, 'createdTimestamp'),
       endTime: null,
-      source: 'VT 511',
+      source: LIVEVIEW_STATE === 'NH' ? 'New England 511' : 'VT 511',
       roadName: `${getElementText(startLocation, 'roadway') ?? 'Unknown Road'} in ${getElementText(startLocation, 'city') ?? 'Unknown City'}`,
       affectedLanes: getElementText(closureElement, 'affectedLanesDescription'),
       hasSchedule,
@@ -330,7 +331,12 @@ async function fetchVT511Feed<T>(
  * Fetch incident data from VT 511 (via backend proxy). Rejects if unavailable.
  */
 export function fetchVT511Incidents(): Promise<VT511ParsedIncident[]> {
-  return fetchVT511Feed('/api/vt511/incidents', 'VT 511 incidents', 'incident', parseIncident);
+  return fetchVT511Feed(
+    '/api/vt511/incidents',
+    `${LIVEVIEW_STATE === 'NH' ? 'New England 511' : 'VT 511'} incidents`,
+    'incident',
+    parseIncident,
+  );
 }
 
 /**
@@ -340,7 +346,7 @@ export function fetchVT511Incidents(): Promise<VT511ParsedIncident[]> {
 export function fetchVT511LaneClosures(): Promise<VT511ParsedIncident[]> {
   return fetchVT511Feed(
     '/api/vt511/closures',
-    'VT 511 lane closures',
+    `${LIVEVIEW_STATE === 'NH' ? 'New England 511' : 'VT 511'} lane closures`,
     'laneClosure',
     parseLaneClosure,
   );

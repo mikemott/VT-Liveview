@@ -118,10 +118,34 @@ export interface BuildServerOptions {
 export async function buildServer(options: BuildServerOptions = {}): Promise<FastifyInstance> {
   // Validate environment variables at startup
   const env = validateEnv();
+  const compassNetwork = env.LIVEVIEW_STATE === 'NH' ? 'NewHampshire' : 'Vermont';
 
   const fastify = Fastify({
     logger: options.logger ?? true,
   });
+
+  // These services use Vermont-only upstreams. Do not return their data from
+  // the NH deployment until state-appropriate providers are implemented.
+  if (env.LIVEVIEW_STATE === 'NH') {
+    const unavailable = new Set([
+      '/api/plow-trucks',
+      '/api/fire-danger',
+      '/api/power-outages',
+      '/api/ev-chargers',
+      '/api/snow/reports',
+      '/api/snow/depth',
+      '/api/climate/today',
+      '/api/ski-webcams',
+      '/api/ski-conditions/refresh',
+      '/api/air-quality/monitors',
+    ]);
+    fastify.addHook('onRequest', async (request, reply) => {
+      const path = request.url.split('?')[0] ?? '';
+      if (unavailable.has(path) || /^\/api\/cameras\/[^/]+\/location$/.test(path)) {
+        return reply.code(503).send({ error: 'This source is not available for New Hampshire' });
+      }
+    });
+  }
 
   // Parse allowed origins from environment
   const allowedOrigins = new Set(
@@ -286,16 +310,23 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
   const VT511_TIMEOUT_MS = 10_000;
   class Vt511UpstreamError extends Error {}
   const proxyVt511 = (path: string, dataType: string, label: string): (() => Promise<string>) => {
-    const feed = cachedLoader(VT511_TTL_MS, async (): Promise<string> => {
-      const response = await fetch(`${VT_511_BASE}?networks=Vermont&dataTypes=${dataType}`, {
-        ...vt511FetchOptions,
-        signal: AbortSignal.timeout(VT511_TIMEOUT_MS),
-      });
-      if (!response.ok) {
-        throw new Vt511UpstreamError(`VT 511 upstream returned ${response.status}`);
-      }
-      return response.text();
-    });
+    const feed = cachedLoader(
+      VT511_TTL_MS,
+      async (): Promise<string> => {
+        const response = await fetch(
+          `${VT_511_BASE}?networks=${compassNetwork}&dataTypes=${dataType}`,
+          {
+            ...vt511FetchOptions,
+            signal: AbortSignal.timeout(VT511_TIMEOUT_MS),
+          },
+        );
+        if (!response.ok) {
+          throw new Vt511UpstreamError(`VT 511 upstream returned ${response.status}`);
+        }
+        return response.text();
+      },
+      env.LIVEVIEW_STATE === 'VT',
+    );
     fastify.get(path, async (_request: FastifyRequest, reply: FastifyReply): Promise<void> => {
       try {
         const xml = await feed.get();
@@ -345,6 +376,9 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
   // fresh one with each buildServer().
   const cameras = createTrafficCameraService(
     `VT-Liveview/1.0 (${env.CONTACT_EMAIL ?? 'weather-app'})`,
+    Date.now,
+    {},
+    compassNetwork,
   );
   if (options.enableCameraHistoryRecorder) {
     const capture = (): void => {
@@ -366,6 +400,7 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
   // Road weather stations (VTL-61): pavement temperature, surface condition
   const roadWeather = createRoadWeatherService(
     `VT-Liveview/1.0 (${env.CONTACT_EMAIL ?? 'weather-app'})`,
+    compassNetwork,
   );
 
   fastify.get('/api/road-weather', async (_request: FastifyRequest, reply: FastifyReply) => {
@@ -383,6 +418,7 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
   // Highway message signs: chain-up rules, low-grip warnings, closures
   const highwaySigns = createHighwaySignService(
     `VT-Liveview/1.0 (${env.CONTACT_EMAIL ?? 'weather-app'})`,
+    compassNetwork,
   );
 
   fastify.get('/api/highway-signs', async (_request: FastifyRequest, reply: FastifyReply) => {
@@ -511,7 +547,11 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
   });
 
   // River and lake levels from NWPS (VTL-81)
-  const rivers = createRiverService(`VT-Liveview/1.0 (${env.CONTACT_EMAIL ?? 'weather-app'})`);
+  const rivers = createRiverService(
+    `VT-Liveview/1.0 (${env.CONTACT_EMAIL ?? 'weather-app'})`,
+    Date.now,
+    env.LIVEVIEW_STATE,
+  );
 
   fastify.get('/api/rivers', async (_request: FastifyRequest, reply: FastifyReply) => {
     try {

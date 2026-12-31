@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { VT_COUNTIES, VT_TOWNS } from '../data/vtTowns';
+import { NH_TOWNS } from '../data/nhTowns';
+import { LIVEVIEW_STATE } from '../utils/constants';
 import { fetchSkiResorts } from '../services/skiApi';
 import { fetchBeaches } from '../services/beachApi';
 import { fetchCreemeeStands } from '../services/creemeeApi';
@@ -19,7 +21,7 @@ import { FERRIES } from '../data/ferries';
 import { roadBounds, roadCenter } from '../utils/seasonalRoads';
 
 /** Towns never change at runtime; build once. */
-const TOWN_ITEMS: SearchItem[] = VT_TOWNS.map(([name, county, lat, lng, w, s, e, n]) => ({
+const VT_TOWN_ITEMS: SearchItem[] = VT_TOWNS.map(([name, county, lat, lng, w, s, e, n]) => ({
   id: `town:${name}`,
   kind: 'town',
   name,
@@ -28,6 +30,17 @@ const TOWN_ITEMS: SearchItem[] = VT_TOWNS.map(([name, county, lat, lng, w, s, e,
   lng,
   bounds: [w, s, e, n],
 }));
+const TOWN_ITEMS: SearchItem[] =
+  LIVEVIEW_STATE === 'VT'
+    ? VT_TOWN_ITEMS
+    : NH_TOWNS.map(([name, county, lat, lng]) => ({
+        id: `town:${name}`,
+        kind: 'town',
+        name,
+        detail: `${county} County`,
+        lat,
+        lng,
+      }));
 
 const isNum = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
@@ -79,10 +92,30 @@ export function useSearchItems(
   const opts = { enabled, staleTime: 10 * 60 * 1000, retry: 1 } as const;
   const [ski, beaches, creemee, recreation, incidents] = useQueries({
     queries: [
-      { queryKey: ['search', 'ski'], queryFn: fetchSkiResorts, ...opts },
-      { queryKey: ['search', 'beaches'], queryFn: fetchBeaches, ...opts },
-      { queryKey: ['search', 'creemee'], queryFn: fetchCreemeeStands, ...opts },
-      { queryKey: ['search', 'recreation'], queryFn: fetchRecreationSites, ...opts },
+      {
+        queryKey: ['search', 'ski'],
+        queryFn: fetchSkiResorts,
+        ...opts,
+        enabled: enabled && LIVEVIEW_STATE === 'VT',
+      },
+      {
+        queryKey: ['search', 'beaches'],
+        queryFn: fetchBeaches,
+        ...opts,
+        enabled: enabled && LIVEVIEW_STATE === 'VT',
+      },
+      {
+        queryKey: ['search', 'creemee'],
+        queryFn: fetchCreemeeStands,
+        ...opts,
+        enabled: enabled && LIVEVIEW_STATE === 'VT',
+      },
+      {
+        queryKey: ['search', 'recreation'],
+        queryFn: fetchRecreationSites,
+        ...opts,
+        enabled: enabled && LIVEVIEW_STATE === 'VT',
+      },
       // Shorter staleTime: incidents change through the day
       {
         queryKey: ['search', 'incidents'],
@@ -212,7 +245,7 @@ export function useSearchItems(
         lng: a.labelLng,
       });
     }
-    out.push(...ROAD_ITEMS, ...FERRY_ITEMS);
+    if (LIVEVIEW_STATE === 'VT') out.push(...ROAD_ITEMS, ...FERRY_ITEMS);
     for (const inc of incidents.data ?? []) {
       const { lat, lng } = inc.location;
       if (!isNum(lat) || !isNum(lng) || (lat === 0 && lng === 0)) continue;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, memo } from 'react';
 import { fetchRoadWeather, type RoadWeatherStation } from '../services/roadWeatherApi';
+import { LIVEVIEW_STATE } from '../utils/constants';
 import { useVisibleInterval } from '../hooks/useVisibleInterval';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
@@ -30,7 +31,8 @@ const RISK_FILL: Partial<Record<ReturnType<typeof getRoadRisk>, string>> = {
 function buildRoadWeatherMarker(station: RoadWeatherStation): BuiltMarker {
   const temp = headlineTempF(station);
   const risk = getRoadRisk(station);
-  const stale = getObservationAge(station.observedAt).isStale;
+  const timeUnverified = LIVEVIEW_STATE === 'NH' && !station.observedAt;
+  const stale = getObservationAge(station.observedAt).isStale || timeUnverified;
   const reading = temp
     ? `${temp.kind === 'pavement' ? 'pavement' : 'air'} ${temp.value}°F`
     : 'no temperature';
@@ -41,7 +43,7 @@ function buildRoadWeatherMarker(station: RoadWeatherStation): BuiltMarker {
     // textContent: no markup from the feed reaches the DOM as HTML
     text: temp ? `${temp.value}°` : '–',
     label: `Road weather: ${station.name}, ${reading}, ${describeRoadRisk(station).toLowerCase()}${
-      stale ? ' (old reading)' : ''
+      timeUnverified ? ' (observation time unverified)' : stale ? ' (old reading)' : ''
     }`,
     title: station.name,
     ...(fill ? { statusFill: fill } : {}),
@@ -87,6 +89,10 @@ function RoadWeatherLayer({
         setStations(list);
         onLoadedRef.current?.(list);
       } catch (error) {
+        if (!cancelled && LIVEVIEW_STATE === 'NH') {
+          setStations([]);
+          onLoadedRef.current?.([]);
+        }
         if (import.meta.env.DEV) console.error('Error fetching road weather:', error);
       }
     };

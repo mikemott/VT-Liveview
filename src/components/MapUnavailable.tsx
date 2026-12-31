@@ -9,7 +9,7 @@ import {
 } from '../services/travelApi';
 import { isDarkMode } from '../utils/mapStyles';
 import { resolveActiveSeason, seasonalLogoSrc } from '../config/seasons';
-import { INTERVALS } from '../utils/constants';
+import { INTERVALS, LIVEVIEW_STATE } from '../utils/constants';
 import './MapUnavailable.css';
 
 const INCIDENT_LABELS: Record<TravelIncident['type'], string> = {
@@ -42,8 +42,8 @@ export default function MapUnavailable({ reason }: MapUnavailableProps) {
   const season = resolveActiveSeason();
 
   const alertsQuery = useQuery<MergedAlertData[]>({
-    queryKey: ['fallback', 'alerts', 'VT'],
-    queryFn: () => fetchMergedAlerts('VT'),
+    queryKey: ['fallback', 'alerts', LIVEVIEW_STATE],
+    queryFn: () => fetchMergedAlerts(LIVEVIEW_STATE),
     refetchInterval: INTERVALS.INCIDENTS_REFRESH,
   });
 
@@ -62,7 +62,7 @@ export default function MapUnavailable({ reason }: MapUnavailableProps) {
     : alertsQuery.isError
       ? "Couldn't load alerts right now."
       : alertCount === 0
-        ? 'No active weather alerts for Vermont.'
+        ? `No active weather alerts for ${LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'Vermont'}.`
         : `${alertCount} active weather alert${alertCount === 1 ? '' : 's'}.`;
   const incidentsStatus = incidentsQuery.isLoading
     ? 'Loading incidents…'
@@ -84,7 +84,7 @@ export default function MapUnavailable({ reason }: MapUnavailableProps) {
       <header className="map-unavailable-header">
         <img
           src={seasonalLogoSrc(season, isDark)}
-          alt="VT LiveView"
+          alt={`${LIVEVIEW_STATE} LiveView`}
           className="map-unavailable-logo"
         />
       </header>
@@ -112,7 +112,9 @@ export default function MapUnavailable({ reason }: MapUnavailableProps) {
         </section>
 
         <section aria-labelledby="fallback-weather">
-          <h2 id="fallback-weather">Weather · Montpelier</h2>
+          <h2 id="fallback-weather">
+            Weather · {LIVEVIEW_STATE === 'NH' ? 'Concord' : 'Montpelier'}
+          </h2>
           <div className="map-unavailable-weather">
             <CurrentWeather isDark={isDark} />
           </div>

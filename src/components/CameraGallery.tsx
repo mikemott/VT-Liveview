@@ -12,6 +12,7 @@ import { groupCameraSites, type CameraSite } from '../utils/cameraSites';
 import { nearestTown } from '../utils/geo';
 import { sortRoadways } from '../seo/cameraPage';
 import { useVisibleInterval } from '../hooks/useVisibleInterval';
+import { LIVEVIEW_STATE } from '../utils/constants';
 import './CameraGallery.css';
 
 const AUTO_REFRESH_MS = 2 * 60_000;
@@ -82,7 +83,7 @@ export default function CameraGallery({
         continue;
       }
       const road = roadOf(site.primary);
-      const town = nearestTown(site.primary.lat, site.primary.lng);
+      const town = LIVEVIEW_STATE === 'VT' ? nearestTown(site.primary.lat, site.primary.lng) : null;
       const townName = town?.name ?? '';
       counts.set(road, (counts.get(road) ?? 0) + 1);
       online.push({
@@ -126,13 +127,15 @@ export default function CameraGallery({
         className="camera-gallery-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Vermont traffic camera gallery"
+        aria-label={`${LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'Vermont'} traffic camera gallery`}
       >
         <div className="camera-gallery-header">
           <div className="camera-gallery-title-group">
             <Video size={18} aria-hidden="true" className="camera-gallery-title-icon" />
-            <h2>Vermont traffic cameras</h2>
-            <span className="camera-gallery-count">{onlineSites.length} live</span>
+            <h2>{LIVEVIEW_STATE === 'NH' ? 'New Hampshire' : 'Vermont'} traffic cameras</h2>
+            <span className="camera-gallery-count">
+              {onlineSites.length} {LIVEVIEW_STATE === 'NH' ? 'online' : 'live'}
+            </span>
           </div>
           <div className="camera-gallery-header-actions">
             <button
@@ -215,7 +218,7 @@ export default function CameraGallery({
           {filtered.length === 0 ? (
             <p className="camera-gallery-empty">
               {onlineSites.length === 0
-                ? 'Loading VTrans traffic cameras…'
+                ? 'Loading traffic cameras…'
                 : 'No online cameras match your filter.'}
             </p>
           ) : (
@@ -248,7 +251,7 @@ export default function CameraGallery({
                       ) : (
                         <img
                           src={cameraSnapshotUrl(cam.id, cacheBust)}
-                          alt={`${cam.frozen ? 'Possibly stale' : 'Live'} view from ${cam.name}`}
+                          alt={`Camera view from ${cam.name}`}
                           loading="lazy"
                           onError={() =>
                             setFailedIds((prev) => {
@@ -273,8 +276,8 @@ export default function CameraGallery({
 
           {offlineCount > 0 && (
             <p className="camera-gallery-footer-note">
-              {offlineCount} VTrans camera {offlineCount === 1 ? 'location is' : 'locations are'}{' '}
-              currently offline. Click any camera above to inspect its full view and time-lapse.
+              {offlineCount} camera {offlineCount === 1 ? 'location is' : 'locations are'} currently
+              offline. Click any camera above to inspect its full view.
             </p>
           )}
         </div>

@@ -8,6 +8,7 @@ import {
   fetchZoneBoundaries,
   fetchZoneBoundary,
   filterVermontZones,
+  filterStateZones,
   getZoneCacheStats,
   isVermontZone,
 } from '../zones.js';
@@ -74,6 +75,14 @@ describe('zone id helpers', () => {
         'VTZ002',
       ]),
     ).toEqual(['https://api.weather.gov/zones/forecast/VTZ001', 'VTZ002']);
+  });
+});
+
+describe('state forecast zone filtering', () => {
+  it('selects only forecast zones for the requested state', () => {
+    const zones = ['NHZ005', 'https://api.weather.gov/zones/forecast/VTZ005', 'NHC001'];
+    expect(filterStateZones(zones, 'nh')).toEqual(['NHZ005']);
+    expect(filterStateZones(zones, 'VT')).toEqual([zones[1]]);
   });
 });
 

@@ -5,6 +5,8 @@
  * Dec-Mar is snow/winter, Apr-May is mud season & green-up, Jun-Aug is summer,
  * and Sep-Nov is foliage & late autumn.
  */
+import { LIVEVIEW_STATE } from '../utils/constants';
+
 export type MapSeason = 'winter' | 'spring' | 'summer' | 'fall';
 
 export const MAP_SEASONS: readonly MapSeason[] = ['winter', 'spring', 'summer', 'fall'];
@@ -38,5 +40,6 @@ export function resolveActiveSeason(date: Date = new Date()): MapSeason {
 
 /** Path to the matching seasonal vintage topographic logo SVG */
 export function seasonalLogoSrc(season: MapSeason, isDark: boolean): string {
+  if (LIVEVIEW_STATE === 'NH') return `/assets/nh-liveview-${isDark ? 'dark' : 'light'}.svg`;
   return `/assets/vt-liveview-${season}-${isDark ? 'dark' : 'light'}.svg`;
 }

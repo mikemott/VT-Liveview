@@ -395,6 +395,20 @@ describe('VT 511 proxy routes', () => {
     ['/api/vt511/network', 'networkData', 'network'],
   ] as const;
 
+  it('requests the New Hampshire network when configured for NH', async () => {
+    let network: string | null = null;
+    server.use(
+      http.get(VT511, ({ request }) => {
+        network = new URL(request.url).searchParams.get('networks');
+        return HttpResponse.text('<data/>');
+      }),
+    );
+    const app = await loadApp({ LIVEVIEW_STATE: 'NH' });
+    const response = await app.inject({ method: 'GET', url: '/api/vt511/incidents' });
+    expect(response.statusCode).toBe(200);
+    expect(network).toBe('NewHampshire');
+  });
+
   it.each(routes)('%s relays upstream XML for dataTypes=%s', async (url, dataType) => {
     const seen: { search: URLSearchParams; ua: string | null }[] = [];
     server.use(
@@ -482,6 +496,25 @@ describe('VT 511 proxy routes', () => {
     expect(delays).toContain(10_000);
     expect(res.statusCode).toBe(500);
     expect(res.json()).toEqual({ error: 'Failed to fetch VT 511 incident data' });
+  });
+});
+
+describe('New Hampshire source isolation', () => {
+  it('does not serve Vermont-specific feeds from the NH backend', async () => {
+    const app = await loadApp({ LIVEVIEW_STATE: 'NH' });
+    for (const url of [
+      '/api/plow-trucks',
+      '/api/fire-danger',
+      '/api/power-outages',
+      '/api/ev-chargers',
+      '/api/snow/reports',
+      '/api/snow/depth?lat=43.2&lon=-71.5',
+      '/api/climate/today?lat=43.2&lon=-71.5',
+      '/api/cameras/example/location',
+    ]) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode, url).toBe(503);
+    }
   });
 });
 

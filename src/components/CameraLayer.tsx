@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import { fetchCameras, type TrafficCamera } from '../services/cameraApi';
+import { LIVEVIEW_STATE } from '../utils/constants';
 import { useVisibleInterval } from '../hooks/useVisibleInterval';
 import { useMapMarkers, type BuiltMarker } from '../hooks/useMapMarkers';
 import { createMapMarker } from '../utils/mapMarker';
@@ -90,6 +91,10 @@ function CameraLayer({
         setCameras(list);
         onLoadedRef.current?.(list);
       } catch (error) {
+        if (!cancelled && LIVEVIEW_STATE === 'NH') {
+          setCameras([]);
+          onLoadedRef.current?.([]);
+        }
         if (import.meta.env.DEV) console.error('Error fetching traffic cameras:', error);
       }
     };
