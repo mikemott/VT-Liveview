@@ -1,0 +1,37 @@
+name: Check NH backend
+on:
+  push:
+    branches: [feat/nh-application]
+    paths: [.github/workflows/check-nh-backend.yml]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check live NH endpoints
+        run: |
+          node <<'NODE'
+          const base = 'https://nh-liveview-api.fly.dev';
+          const endpoints = [
+            ['/health', null],
+            ['/api/cameras', 'cameras'],
+            ['/api/road-weather', 'stations'],
+            ['/api/highway-signs', 'signs'],
+            ['/api/rivers', 'gauges'],
+            ['/api/vt511/events', 'events'],
+            ['/api/route?from=43.2081,-71.5376&to=42.9956,-71.4548', 'configured']
+          ];
+          Promise.all(endpoints.map(async ([path, field]) => {
+            try {
+              const response = await fetch(base + path, {signal: AbortSignal.timeout(90000), headers: {Origin: 'https://feat-nh-application.nh-liveview.pages.dev'}});
+              const data = await response.json();
+              const value = field && Array.isArray(data[field]) ? data[field].length : field ? data[field] : data.status;
+              const cors = response.headers.get('access-control-allow-origin');
+              console.log(JSON.stringify({path, status: response.status, value, cors}));
+              if (!response.ok) process.exitCode = 1;
+            } catch (e) {
+              console.log(JSON.stringify({path, error: String(e)}));
+              process.exitCode = 1;
+            }
+          }));
+          NODE
