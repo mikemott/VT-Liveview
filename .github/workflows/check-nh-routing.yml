@@ -1,0 +1,19 @@
+name: Check NH routing configuration
+on:
+  push:
+    branches: [feat/nh-application]
+    paths: [.github/workflows/check-nh-routing.yml]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check whether routing key is configured
+        run: |
+          if [ -n "$TOMTOM_API_KEY" ]; then
+            echo "Routing key is available to this workflow."
+          else
+            echo "Routing key is not configured as a repository secret."
+          fi
+        env:
+          TOMTOM_API_KEY: ${{ secrets.TOMTOM_API_KEY }}
