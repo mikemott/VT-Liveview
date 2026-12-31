@@ -128,6 +128,7 @@ describe('Vermont border (VTL-69)', () => {
       const outline = source.data.features.find(
         (feature) => feature.properties?.kind === 'vermont',
       )!;
+      if (outline.geometry.type !== 'MultiPolygon') throw new Error('Expected a state outline');
       expect(pointInGeometry([-71.4548, 42.9956], outline.geometry)).toBe(true);
       expect(pointInGeometry([-73.212, 44.476], outline.geometry)).toBe(false);
     } finally {
