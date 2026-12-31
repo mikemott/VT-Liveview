@@ -6,6 +6,7 @@
 import Fastify, { type FastifyInstance, type FastifyRequest, type FastifyReply } from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
+import { rateLimitClientIp } from './services/clientIp.js';
 import { timingSafeEqual } from 'crypto';
 import { ApolloServer } from '@apollo/server';
 import { fastifyApolloDrainPlugin, fastifyApolloHandler } from '@as-integrations/fastify';
@@ -186,13 +187,15 @@ export async function buildServer(options: BuildServerOptions = {}): Promise<Fas
   await fastify.register(rateLimit, {
     max: env.RATE_LIMIT_MAX,
     timeWindow: '1 minute',
-    // Behind Fly every request comes from the proxy, so request.ip would put all
-    // visitors in one bucket. Fly's proxy sets Fly-Client-IP to the real client
-    // (FINDINGS H3). Off Fly the header isn't trusted: anyone could send it.
+    // Fly identifies the direct peer; trust Cloudflare's visitor header only
+    // when that peer is in Cloudflare's published network ranges.
     keyGenerator: (request) => {
-      const flyClientIp = request.headers['fly-client-ip'];
-      return env.FLY_APP_NAME && typeof flyClientIp === 'string' && flyClientIp
-        ? flyClientIp
+      return env.FLY_APP_NAME
+        ? rateLimitClientIp(
+            request.headers['fly-client-ip'],
+            request.headers['cf-connecting-ip'],
+            request.ip,
+          )
         : request.ip;
     },
     // Only apply to API routes, not GraphQL or health
