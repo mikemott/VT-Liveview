@@ -9,6 +9,7 @@ primary_region = "ewr"
   NODE_ENV = "production"
   PORT = "8080"
   LIVEVIEW_STATE = "NH"
+  STAGING_ORIGIN = "https://feat-nh-application.nh-liveview.pages.dev"
   ALLOWED_ORIGINS = "https://nhliveview.com,https://www.nhliveview.com"
 
 [http_service]
