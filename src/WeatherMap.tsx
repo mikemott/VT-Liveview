@@ -2405,10 +2405,18 @@ function WeatherMap({ onMapUnavailable }: WeatherMapProps = {}) {
           </nav>
         )}
         {LIVEVIEW_STATE === 'NH' && (
-          <p>
-            Road and camera data: <a href="https://newengland511.org/">New England 511</a> and{' '}
-            <a href="https://nec-por.ne-compass.com/DeveloperPortal/">Tri-State</a>.
-          </p>
+          <>
+            <nav className="panel-page-links" aria-label="New Hampshire conditions pages">
+              <a href="/cameras/">Traffic cameras</a>
+              <a href="/road-conditions/">Road conditions</a>
+              <a href="/weather/">Weather</a>
+              <a href="/about/">About</a>
+            </nav>
+            <p className="panel-source-credit">
+              Road and camera data: <a href="https://newengland511.org/">New England 511</a> and{' '}
+              <a href="https://nec-por.ne-compass.com/DeveloperPortal/">Tri-State</a>.
+            </p>
+          </>
         )}
         <a className="panel-contact" href="mailto:hello@vtliveview.com">
           <Mail size={13} aria-hidden="true" />
