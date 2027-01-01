@@ -919,6 +919,15 @@
   text-align: center;
 }
 
+.panel-source-credit {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.panel-source-credit a {
+  color: var(--color-text-primary);
+}
+
 .panel-contact {
   display: inline-flex;
   align-items: center;
